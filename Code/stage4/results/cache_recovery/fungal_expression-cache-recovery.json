@@ -1,0 +1,255 @@
+{
+  "benchmark": "fungal_expression",
+  "caches": {
+    "dna": {
+      "benchmark": "fungal_expression",
+      "corroboration": {
+        "agrees_on": [
+          "encoder",
+          "checkpoint",
+          "revision",
+          "max_len",
+          "dtype",
+          "n_sequences",
+          "input_sha256"
+        ],
+        "source": "fungal_expression__concat__lambda0.0__ch100__equation__seed0.json"
+      },
+      "directory": "ntv2_100m",
+      "encoder": "ntv2_100m",
+      "metadata_sha256": "27a0846909d53e5090dd9cea699607b0ce50974b22edd736f6b7eb2c3e7f076e",
+      "n_sequences": 3138,
+      "reconstructed_input_sha256": "61b2b2cc227aab0ab4a46a5269758ed631c0294b1d51ab1b89f6e240c819d972",
+      "shards": [
+        {
+          "name": "shard_00000.npz",
+          "sha256": "c930c69ac56f3e9748616a4a8dff05d4e0ac0cac82944d4c9870ed0d350a7bbd"
+        },
+        {
+          "name": "shard_00001.npz",
+          "sha256": "1c05692c6af41b4cb85d29317e7a271542e02839dcdabd360622fffed60ecfed"
+        },
+        {
+          "name": "shard_00002.npz",
+          "sha256": "ed48bf9d6090045e63996f3016f2c14ed809107aa31420ceace51394e75ce98d"
+        },
+        {
+          "name": "shard_00003.npz",
+          "sha256": "36fa3a63bd8f07d69e1b24aa58766195912bbff59d9e90c646bd7b603d249f91"
+        },
+        {
+          "name": "shard_00004.npz",
+          "sha256": "b2221d1a6874906d2add3ba4b4ddec8dc9a78d57012b975809e3c157f859ef5e"
+        },
+        {
+          "name": "shard_00005.npz",
+          "sha256": "db7edbbedba211161bf45beb218bc7ad18cf4dee1c327534e71d52729c80ee66"
+        },
+        {
+          "name": "shard_00006.npz",
+          "sha256": "314428ca5ad0839e509286ddce4c0f698ac4f0a6a2eac3da9554d97f288db8e9"
+        },
+        {
+          "name": "shard_00007.npz",
+          "sha256": "b8855dd1923ac282509e5dd8c551e04b9ec4a0bb66b185fe9c11629f8c51bfae"
+        },
+        {
+          "name": "shard_00008.npz",
+          "sha256": "0cb3eb7b7c634f8133bf71e8516ad24d039505e78a3ea8171dddd1bbbbbde536"
+        },
+        {
+          "name": "shard_00009.npz",
+          "sha256": "bc30399a8cc17e99acd83a316e827d22183777975ece8093b4d00486ecb0f8cd"
+        },
+        {
+          "name": "shard_00010.npz",
+          "sha256": "0c8da1ca99ece84a68092759296a4c19926316707c6b36c4ff38c3e6cb991943"
+        },
+        {
+          "name": "shard_00011.npz",
+          "sha256": "732fbeae79ce03b980551342c36865b27c5c1e6e9f1bac70ad9fb8c79949ef16"
+        },
+        {
+          "name": "shard_00012.npz",
+          "sha256": "0c4c7e9ddaea8e0e6391ae8de4a6538776e146e654584352ccb2d42f76ce14da"
+        }
+      ],
+      "total_tokens": 337376,
+      "width": 512
+    },
+    "prot": {
+      "benchmark": "fungal_expression",
+      "corroboration": {
+        "agrees_on": [
+          "encoder",
+          "checkpoint",
+          "revision",
+          "max_len",
+          "dtype",
+          "n_sequences",
+          "input_sha256"
+        ],
+        "source": "fungal_expression__concat__lambda0.0__ch100__equation__seed0.json"
+      },
+      "directory": "esm2_8m",
+      "encoder": "esm2_8m",
+      "metadata_sha256": "f4a511326a1532fadbfa7eb7252edd8926159a3a9f1be719a48de73da217e854",
+      "n_sequences": 3138,
+      "reconstructed_input_sha256": "4b935a2a4cdedbb12477872f8ae27c85add58c1ef04c024b458413be8952bfb3",
+      "shards": [
+        {
+          "name": "shard_00000.npz",
+          "sha256": "ce4cb139fac4393c8f65990fe6a8f701cb6dfa3bcc6a9ea8e4dae4f7f05cf261"
+        },
+        {
+          "name": "shard_00001.npz",
+          "sha256": "d61a81ce6f4eda3329aeecfd8911d2dfe6992e90aaedbbc37ff3c8055916604c"
+        },
+        {
+          "name": "shard_00002.npz",
+          "sha256": "2a22077f668e2052a5ffe738a1887f9c8ecad40a78d1ec4f57a9ea600c2be3e1"
+        },
+        {
+          "name": "shard_00003.npz",
+          "sha256": "8e512001c40f7c237f327f65e6c3719c7c583ec6f86934e52be45945236ab10f"
+        },
+        {
+          "name": "shard_00004.npz",
+          "sha256": "1f85445d0492c377a611f0f89744fd268fffdea1849d98cc3df78be7ad792151"
+        },
+        {
+          "name": "shard_00005.npz",
+          "sha256": "e39205b28badd05853a7118d961e13221b685370a0efee3b6749f625d335f0ee"
+        },
+        {
+          "name": "shard_00006.npz",
+          "sha256": "9810ac78153c78ac87adf90a1a646a576ba628d8919cb71884e59dca818a3179"
+        },
+        {
+          "name": "shard_00007.npz",
+          "sha256": "89fbc55353bb188ce17b7f6cf4a308b14d8cdd1e32665bfe1f1f1404ba20b295"
+        },
+        {
+          "name": "shard_00008.npz",
+          "sha256": "34faec6b0200d2addd2c5a769873088fe77af845f46599b1154f51ea0d48ffe5"
+        },
+        {
+          "name": "shard_00009.npz",
+          "sha256": "3497846ca2968abb4d5c0cac794d43c4bdf8ddad8f814e4f48aa0de76e735306"
+        },
+        {
+          "name": "shard_00010.npz",
+          "sha256": "f258c7f2031d8c538a2a36fe11a23af6cd8a570cda200806362d0771dc8b9192"
+        },
+        {
+          "name": "shard_00011.npz",
+          "sha256": "f79c99333cfd2d5429d0259bc1f48c910aad68de5bd89fe9ceebeed4a1aa5332"
+        },
+        {
+          "name": "shard_00012.npz",
+          "sha256": "a4cd9b6d88f586eb10f017a2318e2ad91a35616eb113ac7353a1b780ea359525"
+        }
+      ],
+      "total_tokens": 666812,
+      "width": 320
+    },
+    "rna": {
+      "benchmark": "fungal_expression",
+      "corroboration": {
+        "agrees_on": [
+          "encoder",
+          "checkpoint",
+          "revision",
+          "max_len",
+          "dtype",
+          "n_sequences",
+          "input_sha256"
+        ],
+        "source": "fungal_expression__concat__lambda0.0__ch100__equation__seed0.json"
+      },
+      "directory": "rnafm",
+      "encoder": "rnafm",
+      "metadata_sha256": "6ecc1daa0679ff881965f259e8e1811eb8c08ba58f8b9f752dd67c0bb179ddff",
+      "n_sequences": 3138,
+      "reconstructed_input_sha256": "be62ca949c397582d3169c619fe21dacac46244f4e1050222215a474dd02ecc9",
+      "shards": [
+        {
+          "name": "shard_00000.npz",
+          "sha256": "770416c96eb7cdda9094939aba677bec6df19db1e3e43b4f4bb07ed45bb547da"
+        },
+        {
+          "name": "shard_00001.npz",
+          "sha256": "daa5d4939c0c7351b32080383c4258b48d55693d4ccd7ee777cbe36859c54a62"
+        },
+        {
+          "name": "shard_00002.npz",
+          "sha256": "9555043fd4253f3d2d3353ebf58b9bc0cad5e1910b786179c72df3fd482984e8"
+        },
+        {
+          "name": "shard_00003.npz",
+          "sha256": "2741763af81299c0b880cd71d784486865fb0d9396236a930f9c7a1ddecb8a04"
+        },
+        {
+          "name": "shard_00004.npz",
+          "sha256": "8dbcd1045bcea7258fe6fa413a8ac48583e772ab48139253c3c115be4130dcae"
+        },
+        {
+          "name": "shard_00005.npz",
+          "sha256": "a228b35924a9fb8b0c016ea445d13b0d18a6f965c2cbbec2496f622a5c135454"
+        },
+        {
+          "name": "shard_00006.npz",
+          "sha256": "2ef2da1ea93c3e81cb727345c6514a9a0055469e02099550ff9ffea6ac7040fc"
+        },
+        {
+          "name": "shard_00007.npz",
+          "sha256": "cc2cfc991a3b8b4cf6191bab79ccca51f7b6446e633d1732235d82450402ed1f"
+        },
+        {
+          "name": "shard_00008.npz",
+          "sha256": "217d3775704be98ccc64a0b1ba038c82fc918d5a92b1d1be3d7531614254f946"
+        },
+        {
+          "name": "shard_00009.npz",
+          "sha256": "d4dcc6d22d70c476a8a21fa26698013eee1c0a7395e307dfe4c0e633c17ec909"
+        },
+        {
+          "name": "shard_00010.npz",
+          "sha256": "b02f083dd6b50d3290b01df96555b26b867f8585bbf8fad9d517282c3fcf967f"
+        },
+        {
+          "name": "shard_00011.npz",
+          "sha256": "f380e354a16e60275d46b552263fd509dc41e044abce4e6fda7592275b265537"
+        },
+        {
+          "name": "shard_00012.npz",
+          "sha256": "557b6cec78299468b86eb750f42e5d23953cabd1eb47ea91a3214402dfaca638"
+        }
+      ],
+      "total_tokens": 2000436,
+      "width": 640
+    }
+  },
+  "corroborated_modalities": [
+    "dna",
+    "prot",
+    "rna"
+  ],
+  "encoders": {
+    "dna": "ntv2_100m",
+    "prot": "esm2_8m",
+    "rna": "rnafm"
+  },
+  "note": "Reconstructed association for pre-checksum token caches; extraction-time producer evidence remains unknown.",
+  "record_id": "fungal_expression-3304da14841b68d4",
+  "rows": {
+    "columns": [
+      "sequence",
+      "length"
+    ],
+    "count": 3138,
+    "sha256": "74fa49a1d3c68e786bd0f94f6c4a48e4f2cb3706e7d650703dce330f28dce121"
+  },
+  "schema": "blf-cache-recovery.v1",
+  "status": "historically_reconstructed"
+}

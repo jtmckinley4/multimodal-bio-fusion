@@ -1,0 +1,315 @@
+{
+  "benchmark": "ecoli_proteins",
+  "caches": {
+    "dna": {
+      "benchmark": "ecoli_proteins",
+      "corroboration": {
+        "agrees_on": [
+          "encoder",
+          "checkpoint",
+          "revision",
+          "max_len",
+          "dtype",
+          "n_sequences",
+          "input_sha256"
+        ],
+        "source": "ecoli_proteins__concat__lambda0.0__ch100__equation__seed0.json"
+      },
+      "directory": "ntv2_100m",
+      "encoder": "ntv2_100m",
+      "metadata_sha256": "1606ad1a04e8901b7803f6fbca37920e241de5de6df5272a8b12424f88f7e8b3",
+      "n_sequences": 4450,
+      "reconstructed_input_sha256": "16f5305595bf519d249f022bf9bdf679307b2d10ee881aa34cd2d1dc313dd448",
+      "shards": [
+        {
+          "name": "shard_00000.npz",
+          "sha256": "dfdf414c742340d768f311428254daa8baeff22f1b395ba802d4e2b0081e153f"
+        },
+        {
+          "name": "shard_00001.npz",
+          "sha256": "40d270460aff9560bef1d99f56475b7017567b807482727f959b0048d40d1411"
+        },
+        {
+          "name": "shard_00002.npz",
+          "sha256": "81f97efa0ee3f71d641d08dc48257170e2c37db6ad6a724a86b39991d84393b0"
+        },
+        {
+          "name": "shard_00003.npz",
+          "sha256": "6274fc10c9cf08d7547f586b6d4f4d6aa73ca2a26729fb6c154b14e0779f2a1d"
+        },
+        {
+          "name": "shard_00004.npz",
+          "sha256": "c68dbd9308d8da3448e136f68dc57280f8938a91e033e5d684f7170ab684629b"
+        },
+        {
+          "name": "shard_00005.npz",
+          "sha256": "9fffafda19f8b05a5082cfc145392d9816045dd1b6ca904c33283f7e6a975101"
+        },
+        {
+          "name": "shard_00006.npz",
+          "sha256": "f90dc1fa83ae1ac374377b39ea5dd8ba4fd455b9a6fed922bd85c206bd46a914"
+        },
+        {
+          "name": "shard_00007.npz",
+          "sha256": "45041ffa879291b7db9015500af3343f56ab1d6a3d4e3d6c89ce7168d91af103"
+        },
+        {
+          "name": "shard_00008.npz",
+          "sha256": "1838ff06c0d64ed199307c2a6736470d5b714bcbf3039a6e2376fb44b986caff"
+        },
+        {
+          "name": "shard_00009.npz",
+          "sha256": "c007cab9c6dfae4e991e74115d17e88ffa31a4618c557df65dc8518cdcdd9163"
+        },
+        {
+          "name": "shard_00010.npz",
+          "sha256": "5a07d432d4078f95aac8569ebd290a75fd8122089ab21a0489881b10d3d1543c"
+        },
+        {
+          "name": "shard_00011.npz",
+          "sha256": "0302140f06af226ef5436c8f09c4df664a296ebda105d9cdc4f7ab0d5ba89b5d"
+        },
+        {
+          "name": "shard_00012.npz",
+          "sha256": "024772e069d71893217e58e93091b24932469b544dd88f754e5328d1a43bd833"
+        },
+        {
+          "name": "shard_00013.npz",
+          "sha256": "cba74fff23ec70c178a430e0c61fc22f2c59a9c8ce8d61457e75a486b447c096"
+        },
+        {
+          "name": "shard_00014.npz",
+          "sha256": "879b9df1aaa0e8a92502851411e0342083e71ad96ae6b610b2f446280e3581db"
+        },
+        {
+          "name": "shard_00015.npz",
+          "sha256": "f657d865b437f7ba9204ba72d23ec1444a778561bda979181c3e70e848a28012"
+        },
+        {
+          "name": "shard_00016.npz",
+          "sha256": "40e7cff2b0109f7369fd0f6200418499b6b2312ee7a21afe6134d444887a88af"
+        },
+        {
+          "name": "shard_00017.npz",
+          "sha256": "41604d2a8c4d89c262bcd84a879ab3616fc02e8d5701e1db9a4f157e57d23c32"
+        }
+      ],
+      "total_tokens": 442550,
+      "width": 512
+    },
+    "prot": {
+      "benchmark": "ecoli_proteins",
+      "corroboration": {
+        "agrees_on": [
+          "encoder",
+          "checkpoint",
+          "revision",
+          "max_len",
+          "dtype",
+          "n_sequences",
+          "input_sha256"
+        ],
+        "source": "ecoli_proteins__concat__lambda0.0__ch100__equation__seed0.json"
+      },
+      "directory": "esm2_8m",
+      "encoder": "esm2_8m",
+      "metadata_sha256": "a4e135090a6acd2197027bcb938d88796ca2d147399e5e642e07272802460897",
+      "n_sequences": 4450,
+      "reconstructed_input_sha256": "f3cd9c12fc8a225676b2a3d0682d3b38c2a1dbaa0571dd14abcbb700e606c912",
+      "shards": [
+        {
+          "name": "shard_00000.npz",
+          "sha256": "ee2faf5845cc703e31c0f58d28da0564f0eb70685bbb3bdc1f2709312bc8c8f1"
+        },
+        {
+          "name": "shard_00001.npz",
+          "sha256": "5f5baa155592bd8b876dfaed924528d008d4e90dea780d8e04c397688f72aecc"
+        },
+        {
+          "name": "shard_00002.npz",
+          "sha256": "4dbf675fb7eedd861b72c212ab593eeb0f2b7c97c97fef781ee13fb87817de08"
+        },
+        {
+          "name": "shard_00003.npz",
+          "sha256": "bbd7427f141f2ea49dd6852fd2e224a3db9e89a01a1cae9383f2d7ebfd3c3fba"
+        },
+        {
+          "name": "shard_00004.npz",
+          "sha256": "4c4a9cdc2d60f1af345214c80cceb56ce16a1e321312e74db47949b58dfb08d5"
+        },
+        {
+          "name": "shard_00005.npz",
+          "sha256": "bc6ecd88c919b4780dff5f88bb2bd2f3643525fb5e84ae7b7799ce7791a2a2d0"
+        },
+        {
+          "name": "shard_00006.npz",
+          "sha256": "3a176743f18cf7bbf0905165b031eb7ea30c3e8e84b76e3a18267d8bf169f0bb"
+        },
+        {
+          "name": "shard_00007.npz",
+          "sha256": "2d6e5ea76a9a3e7215c19929b6af4c807d16e4fdcf43864218860102be989ba7"
+        },
+        {
+          "name": "shard_00008.npz",
+          "sha256": "b1da1d2ddc431250b2b1c7d88582e6fcbac72fd40a0914a620dfe4d17d462df8"
+        },
+        {
+          "name": "shard_00009.npz",
+          "sha256": "2804b9fc270622a049b4e2ba47f8b2cb3f921044ed96741deabc6b8e205c39e5"
+        },
+        {
+          "name": "shard_00010.npz",
+          "sha256": "1508e874d50dc8916938cf46549097b414f4aeeebf23985d8169e6e925b949e0"
+        },
+        {
+          "name": "shard_00011.npz",
+          "sha256": "f5cb7917b3f84401b72ab7500b0fa2631c18c81c7908db1d8c5a454b18414e91"
+        },
+        {
+          "name": "shard_00012.npz",
+          "sha256": "8be391280f79125253302606d34380b146b9d97e3adb8c3ffa685aec4bdafc08"
+        },
+        {
+          "name": "shard_00013.npz",
+          "sha256": "5ad57bd6c14a1da0bb90b96da649af1012ccc66007b86a69aaa17d5ecc948b68"
+        },
+        {
+          "name": "shard_00014.npz",
+          "sha256": "7d4289a20b8b03ed887bcdfb8d5f50e698b127f99e2557bfa06f4173d3bb144a"
+        },
+        {
+          "name": "shard_00015.npz",
+          "sha256": "a7b2da5748aa334e23113053f2718753a305e638d65197e723137dc20845b540"
+        },
+        {
+          "name": "shard_00016.npz",
+          "sha256": "4c931034d5f59cf2f1e34c83a7786efce1a94541160e6e3a3d42a6794a9001a1"
+        },
+        {
+          "name": "shard_00017.npz",
+          "sha256": "e1f44ec81edc1ffa77cb4b0cee9eeb669c034d8e5999632ca7779ee017b68372"
+        }
+      ],
+      "total_tokens": 874005,
+      "width": 320
+    },
+    "rna": {
+      "benchmark": "ecoli_proteins",
+      "corroboration": {
+        "agrees_on": [
+          "encoder",
+          "checkpoint",
+          "revision",
+          "max_len",
+          "dtype",
+          "n_sequences",
+          "input_sha256"
+        ],
+        "source": "ecoli_proteins__concat__lambda0.0__ch100__equation__seed0.json"
+      },
+      "directory": "rnafm",
+      "encoder": "rnafm",
+      "metadata_sha256": "19d9e0a0045c8227e2f97123cf08d4be7664357c026ca48cd6f87c1e3eadbff4",
+      "n_sequences": 4450,
+      "reconstructed_input_sha256": "a9e617dec0ef8b97e52b8a3884db4e4c850d569ee8e3baa3580f18e0ea2b150d",
+      "shards": [
+        {
+          "name": "shard_00000.npz",
+          "sha256": "0d17c3a0e85f823693fa32bf3d1315d1f64a6246105b77d06fd99849e65a1530"
+        },
+        {
+          "name": "shard_00001.npz",
+          "sha256": "4522077b52a9c01a690eef0887da1638e320fbf4bd7de4c666977d044de488a1"
+        },
+        {
+          "name": "shard_00002.npz",
+          "sha256": "0b99b7644080c9a7245ae90a5ccb0128e5a31caf5fd93ff55a89d4d4625cf293"
+        },
+        {
+          "name": "shard_00003.npz",
+          "sha256": "5e8f1d9df62c68d20f4ab0be56afdd19d4c1c869ebc36cce652a0f21067ec33d"
+        },
+        {
+          "name": "shard_00004.npz",
+          "sha256": "f4ad8a4d7a221f21b6bf049c7689286825b9a184e13a5e80022eeab3e893562a"
+        },
+        {
+          "name": "shard_00005.npz",
+          "sha256": "81d48910247446d1427de7eba16d1f521d41feb25d0c5fcc9393e9e94a17df69"
+        },
+        {
+          "name": "shard_00006.npz",
+          "sha256": "24c533b1088d6717d8aff7ed0165e6ee327ac9b960f9dc4850992438f07ac7bb"
+        },
+        {
+          "name": "shard_00007.npz",
+          "sha256": "ec16b1d6a11d8e2885467570ad1e091f00f42ed3fb6620dc1f34485f96070f00"
+        },
+        {
+          "name": "shard_00008.npz",
+          "sha256": "dd9586ab7deff35c00c77d1804076fe2d136bb68218229e1f7fad0c5ce82735c"
+        },
+        {
+          "name": "shard_00009.npz",
+          "sha256": "028f5bfd8f7d284bb869c364264255e0d74525af02ec486297920a38147bf2ff"
+        },
+        {
+          "name": "shard_00010.npz",
+          "sha256": "79a33ebc9046193291fd28e943df083b8f7677b7d032eea1b9f8d93d9dde0860"
+        },
+        {
+          "name": "shard_00011.npz",
+          "sha256": "5f12fd3015b358ffe8151df57ff7e1171d84214a304eebcc1610f43a07994caa"
+        },
+        {
+          "name": "shard_00012.npz",
+          "sha256": "2f7dc9dd6bcf80674ef9170ec5ef47c2fca2e12aa07ee2ce55c1deda5b6d5c0b"
+        },
+        {
+          "name": "shard_00013.npz",
+          "sha256": "4b0937e8755d8ca92ecc6abaffd7cdc4b98cd782e9263d7596b1c83e84dd7053"
+        },
+        {
+          "name": "shard_00014.npz",
+          "sha256": "522efef0497f20c58d5c93c3e844149531c0d747cbb35cef8d66ef0ad8123ff6"
+        },
+        {
+          "name": "shard_00015.npz",
+          "sha256": "712b3433f548515951b77dce07ce44d13e0dc0cffdd02e14f34127f7cfdeb3c8"
+        },
+        {
+          "name": "shard_00016.npz",
+          "sha256": "527a24a77537fb91d59e1bc36895f6abd7669c64c9ba41bc5a356cf46b051a60"
+        },
+        {
+          "name": "shard_00017.npz",
+          "sha256": "46328d5ab00f2e7bd91f5a1a5c31d3042de289cd20dbb00f08d06a6661031951"
+        }
+      ],
+      "total_tokens": 2622015,
+      "width": 640
+    }
+  },
+  "corroborated_modalities": [
+    "dna",
+    "prot",
+    "rna"
+  ],
+  "encoders": {
+    "dna": "ntv2_100m",
+    "prot": "esm2_8m",
+    "rna": "rnafm"
+  },
+  "note": "Reconstructed association for pre-checksum token caches; extraction-time producer evidence remains unknown.",
+  "record_id": "ecoli_proteins-924803edac293c54",
+  "rows": {
+    "columns": [
+      "sequence",
+      "length"
+    ],
+    "count": 4450,
+    "sha256": "fac98f7ef01c899514884b8031668b9cb3d5385ee52a1d61894b2a7a577ba14e"
+  },
+  "schema": "blf-cache-recovery.v1",
+  "status": "historically_reconstructed"
+}

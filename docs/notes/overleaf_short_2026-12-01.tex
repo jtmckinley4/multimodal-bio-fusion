@@ -1,0 +1,1324 @@
+\documentclass[10pt]{article}
+
+% ---------------------------------------------------------------- packages
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\IfFileExists{lmodern.sty}{\usepackage{lmodern}\usepackage{microtype}}{\usepackage[expansion=false]{microtype}}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{placeins}
+\usepackage{float}
+\usepackage{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures_overleaf/}}
+\setlength{\emergencystretch}{2em}
+\setlist{itemsep=2pt,topsep=3pt}
+\captionsetup{font=small,labelfont=bf,width=0.96\textwidth,skip=6pt}
+
+% All text stays black. Boxes use light gray backgrounds only.
+\newtcolorbox{takeaway}{colback=black!4,colframe=black!55,boxrule=0.5pt,arc=1.5pt,
+  left=7pt,right=7pt,top=5pt,bottom=5pt,fonttitle=\bfseries\small,coltitle=black,
+  colbacktitle=black!10,title=Takeaway,before skip=8pt,after skip=10pt}
+\newtcolorbox{summarybox}[1]{colback=black!4,colframe=black!55,boxrule=0.5pt,arc=1.5pt,
+  left=7pt,right=7pt,top=5pt,bottom=5pt,fonttitle=\bfseries\small,coltitle=black,
+  colbacktitle=black!10,title=#1,before skip=8pt,after skip=10pt}
+
+% ---------------------------------------------------------------- macros
+\newcommand{\RR}{R^2}
+\newcommand{\ec}{\textit{E.\ coli}}
+\newcommand{\qpar}[1]{\par\smallskip\noindent\textbf{#1.}\ }
+\newcommand{\status}[1]{\par\noindent{\small\textit{Status: #1}}\par\medskip}
+\newenvironment{qa}[1]{\par\medskip\noindent\textbf{Q: #1}\par\noindent}{\par}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\title{\textbf{multimodal-bio-fusion}\\[4pt]
+  \large Progress report: what was measured, what was decided, what has run, and what comes next}
+\author{Julian McKinley \and Chase Dimaria Breisinger\\[2pt] \normalsize Advisor: Mina Basirat}
+\date{December 1, 2026 (prepared for the December 1 meeting; results through December 1)}
+
+\begin{document}
+\maketitle
+
+\begin{summarybox}{In one paragraph}
+The project asks whether, when, and how fusing frozen DNA, RNA, and protein foundation models helps, and whether that can be predicted before training. Stage 1 compared twelve frozen encoders on mRNA stability and a GTEx expression pilot: protein and codon-level RNA encoders carry the stability signal, most agreement between encoders is sequence composition, and how aligned two encoders are does not predict whether combining them helps. Stage 2 therefore defined alignment as agreement that survives a composition control, imposed positional alignment only where biology supplies it, and set no alignment loss. Stage 3 built BioLangFusion's pipeline, IsoFormer's aggregator, and a shared training loop with error bars. Stage 4 has now run in three rounds. The reproduction: BioLangFusion's single-encoder and cross-attention numbers come back, its gated head and two of its concatenation numbers do not, and its stability benchmark is mostly memorization of repeated sequences. The encoder swaps, 504 fits over three seeds on Newton: the clearest fusion win, eight points on \ec, was fusion compensating for a weak RNA encoder, and of 96 comparisons of a head with its best single encoder, 17 are ahead, 61 unresolved and 18 behind. Read by operation, cross-attention beats concatenation 8 of 8 times on CoV-Vac and 0 of 8 on \ec. The five controlled studies, 264 more fits: on an honest stability split no head beats its own best single encoder while the encoder swap does; the gated head collapses because its weights compete, not because of its entropy term; attention restricted to one anchor fails where all-to-all attention wins; and correcting a weak anchor with the other encoders is the cleanest positive fusion result here, shrinking as the anchor improves. The advisor's three RNA encoders, RNAErnie, ERNIE-RNA and NucleicBERT, have run on \ec\ alone and fused: fusion adds 3 to 7 accuracy points to each, and all three stay below RiNALMo and below mRNA-FM read alone. Where the two inputs are different molecules, the first partner panel has run at three seeds on Newton: every arm that reads both the RNA and the protein scores above both arms that read one, on every split and at every seed, and no single fusion arm leads on all three splits. Coupled Mamba has its first two fits on \ec, and its Newton run is prepared. Section~\ref{sec:progress} gives the progress since the November 19 meeting and the answer to each of the advisor's comments from it; Section~\ref{sec:howtoread} explains how every result was produced, and Section~\ref{sec:earlier} keeps the earlier progress and the October reviews. The full account, with every appendix table, is the companion document.
+\end{summarybox}
+
+\tableofcontents
+\clearpage
+
+%=====================================================================
+\section{Progress since the November 19 meeting}
+\label{sec:progress}
+%=====================================================================
+
+The last meeting was November 19 and the next is December 1. This section covers the work between the two: what ran and what each run found (Table~\ref{tab:since}), what it adds up to, what comes next, and the answer to each comment the advisor left on the November 19 slides (Section~\ref{sec:nov19}). Chase ran everything on Newton, including the runs that returned on December 1: the advisor's three RNA encoders alone and fused on \ec, and the three-seed partner panel. Julian built the partner tables and their first panel, wrote the encoder record, and prepared the Newton runs for Coupled Mamba and the remaining partner tables. The cumulative comparison of fusion with the best single encoder is in Section~\ref{sec:headline}, and the progress and reviews before November 19 are kept in Section~\ref{sec:earlier}.
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{L{3.6cm}rL{9.0cm}L{1.8cm}}
+\toprule
+What ran & Fits & What it found & Detail \\
+\midrule
+\endhead
+\midrule
+\multicolumn{4}{r}{\textit{continued on the next page}} \\
+\endfoot
+\bottomrule
+\noalign{\vskip 6pt}
+\caption{The work between the November 19 and December 1 meetings: what ran, and what each run found. Bracketed intervals are 95\% paired bootstraps over three seeds; an interval that excludes zero is resolved.}
+\label{tab:since}\\
+\endlastfoot
+\multicolumn{4}{l}{\textit{On Newton, November 19 to December 1, run by Chase}} \\
+The advisor's priority: RNAErnie, ERNIE-RNA and NucleicBERT in place of RiNALMo on \ec, each fused and alone
+& 27 & Fusion adds $+3.0$ to $+6.8$ accuracy points over the same RNA encoder alone, in all 18 same-seed comparisons. All three score below RiNALMo, alone (50.7 to 52.4 against 55.6) and fused (54.8 to 57.5 against 59.1 and 60.1), and below mRNA-FM alone (58.2). NucleicBERT runs through a loader Chase wrote for its Zenodo checkpoint
+& Table~\ref{tab:ernie} \\
+\addlinespace
+The partner panel at three seeds: \texttt{rpi2241}, six arms on three splits, with the embeddings re-extracted on Newton (item 7)
+& 54 & Every arm that reads both molecules scores above both arms that read one, on every split and at every seed: by 0.05 to 0.08 AUROC where neither test molecule was seen in training, 0.12 to 0.16 with RNAs held out and 0.04 to 0.06 with proteins held out. No fusion arm leads on all three splits. With proteins held out, counting partners alone scores 0.867 and no arm's mean clears it by more than 0.008. Three-seed means; paired intervals not yet computed
+& Table~\ref{tab:partners} \\
+\addlinespace
+Grouped stability, the first split with no repeated sequences (item 1b)
+& 36 & mRNA-FM alone beats RNA-FM alone by $+0.063$ $[+0.028, +0.096]$, and no fusion head beats its own best single encoder
+& Table~\ref{tab:grouped} \\
+\addlinespace
+Gate study (items 3 and 4)
+& 84 & The gated head collapses because its softmax weights compete, not because of its entropy term: independent sigmoid weights gain $+0.047$ $[+0.028, +0.066]$ on CoV-Vac and keep all three streams. A gate per codon adds nothing over one per sequence
+& Table~\ref{tab:gates} \\
+\addlinespace
+Anchor-preserving cross-attention (item 5)
+& 72 & Letting only the anchor's codons query the other streams fails on CoV-Vac: every arm is 0.08 to 0.14 below the best single encoder. On \ec\ the arms are 4.5 to 6.1 points above it with the original encoders, and not with mRNA-FM
+& Table~\ref{tab:attention} \\
+\addlinespace
+Anchor correction (item 2)
+& 72 & Correcting the best single encoder with the others adds $+0.043$ $[+0.026, +0.059]$ on grouped stability with an ESM-2 anchor and $+0.013$ to $+0.017$ on CoV-Vac, beating both sham controls. With mRNA-FM as the anchor it adds nothing
+& Table~\ref{tab:correction} \\
+\addlinespace
+Region-aware half-life, a pilot (item 6)
+& 5 & Adding the protein to RNA-FM gains about $+0.06$ test Spearman (0.524 alone, 0.580 to 0.586 with the protein). One seed and no interval; a focused first batch of the full panel, 33 half-life fits, is queued on Newton and has not returned
+& Section~\ref{sec:newton} \\
+\midrule
+\multicolumn{4}{l}{\textit{On the laptop, by Julian}} \\
+The first partner panel, completed November 20: \texttt{rpi2241} at seed 0, six arms on three splits (item 7)
+& 18 & The same direction as the three-seed panel above: the arms that read both molecules are ahead of the arms that read one on every split. Its ordering of the fusion arms, cross-attention first on all three splits, did not hold over three seeds
+& Section~\ref{sec:pairs} \\
+\addlinespace
+What each RNA encoder was pretrained on, and which RiNALMo (November 25)
+& none & Five of the seven RNA encoders were pretrained on non-coding RNA only, and every benchmark here is protein-coding. The RiNALMo used is the 148M mega model, not the 651M model its paper headlines
+& Table~\ref{tab:corpora} \\
+\addlinespace
+Coupled Mamba
+& none & No new fit. The three designs are named by what each adds (no recurrence, separate recurrence, shared recurrence) and set against all three BioLangFusion heads and the best single encoder. The separate-recurrence control has no completed fit. A Newton recipe for the full comparison, three designs on the four benchmarks at three seeds, 36 fits, was written and tested on December 1 and has not run
+& Section~\ref{sec:cmambabuilt} \\
+\addlinespace
+The remaining partner tables: DNA with its binding protein (\texttt{dapseq}), which the advisor approved, protein with a ligand (\texttt{davis}, \texttt{kiba}), and the larger RNA and protein table (\texttt{npinter-matched})
+& none & A Newton recipe for these four tables, one embedding pass and 54 fits per table, was written and tested on December 1: checked against the four built tables and run end to end on a sample of each with the real encoders at their pinned revisions. It has not run on Newton
+& Section~\ref{sec:pairs} \\
+\end{longtable}
+}
+
+\qpar{What it adds up to} The studies agree with one another and with Phase B. On the first stability split that cannot be passed by memory, changing the RNA encoder resolves and no fusion head does. The gated head fails for a mechanical reason, competition between its weights, and the repaired gate shows the same task split as cross-attention: ahead of concatenation on CoV-Vac and behind it on \ec. Attention helps on CoV-Vac in BioLangFusion's all-to-all form and not when a single anchor queries the other streams. Correcting a weak anchor with the other encoders is the cleanest positive fusion result on the coding-sequence benchmarks, and it shrinks as the anchor improves. The advisor's three RNA encoders fit the same pattern from the other side: each is weaker alone than RiNALMo, concatenation adds more to each of them than it adds to RiNALMo, and all six fused results still sit below mRNA-FM read alone, though only one of those six gaps resolves. Where the two inputs are different molecules the picture changes: on \texttt{rpi2241} every arm that reads both molecules scores above both arms that read one, on all three splits and at all three seeds, with paired intervals still to compute. So the pattern of Table~\ref{tab:progress} holds: when three encoders read one coding sequence the encoder matters more than the head, and fusion earns its place when the second input is a different molecule or region.
+
+\qpar{Next, and what we need} Four things, in order. The advisor's three RNA encoders on CoV-Vac, fungal and stability, where they have not run. The Newton runs that are prepared: Coupled Mamba's full comparison, 36 fits, with three designs on \ec, CoV-Vac, fungal and stability at three seeds; the DNA with binding protein table, which the advisor approved, then the two protein with ligand tables and the larger RNA and protein table, each one embedding pass and 54 fits; and the focused 33-fit half-life batch, which is already queued. Then the analyses the returned runs feed: paired intervals for the partner arms on \texttt{rpi2241}, and three-seed reports for half-life. Still open from before: the gated head at the paper's 1{,}280-channel width, LucaOne on \ec, CoV-Vac and fungal, the mouse half-life and translation-efficiency scores whose embeddings exist, and the structure features (Section~\ref{sec:next}). One decision needs the advisor: whether the sigmoid gate or all-to-all attention is the one to build on. The advisor's November 19 comments, and the answer to each, follow.
+
+\subsection{The November 19 review: the advisor's comments, and the answers}
+\label{sec:nov19}
+
+The advisor left eight comments on the November 19 slides. Table~\ref{tab:nov19} gives each with its answer; two answers carry their own evidence, which follows the table.
+
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{L{0.8cm}L{5.0cm}Y}
+\toprule
+Slide & Comment & Answer \\
+\midrule
+7 & \textbf{Priority:} fusion with three new RNA encoders, RNAErnie, ERNIE-RNA and NucleicBERT, and extend the encoder table
+& All three ran on \ec\ in both heads and alone, over three seeds (Table~\ref{tab:ernie}). Fusion adds $+3.0$ to $+6.8$ points over each encoder alone; all three score below RiNALMo, alone and fused, and below mRNA-FM alone. The other three benchmarks have not run \\
+16 & Table 25 shows only gains over the best single encoder, so the raw accuracies on slide 16 cannot be compared with it
+& Table~\ref{tab:ernie} gives raw accuracies for every encoder, alone and fused, with the RiNALMo reference beside them and each gain in its last column; Table~\ref{tab:seedfour} gives the gains over the best single encoder \\
+9 & RiNALMo has three sizes: which was used, its parameters, and its training data
+& The middle size, mega: 148M parameters, 30 layers, width 640, pretrained on about 36M non-coding RNA sequences; not the 651M giga model the paper headlines (Table~\ref{tab:corpora}) \\
+12 & Secondary structure; were the encoders trained on coding or non-coding sequences?
+& Five of the seven RNA encoders were pretrained on non-coding RNA only, and every benchmark here is protein-coding (Table~\ref{tab:corpora}). Structure features for half-life are scoped and not run \\
+6 & Why does cross-attention help fungal and not \ec, both expression tasks? No fusion method works on fungal, \ec\ or stability, so a new one is needed. Does LucaOne show the same problem?
+& The decisive contrast is CoV-Vac, a degradation task, where cross-attention beats concatenation 8 of 8 times, against \ec, behind 7 of 8; on fungal 6 of 8 are unresolved. The two expression tasks also differ in organism, measurement and task type. On coding sequences the reading is largely right, and fusion helps clearly where the inputs are different molecules. LucaOne has run on stability only \\
+11 & ``Bottleneck Mamba'' is a confusing name; what is the baseline? Compare with cross-attention and other fusion
+& The designs are now named by what each adds, and compared with their two controls, all three BioLangFusion heads and the best single encoder (Section~\ref{sec:cmambabuilt}) \\
+15 & What is interleaved Mamba? Which fusion and which encoder work best?
+& Defined in Section~\ref{sec:pairs}. On rpi2241 over three seeds no fusion arm leads on all three splits: interleaved Mamba has the highest mean where both molecules or the proteins are held out, and cross-attention where the RNAs are. One encoder per side so far \\
+4 & Clean up the figures & Every figure in the December 1 deck is drawn at slide size in one style, with its table beside it \\
+\bottomrule
+\end{tabularx}
+\caption{The advisor's November 19 comments, in order of priority, and the answer to each.}
+\label{tab:nov19}
+\end{table}
+
+\qpar{What the RNA encoders were pretrained on} Every benchmark in this project is a protein-coding sequence, while five of the seven RNA encoders were pretrained on non-coding RNA only (Table~\ref{tab:corpora}). The two coding-pretrained encoders, mRNA-FM and CaLM, lead both benchmarks where the swaps resolve: read alone, they gain $+0.133$ each on fungal against RiNALMo's $+0.127$, and $+8.2$ and $+6.6$ points on \ec\ against RiNALMo's $+5.6$. If the coding benchmarks need a coding-pretrained encoder, then the fusion heads have been repairing a mismatch between encoder and task rather than combining complementary views, which would explain why the fusion gain disappears once a suitable encoder fills the slot. RiNALMo, non-coding and still third, keeps this a pattern to test rather than a finding, and a swap changes corpus, tokenizer, size and width at once.
+
+\qpar{Which RiNALMo} RiNALMo comes in three sizes: micro, 33M parameters (12 layers, width 480); mega, 148M (30 layers, width 640); and giga, 651M (33 layers, width 1280). This project uses mega, \texttt{multimolecule/rinalmo-mega} at a pinned revision, and the width of 640 in the cached embeddings confirms it independently of the registry's label. The paper's headline results are the giga model, so every RiNALMo number here is a floor on what RiNALMo can reach.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lrlc}
+\toprule
+RNA encoder & Parameters & Pretraining corpus & Coding? \\
+\midrule
+RNA-FM & 100M & RNAcentral, 23.7M sequences & no \\
+RiNALMo (mega, used here) & 148M & RNAcentral, Rfam, nt, Ensembl, about 36M & no \\
+ERNIE-RNA & 86M & RNAcentral, 20.4M & no \\
+RNAErnie & about 86M & RNAcentral & no \\
+NucleicBERT & about 400M & MARS database, about 30M & no \\
+mRNA-FM & about 240M & RefSeq coding sequences, about 45M & yes \\
+CaLM & 86M & ENA coding DNA, 9.9M after clustering & yes \\
+\bottomrule
+\end{tabular}
+\caption{What each RNA encoder was pretrained on, from each model's card and paper. NucleicBERT's parameter count is estimated from its 32 layers at width 1024.}
+\label{tab:corpora}
+\end{table}
+
+\FloatBarrier
+
+%=====================================================================
+\section{The question and the four stages}
+\label{sec:question}
+%=====================================================================
+
+DNA, RNA, and protein are each read by separately pretrained foundation models. BioLangFusion \cite{biolangfusion} fuses frozen DNA, RNA, and protein encoders on a shared codon grid; IsoFormer \cite{isoformer} trains cross-attention over genomic DNA, transcript, and protein. Both report gains over single modalities, but neither establishes when fusion helps or what it should mean for two biological encoders to be aligned. The alignment-theory framework \cite{alignmenttheory} says why that matters: alignment between representations predicts downstream performance only when the modalities are mostly redundant, and each step of the central dogma adds and loses information, so the right fusion design has to follow from measurement.
+
+The project runs in four stages, each forcing the next: (1) measure what each frozen encoder carries and how the encoders relate; (2) define alignment from that evidence; (3) build the fusion models, the published ones first as baselines; (4) run the experiments, and test whether the Stage 1 measurements predict where fusion helps. The advisor's research plan of October 9 sets the order inside Stages 3 and 4: reproduce BioLangFusion exactly and then swap its encoders, add LucaOne, add full-transcript half-life and translation efficiency, run the mRFP control in parallel, and only then train the project's own designs.
+
+%=====================================================================
+\section{Stage 1: what the frozen encoders carry}
+\label{sec:stage1}
+%=====================================================================
+
+\status{complete on the pilots. Twelve encoders, two datasets, three tracks; every number is from the saved notebook outputs.}
+
+Twelve frozen encoders, four each for DNA (Nucleotide Transformer 500M and v2 100M, DNABERT-2, HyenaDNA), RNA (RNA-FM, RiNALMo, mRNA-FM, CaLM), and protein (ESM-2 8M, 35M, 150M, ProtBERT), were compared on two datasets with opposite designs. On the mRNA stability benchmark of CodonBERT \cite{codonbert}, every encoder reads the same coding sequence, in its own alphabet or translated. On a 2{,}000-transcript pilot of IsoFormer's GTEx expression data, the 6{,}000-nucleotide genomic window, the transcript, and the protein are different molecules. Each encoder's final-layer token vectors were mean-pooled to one vector per sequence. Track A asks what a linear probe can read from each embedding, Track B how the 66 embedding spaces relate, including after removing sequence composition, and Track C whether attention and per-sequence alignment relate to biology and to prediction error.
+
+\begin{enumerate}
+  \item \textbf{Stability is weakly readable, best from protein and codon-level RNA.} Held-out $\RR$ of 0.114 to 0.144 for the protein encoders and 0.127 for both codon-level RNA encoders, against 0.026 to 0.080 for the others (Figure~\ref{fig:probes}a). Repeated sequences with different labels cap any sequence-only model near 0.59, so 0.14 is about a quarter of what is reachable.
+  \item \textbf{Nucleotide embeddings keep the synonymous-codon information that translation erases.} GC at the third codon position is recovered at $\RR$ 0.896 to 0.986 from the nucleotide encoders and 0.379 to 0.440 from the protein encoders. So the modalities are not copies of one another, and there is something to fuse.
+  \item \textbf{Pairing a codon-level RNA encoder with a protein encoder is the one combination that helps consistently} under naive concatenation, by 0.01 to 0.02 in every fold assignment; larger concatenations do not beat their best member.
+  \item \textbf{Most agreement between encoders is sequence composition.} Agreement follows tokenizer and training data more than the modality label (RNA-FM with RiNALMo, CKA 0.81; the ESM-2 models 0.55 to 0.74), and removing letter, codon, and amino-acid frequencies cuts the agreement of every DNA-involving pair by 52\% to 90\%. What survives the control sits in the protein family, in RNA-FM with RiNALMo, and in CaLM with the protein encoders.
+  \item \textbf{Alignment does not predict where combining helps.} Per-sequence alignment has no detectable relation to prediction error on either dataset. Across pairs, on the stability data the relation between agreement after the control and concatenation gain is weak ($\rho = +0.25$); on GTEx it is negative ($\rho = -0.64$): the pairs that gain most are the least aligned, DNA with protein (Figure~\ref{fig:gainalign}).
+  \item \textbf{On GTEx, four transcript-length features match all twelve encoders combined} ($\RR$ 0.242 against 0.239), so any fusion result there has to be read above a length baseline (Figure~\ref{fig:probes}b).
+  \item \textbf{Frozen probes keep the published orderings but not the magnitudes}: BioLangFusion's three encoders concatenated reach Spearman 0.364 against the 0.54 to 0.56 of its trained heads, which is the gap Stage 3's trained heads have to close.
+\end{enumerate}
+
+The claims the data do not support are as important: no encoder is shown to lack stability information (a linear probe on a pooled vector is a lower bound); no fusion benefit is guaranteed; differences between encoders on the stability data are not biological, since every encoder reads the same coding sequence; and the frozen probes do not reproduce the published trained models.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.86\textwidth]{fig6_probe_results.pdf}
+\caption{\textbf{What a linear probe can read from each frozen encoder.} Held-out $\RR$ of ridge probes on frozen mean-pooled embeddings, for (a) mRNA stability ($n=981$) and (b) GTEx expression averaged over 30 tissues ($n=999$). Dashed lines are the length baselines. The two panels use different $x$ ranges.}
+\label{fig:probes}
+\end{figure}
+
+\qpar{Where the full tables are} Every probe on both datasets, the sixteen pairs whose concatenation beats their better member, the four agreement measures before and after the 87-feature composition control, and the attention-against-motif tests are tabulated in the companion document. Two of them matter enough to draw here.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.86\textwidth]{fig5_gain_vs_alignment.pdf}
+\caption{\textbf{Does alignment predict where combining encoders helps?} Concatenation gain against linear CKA after the composition control, for all 66 pairs, on (a) the stability data and (b) GTEx. Filled markers gain under all ten fold assignments. On GTEx the pairs that gain most are the least aligned.}
+\label{fig:gainalign}
+\end{figure}
+
+%=====================================================================
+\section{Stage 2: what alignment means here, and what was decided}
+\label{sec:stage2}
+%=====================================================================
+
+\status{decided. Pending the advisor's confirmation of the framing, which is the first question for the meeting.}
+
+\qpar{What alignment means in machine learning} In multimodal machine learning, two modalities are usually two views of one thing: an image and its caption, a video and its sound track. Alignment then means two things at once: the views share a coordinate, so the model can line them up position by position, and representations of the same thing are trained to coincide, as a contrastive objective does, so that afterwards either embedding can stand in for the other. Both senses rest on one assumption, that the two views carry mostly the same information. The alignment-theory framework \cite{alignmenttheory} says when that holds: alignment between representations predicts downstream performance when the modalities' task-relevant information is mostly redundant, and stops predicting it, or predicts it negatively, as that information becomes unique to one modality.
+
+\qpar{The measurement ladder} The measures are not interchangeable; each answers a stricter question than the last. A pair can pass the first rung and fail the third, which is what happens for every pair with a DNA encoder on the stability data: a single CKA value would have placed them among the most aligned, the ladder places them among the least.
+
+\begin{summarybox}{Definition of alignment for this project}
+Two encoders are \emph{aligned} to the extent that their representations of corresponding inputs agree on held-out examples \emph{after} the composition control. Agreement that letter, codon, and amino-acid frequencies reproduce is recorded but not counted as alignment. Alignment is a measurement reported for each pair of encoders, separately from predictive complementarity; it is not an objective the fusion models are trained toward, and it is not a prerequisite for fusing two encoders. In biological terms: alignment is agreement on what the central dogma shares, beyond composition, with nothing imposed on what it does not share.
+\end{summarybox}
+
+\qpar{The decision}
+\begin{enumerate}
+  \item \textbf{Positional alignment only where biology supplies it.} On coding-sequence tasks the DNA, RNA, and protein token streams are resampled to one codon grid, exactly as BioLangFusion does. Placing streams on the grid is a token-location operation, not a claim that they carry the same information. Outside the coding sequence there is no grid, so fusion there is pooled or region-aware.
+  \item \textbf{No alignment loss by default.} The fusion models train on the prediction loss alone. A contrastive term would mainly pull representations toward shared composition and could suppress information only one modality carries. The loss is tested later as an ablation on one aligned pair (CaLM with a protein encoder) and one unaligned, complementary pair (mRNA-FM with the same encoder).
+  \item \textbf{Alignment is reported beside every fusion result, never read as a proxy for it.}
+  \item \textbf{Fusion benefit is one quantity everywhere}, the held-out gain over the best single encoder under the same head, splits, and metric, with a confidence interval:
+  \begin{equation}
+  \Delta_{\mathrm{fusion}} = \mathrm{Perf}(F) - \max_{\text{single encoders } e} \mathrm{Perf}(e).
+  \label{eq:dfusion}
+  \end{equation}
+  A positive $\Delta_{\mathrm{fusion}}$ shows an incremental predictive benefit under that protocol; it does not by itself show that the modalities carry independent biological information.
+  \item \textbf{One encoder per redundant family} (the ESM-2 models; RNA-FM with RiNALMo), and the swaps Stage 1 points to first: a codon-level RNA encoder for RNA-FM, a larger or differently trained protein encoder for ESM-2 8M.
+\end{enumerate}
+
+\FloatBarrier
+
+%=====================================================================
+\section{Stage 3: what was built}
+\label{sec:stage3}
+%=====================================================================
+
+\status{first round built, October 15 to 19; Coupled Mamba, the project's first design, built November 8 with two controls. The research plan's baselines exist in code; cross-attention, the second design, follows.}
+
+The research plan comes first, so the first round of Stage 3 built the published systems rather than the project's designs. Everything lives in one shared module, \texttt{Code/shared\_code/fusion/}, that the Stage 4 experiments import, so an experiment runs exactly what was checked.
+
+\qpar{BioLangFusion, reproduced} Its three frozen encoders (Nucleotide Transformer v2 100M, RNA-FM, ESM-2 8M) write token-level embeddings for its benchmarks; the codon grid resamples the three streams to the protein frame; three fusion heads (codon-wise concatenation, gated multiple-instance attention with an entropy term, cross-modal attention) feed one fixed TextCNN head; the training recipe is the paper's (Adam at $3 \times 10^{-5}$, batch 32, early stopping with patience 20 on validation, the best epoch restored). Two things in the paper had to be settled by measurement. Its stated preprocessing (truncate at 999 nucleotides) cannot produce its own published row counts; dropping sequences over 999 nucleotides reproduces all four counts exactly. And it specifies the DNA upsampling twice: Equation 1 (kernel 2, stride 2) places each 6-mer on the two codons it covers, while the appendix setting (kernel 3, stride 2, padding 2) places it two codons early. Equation 1 is used. Ab1, the fifth benchmark, is not in the public release; the other four are in hand with their published splits, and the published mRNA stability split repeats a training sequence in 68\% of its test rows.
+
+\qpar{The project's first design, Coupled Mamba, built} Coupled Mamba \cite{coupledmamba} replaces the fusion head and nothing else: the same codon grid, the same TextCNN, the same recipe and splits (Figure~\ref{fig:cmamba}). Each modality is projected to width 128 and runs its own selective state-space (Mamba) block \cite{mamba} along the codons, 5$'$ to 3$'$, and the blocks are coupled through their states: at every codon each modality's transition is applied to the pooled previous state of all three, $h_t^m = \bar{A}_t^m H_{t-1} + \bar{B}_t^m x_t^m$, with $H_{t-1}$ the mean of the three states at the previous codon. One modality can therefore change how a later codon of another is read, which none of BioLangFusion's heads can do. Two controls register beside it so that a result can be attributed (Table~\ref{tab:cmamba}). Where the build departs from the paper, it says so in the code: the pooled state is a mean rather than the paper's sum, which overflows over 333 codons; the time axis is the codon grid; the state size is 16 and there are 2 layers rather than 64 and 3, to fit a laptop; and the scan is plain PyTorch rather than the CUDA kernels, so it runs on the laptop's Apple GPU. Cross-attention with the encoders Stage 1 points to remains the second design.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{L{2.7cm}YL{2.9cm}r}
+\toprule
+Design & What it is & Isolates & Parameters \\
+\midrule
+Concatenation (Phase A) & DNA projected to 600; the three streams joined at each codon and projected to 600 & the reference & 1.24M \\
+\texttt{mamba\_bottleneck} & each stream projected to width 128 and normalized; joined at each codon and projected to 600; no Mamba layers & the narrower width, against concatenation & 0.42M \\
+\texttt{uncoupled\_mamba} & the same, with two Mamba layers per modality, each state on its own chain along the codons & the recurrence, against the bottleneck & 1.12M \\
+\texttt{coupled\_mamba} & the same layers, with each modality's update applied to the mean of the three states & the coupling, against uncoupled & 1.12M \\
+Cross-attention (Phase A) & each stream projected to 600; every codon of every modality attends to all three streams & & 6.30M \\
+\bottomrule
+\end{tabularx}
+\caption{Coupled Mamba, its two controls, and the two Phase A heads they are compared with. Parameters are the trainable fusion-head parameters with BioLangFusion's encoders (widths 512, 640 and 320); the TextCNN head after them is the same for all. The coupled head and its ablation are identical in size, and the coupled head is no larger than concatenation, so neither contrast can be a size effect.}
+\label{tab:cmamba}
+\end{table}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.86\textwidth]{coupled_mamba.pdf}
+\caption{\textbf{Coupled Mamba and its two controls, as built.} Every design reads the same three streams on the codon grid and ends in a projection to width 600 and the same TextCNN, so only the fusion head changes. From left: BioLangFusion's concatenation, the Phase A reference; \texttt{mamba\_bottleneck}, each stream narrowed to width 128 and fused codon by codon with no recurrence; \texttt{uncoupled\_mamba}, two Mamba layers with each modality's state carried along the codons on its own chain; \texttt{coupled\_mamba}, the same layers with each modality's update applied to the mean of all three states. Each step to the right adds one thing, named by the arrows: the narrower width, the recurrence, the coupling.}
+\label{fig:cmamba}
+\end{figure}
+
+\FloatBarrier
+
+%=====================================================================
+\section{Stage 4: the experiments, and what each one decides}
+\label{sec:stage4}
+%=====================================================================
+
+\status{first round run, October 17 to November 7, and the first project design built November 8; the numbers are in Section~\ref{sec:results} and where each plan item stands is Table~\ref{tab:checklist}.}
+
+Stage 4 is the testing campaign, and it asks the project's central question: \emph{when does combining pretrained DNA, RNA and protein models beat the best single-modality model, and can the Stage 1 measurements predict that gain before anything is trained?} Two guard rails hold for every result in it. Different representations do not by themselves show that two encoders carry independent biological information, so no such claim is made from a similarity measurement. And a fusion gain is an incremental predictive benefit under a stated protocol, Equation~\ref{eq:dfusion}, not a proof of independent information either. Representational overlap is measured and reported beside each result, as Stage 2 decided, rather than assumed or trained for.
+
+\qpar{Six hypotheses, fixed before the runs} Each one names the comparison that would contradict it, and Table~\ref{tab:hypotheses} records what the first round has said about each so far. H2 is the project's own contribution: it is the method test, and it is the reason the campaign runs on several tasks rather than one.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{L{0.6cm}L{4.9cm}YL{2.5cm}}
+\toprule
+ & Hypothesis & Evidence so far & Decided by \\
+\midrule
+H1 & \textbf{Cross-modal synergy.} Fusion beats the best single frozen encoder under the same head, a same-modality matched-capacity pair, and the length and composition baselines, with $\Delta_{\mathrm{fusion}}$ outside its interval
+& \textbf{Task-dependent, not general.} It holds on the GTEx pilot ($+0.047$) and leads on the full transcripts; on \textit{E.\ coli} it held with the paper's encoders ($+6.9$ points) and is a tie once mRNA-FM fills the RNA slot ($+0.3$); it fails on CoV-Vac and fungal expression; stability ties, as do 23 of its 24 swapped comparisons
+& Phase A and Phase B (run), the project's designs \\
+\addlinespace
+H2 & \textbf{The Stage 1 measurements predict which fusion helps.} Under one fixed architecture, encoder swaps that Stage 1 marks as complementary and non-compositional gain more than swaps it marks as redundant
+& \textbf{Half supported.} The mRFP control named mRNA-FM, and on \textit{E.\ coli} it gained eight points alone; but the gain stayed in the encoder, fusion on top of it adds nothing resolved, and the least aligned pairs did not fuse better (Section~\ref{sec:phaseB})
+& Phase B (run, seed 0), then the method test in March \\
+\addlinespace
+H3 & \textbf{Token-level value.} Fusion on the codon grid beats pooled concatenation only where the signal is position-resolved, not where it is global composition
+& \textbf{Indirect support, and task-dependent.} The convolution correction moved exactly the two heads that combine streams position by position; across Phase B the one head that mixes positions beats concatenation in 7 of 8 configurations on CoV-Vac and in none on \textit{E.\ coli} (Section~\ref{sec:operation})
+& Coupled Mamba and its controls; the grid ablation; half-life and translation efficiency \\
+\addlinespace
+H4 & \textbf{Alignment-loss null.} Adding a contrastive or cosine alignment loss does not improve, and may degrade, performance against the task loss alone
+& \textbf{Untested, and conditional.} Stage 1's finding that alignment never tracks error is what makes it worth testing rather than assuming
+& the conditional ablation, February \\
+\addlinespace
+H5 & \textbf{GTEx length dominance.} Simple length features explain much of GTEx expression, so a fusion result there must be read above a length baseline
+& \textbf{Supported in Stage 1:} four length features reach $\RR$ 0.242 against 0.239 for all twelve encoders concatenated. Every GTEx result reports the baseline beside it
+& already standing; applies to IsoFormer's table \\
+\addlinespace
+H6 & \textbf{Joint pretraining,} stated two-sided: LucaOne's frozen embeddings against the best single encoder and the best fused model, under the same folds and head
+& \textbf{Favors the joint model on stability:} $+0.092$ $[+0.066, +0.120]$ over BioLangFusion's three encoders concatenated, under one ridge probe, at about eight times the parameters. Its context rules out GTEx
+& the LucaOne baseline (run on stability), plan item 2 \\
+\bottomrule
+\end{tabularx}
+\caption{The six hypotheses Stage 4 was designed to test, and what the first round of experiments has said about each. None is settled by one benchmark, which is why the campaign runs several.}
+\label{tab:hypotheses}
+\end{table}
+
+\qpar{The order of work} The research plan's items come first and the project's own designs follow, so that each design is scored against every baseline at once rather than against whichever existed when it was built. In tiers: the embeddings and the splits; the screening controls and the mRFP control in parallel; the plan's baselines, which are BioLangFusion reproduced and then swapped, LucaOne, and IsoFormer on GTEx; the plan's datasets, half-life and translation efficiency, once they pass their gate; then Coupled Mamba and cross-attention; then the ablations, which are the alignment loss, the grid against no grid, and modality dropping; and last the conditional items, structure and distillation. Table~\ref{tab:checklist} gives the state of each, and Section~\ref{sec:next} the dates.
+
+\FloatBarrier
+
+%=====================================================================
+\section{Results so far}
+\label{sec:results}
+%=====================================================================
+
+\status{Stage 4 round 1, October 17 to November 7: BioLangFusion on four benchmarks, the mRFP control, IsoFormer on the GTEx pilot, all eight encoder swaps on all four benchmarks, LucaOne on stability, and the human half-life and translation-efficiency probes, against the design of Section~\ref{sec:stage4}. Then the three-seed Newton cohort, November 14 to 17; Coupled Mamba's first two fits and the first partner panel, November 17 to 20; and the controlled studies and the advisor's encoder request on Newton, November 19 to 24. Every number has a run record in the repository. Section~\ref{sec:howtoread} says how to read the tables.}
+\subsection{How the results were produced, and how to read them}
+\label{sec:howtoread}
+
+Every result below is one of three kinds of measurement, and every comparison follows one rule.
+
+\qpar{Trained fusion models} (Tables~\ref{tab:blf} to \ref{tab:leak} and \ref{tab:iso}) A frozen encoder turns each sequence into one vector per token: Nucleotide Transformer v2 one per 6-mer, RNA-FM one per nucleotide, ESM-2 one per amino acid. BioLangFusion's codon grid puts the three token streams on one axis with one position per codon (three nucleotides, one amino acid): the protein stream is already there, the RNA stream is averaged three to one, and the DNA stream, which has one token per two codons, is upsampled by two with a learned transposed convolution. A fusion head then combines the three streams into one, and the TextCNN prediction head (convolutions over 3, 4 and 5 codons, a max over positions, one linear layer) reads it; only the head is trained. The three heads differ in one thing, how they combine the three vectors at each codon. \emph{Concatenation} glues the three vectors end to end at every codon and keeps every feature. \emph{Gated attention}, the MIL head, computes one weight per modality for the whole sequence and takes the weighted sum, so it can only decide how much of each modality to keep. \emph{Cross-modal attention} lays the three streams end to end along the codon axis and lets every position of every modality attend to every other. In expressiveness: gated attention (three numbers per sequence) $<$ concatenation (every feature, position by position) $<$ cross-attention (every feature, any position to any position). IsoFormer's aggregator is a fourth design, for inputs with no shared grid: successive cross-attention between the modalities at their own lengths.
+
+\qpar{Probes} (Tables~\ref{tab:mrfp}, \ref{tab:lucaone} and \ref{tab:halflife}) A ridge regression fit directly on pooled embeddings, one vector per sequence (the mean over tokens). Cheap and linear; it measures what a representation makes linearly accessible, not what a trained head could extract. Probe results and trained-head results are never compared with each other.
+
+\qpar{Controls and floors} Counted features with no foundation model: GC content, GC3, codon frequencies, length, folding energies. On mRFP they are what an encoder has to add to; on the full transcripts they are the floor an encoder has to clear.
+
+\qpar{The rule for every comparison} Two models are compared only on the same test rows, by a paired bootstrap: the rows are resampled with replacement 2{,}000 to 4{,}000 times, both models are scored on each resample, and the difference is taken each time; the middle 95\% of those differences is the interval. An interval that excludes zero is a \emph{resolved} difference; one that contains zero is a \emph{tie} on that split. Identical sequences are resampled together, so a repeated sequence does not count as independent evidence, and seeds are averaged inside each draw where more than one was run. Paired matters: two models scored on the same rows make correlated errors, so the difference between them is measured far more precisely than either score alone, which is why a difference of 0.022 between two heads can resolve while a difference of 0.016 between a head and a baseline cannot. $\Delta_{\mathrm{fusion}}$ is the research plan's measure: the fused model minus the best single encoder of the same triple, both chosen on validation and scored on the published test split.
+
+\qpar{Metrics} Spearman correlation on the regression benchmarks (the paper's metric); accuracy in percent on \textit{E. coli}, the one classification benchmark; Pearson $r$ on half-life and translation efficiency (mRNABench's metric); held-out $\RR$ on mRFP. For a Spearman correlation on a few hundred test rows the 95\% interval of the score itself is about $\pm 0.03$, and accuracy on 712 rows carries about $\pm 3.7$ points, which is why ``within 0.01 of the paper'' counts as reproduced.
+
+\subsection{The headline: does fusion beat the best single encoder?}
+\label{sec:headline}
+
+Table~\ref{tab:progress} and Figure~\ref{fig:fusionvs} set the best fusion head beside the best single encoder on each benchmark. The subsections that follow give every row in full, and Section~\ref{sec:newton} adds the controlled studies.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{L{3.0cm}L{2.2cm}L{2.6cm}L{2.9cm}Y}
+\toprule
+Benchmark & Best single encoder & Best fusion head & Fusion minus single, 95\% interval & Verdict \\
+\midrule
+\multicolumn{5}{l}{\textit{All three encoders read one coding sequence}} \\
+Fungal expression & NT, 0.807 & cross-attention, 0.823 & $+0.016$ $[-0.014, +0.048]$ & tie; the paper's $+0.020$ is inside the interval \\
+CoV-Vac & RNA-FM, 0.838 & cross-attention, 0.836 & $-0.002$ $[-0.026, +0.020]$ & tie; concatenation and the gated head are significantly worse \\
+mRNA stability, published split & RNA-FM, 0.552 & concatenation, 0.558 & $+0.007$ $[-0.006, +0.019]$ & tie; the split repeats training sequences in 68\% of test rows \\
+mRNA stability, unseen sequences & RNA-FM, 0.319 & concatenation, 0.359 & $+0.040$ $[-0.003, +0.083]$ & tie, leans fusion; one seed \\
+\textit{E. coli}, the paper's encoders & ESM-2, 51.7\% & concatenation, 58.7\% & $+6.9$ $[+4.2, +9.6]$ points & fusion wins, until the row below \\
+\textit{E. coli}, mRNA-FM in the RNA slot & mRNA-FM, 58.7\% & concatenation, 59.0\% & $+0.3$ $[-2.9, +3.7]$ points & tie: the gain is gone once the RNA encoder suits the task \\
+\midrule
+\multicolumn{5}{l}{\textit{Three different molecules, no codon grid}} \\
+GTEx pilot, IsoFormer's aggregator & RNA, 0.452 & DNA + RNA + protein, 0.499 & $+0.047$ $[+0.027, +0.069]$ & fusion wins \\
+Half-life, human transcripts & protein, 0.552 & full transcript + protein, 0.606 & $+0.053$ (no interval yet) & fusion gains, over a composition floor of 0.542 \\
+Translation efficiency, human & protein, 0.682 & three encoders fused, 0.713 & $+0.030$ (no interval yet) & fusion gains, over a composition floor of 0.702 \\
+\midrule
+\multicolumn{5}{l}{\textit{One jointly pretrained model against the three fused}} \\
+mRNA stability, LucaOne & BLF three fused, 0.390 & LucaOne both streams, 0.483 & $+0.092$ $[+0.066, +0.120]$ & the jointly pretrained model wins \\
+\bottomrule
+\end{tabularx}
+\caption{The headline so far: does fusion beat the best single encoder? Both scores are shown, then the paired-bootstrap difference on the same test rows with its 95\% interval, seeds averaged where more than one was run; an interval that excludes zero is resolved. The half-life and translation-efficiency rows are means over nine gene-grouped splits and carry a standard error rather than a paired interval. Figure~\ref{fig:fusionvs} draws the first seven rows.}
+\label{tab:progress}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\textwidth]{fusion_vs_single.pdf}
+\caption{\textbf{Does fusion beat the best single encoder?} (a) The two scores behind each comparison: the best single encoder chosen on validation (open) and the best fusion head (filled), on the published test split; \textit{E. coli} accuracy is drawn as a fraction so that it shares the axis. (b) The paired-bootstrap difference with its 95\% interval; blue markers are resolved. \textit{E. coli} appears twice: with the paper's encoders, and with mRNA-FM in the RNA slot, where the single encoder reaches the fusion's level and the gain disappears.}
+\label{fig:fusionvs}
+\end{figure}
+
+\qpar{What the table adds up to} The reproduction is faithful: where the paper's single-encoder (RNA-FM on fungal aside) and cross-attention numbers are concerned, our build returns them. What does not come back is the paper's gated head, its concatenation numbers on fungal and CoV-Vac, and most of its fusion gains, and the paper reports no error bars that would have shown which of them resolve. The largest single effect is that changing one frozen encoder moved \textit{E. coli} by eight points, more than any fusion head moved anything, and matched the fusion gain measured there. What survives is a pattern worth testing rather than a verdict: fusion helps where the second input is a different molecule or region, GTEx and the full transcripts, and rarely where the inputs are three readings of one coding sequence (Phase B leaves three exceptions, each held over three seeds). The completed sweep adds a pattern by operation: the head that mixes positions helps on CoV-Vac and hurts on \textit{E.\ coli}, which is the question Coupled Mamba is built to test.
+
+\subsection{BioLangFusion on its four available benchmarks}
+
+Table~\ref{tab:blf} gives the reproduction. The single encoders land within 0.01 of the paper on CoV-Vac and stability and on fungal except RNA-FM (0.722 against 0.767; Table~\ref{tab:blf} gives both of its readings). On \textit{E. coli}, where 712 test rows give accuracy a standard error of about two points (about $\pm3.7$ at 95\%), RNA-FM and ESM-2 are within that and NT alone is 6.5 points above the paper. Cross-attention is nowhere more than 0.01 below its published value. So the embeddings, the preprocessing, the grid, and the recipe are the paper's, and what does not come back is the paper's, not the build's.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{Ycccc}
+\toprule
+Model & Fungal & CoV-Vac & \textit{E. coli} (acc., \%) & Stability \\
+\midrule
+Nucleotide Transformer alone & 0.807 (0.804) & 0.779 (0.780) & 47.8 (41.3) & 0.539 (0.530) \\
+RNA-FM alone & 0.722 (0.767) & 0.838 (0.841) & 50.7 (52.9) & 0.552 (0.553) \\
+RNA-FM read on the codon grid & 0.794 & 0.823 & 49.3 & 0.547 \\
+ESM-2 8M alone & 0.706 (0.695) & 0.815 (0.806) & 51.7 (49.0) & 0.531 (0.539) \\
+Concatenation & 0.791 (0.805) & 0.799 (0.831) & 58.7 (50.3) & 0.558 (0.539) \\
+Gated MIL attention & 0.801 (0.824) & 0.783 (0.864) & 54.5 (52.1) & 0.551 (0.563) \\
+Cross-attention & 0.823 (0.812) & 0.836 (0.828) & 53.5 (53.9) & 0.553 (0.550) \\
+\midrule
+Best head minus best single encoder & $+0.016$ & $-0.002$ & $+6.9$ & $+0.007$ \\
+95\% interval & $[-0.014, +0.048]$ & $[-0.026, +0.020]$ & $[+4.2, +9.6]$ & $[-0.006, +0.019]$ \\
+Fusion beats the best single encoder & no & no & yes & no \\
+\bottomrule
+\end{tabularx}
+\caption{BioLangFusion reproduced: ours (published) on the published test splits, Spearman except \textit{E. coli}. Means over three seeds for the fusion heads and the single encoder validation chose (and NT on fungal); the other rows and all of stability are one seed. RNA-FM is read both as the encoder writes it and pooled onto the codon grid, as the fusion heads see it, because it is the only encoder for which the two differ: ESM-2 already writes one token per codon, and the gridded Nucleotide Transformer needs the learned convolution that exists only inside a fusion model. On fungal the published value sits between our two readings; on the other three benchmarks it tracks the unpooled one, so the fungal RNA-FM row is the single number here that neither reading accounts for. The last rows are the paired bootstrap of the best fusion head against the best single encoder chosen on validation.}
+\label{tab:blf}
+\end{table}
+
+\qpar{Fusion against the best single encoder} Figure~\ref{fig:forest} draws every comparison. \textit{E. coli} is the one benchmark where fusion wins: concatenation ($+6.9$ points) and the gated head ($+2.8$) resolve above ESM-2 alone, and cross-attention ($+1.8$) does not. On CoV-Vac two heads are significantly worse than RNA-FM alone and cross-attention ties. On fungal no head beats the Nucleotide Transformer alone, and the paper's headline gain there, $+0.020$, is the size of a difference the 430-row split cannot resolve; the head-to-head comparisons do resolve, and reverse the paper's ordering (cross-attention above the gated head by $+0.022$ $[+0.009, +0.036]$). On stability's published split every head is within 0.01 of RNA-FM.
+
+\qpar{Why each benchmark came out as it did} Fungal: all three streams are readings of one coding sequence and the Nucleotide Transformer alone already carries what the task needs; the paper's own $+0.020$ lies inside our interval, so its gain is the size of noise on a 430-row split. CoV-Vac: 81-nucleotide fragments scored for degradation, a property of RNA structure, which is what RNA-FM, a nucleotide-level model pretrained on structured non-coding RNA, is good at; the ``protein'' of an 81-nucleotide fragment is a 27-residue peptide read in an arbitrary frame and the DNA stream is the same letters at coarser resolution, so adding them adds noise and two heads are resolved worse. \textit{E. coli}: fusion won, and Section~\ref{sec:phaseB} shows it was fusion compensating for a weak RNA encoder. Stability: the published split is mostly memorization (below), and on its unseen rows fusion leans ahead at one seed.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.86\textwidth]{r34_fusion_forest.pdf}
+\caption{\textbf{Does fusion beat the best single encoder?} Each head minus the best single encoder validation chose, paired bootstrap over the published test rows, 4{,}000 draws, seeds averaged inside each draw. Filled markers are resolved differences. (a) The Spearman benchmarks, with the clean stability rows and the GTEx pilot added for comparison. (b) \textit{E. coli}, in points of accuracy: the one clear win of Phase A, revised by Phase B.}
+\label{fig:forest}
+\end{figure}
+
+\qpar{The gated head does not reproduce, and its weights say why} It is the paper's best head on three of these four benchmarks and here the best on none. Its attention weights, averaged over the test rows, are concentrated on the three Phase A benchmarks: RNA gets at most 0.03 on all three, and on CoV-Vac the head puts 0.83 to 0.94 on DNA, drops RNA-FM, the strongest single encoder, and scores like a DNA-only model (0.783 against DNA alone 0.779). The paper reads these weights as how much each modality is used per sequence; here they record which modality the head kept. The entropy term never helps: on all four benchmarks the head without it scores at or above the head with it. The paper's gated head uses 1{,}280 TextCNN channels where its other heads use 100; at 1{,}280 the fungal gated head rises from 0.801 to 0.812 against 0.824 published, so width is half of its gap, and the other benchmarks at that width are the last check before its verdict.
+
+\qpar{The stability benchmark is mostly memorization} Its published test split repeats a training sequence in 2{,}444 of 3{,}579 rows, usually with a different label, and validation repeats one in 2{,}360 of 3{,}608. Table~\ref{tab:leak} scores the same trained models on the 1{,}135 test rows whose sequence never appears in training: every model drops by 0.2 or more, and the published range of 0.53 to 0.56 is carried by the repeated rows. On the clean rows the fusion heads sit 0.03 to 0.04 above RNA-FM as the encoder writes it, just short of resolving at one seed (concatenation $+0.040$ $[-0.003, +0.083]$). RNA-FM pooled onto the codon grid, the stream every head receives, scores 0.340 on the same rows, so the part of that gap fusion itself adds is 0.007 to 0.019. Whether the leak hides a real fusion gain is open; a sequence-grouped re-split with seeds settles it.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Model & Published test split (3{,}579 rows) & Unseen sequences (1{,}135 rows) & Drop \\
+\midrule
+Nucleotide Transformer alone & 0.539 & 0.266 & $-0.274$ \\
+RNA-FM alone & 0.552 & 0.319 & $-0.232$ \\
+RNA-FM on the codon grid & 0.547 & 0.340 & $-0.208$ \\
+ESM-2 8M alone & 0.531 & 0.314 & $-0.217$ \\
+Concatenation & 0.558 & 0.359 & $-0.199$ \\
+Gated MIL, 0.01 & 0.551 & 0.353 & $-0.198$ \\
+Gated MIL without entropy & 0.558 & 0.359 & $-0.199$ \\
+Cross-attention & 0.553 & 0.347 & $-0.206$ \\
+\bottomrule
+\end{tabular}
+\caption{mRNA stability, seed 0: the same models scored on the whole published test split and on its rows whose sequence is absent from training.}
+\label{tab:leak}
+\end{table}
+
+\subsection{The mRFP synonymous control (plan item 5)}
+
+\qpar{Why this experiment} One gene recoded 1{,}000 ways with synonymous codons gives two clean tests at once. Every row encodes the identical protein, so the protein encoders must be invariant and predict nothing: a negative control on the whole pipeline. And a nucleotide encoder is only interesting if it predicts expression beyond simple codon statistics; otherwise it has memorized codon frequencies. The stacked-residual design (controls first, with inner cross-validation; the encoder fit on what the controls leave) measures exactly that second thing.
+
+One thousand synonymous recodings of one gene, with the pooled embeddings Stage 1 saved. The protein encoders see one input for every row and are the negative control; each encoder's probe is compared with GC, GC3, the 64 codon frequencies, a pairing-fraction proxy, and ViennaRNA folding energies, and its held-out gain above the controls is measured over ten fold assignments (Table~\ref{tab:mrfp}, Figure~\ref{fig:mrfp}). The control holds: the protein encoders probe at the random-feature level and add nothing. Every nucleotide encoder predicts expression above the controls in every fold assignment, so the synonymous-codon information of Stage 1 is real information beyond composition and structure. mRNA-FM carries by far the most, $+0.18$ above everything the controls explain; RNA-FM, the encoder BioLangFusion fuses, carries the least. Among the controls, the folding energy of the first 60 nucleotides is the one structure feature that matters (a weaker fold after the start codon goes with higher expression, as Kudla et al.\ \cite{kudla2009} found).
+
+\qpar{Why mRNA-FM} mRNA-FM and CaLM read coding sequences one token per codon and were pretrained on coding sequences, so their vocabulary is codon identity in context. RNA-FM reads single nucleotides and was pretrained on non-coding RNA, so synonymous codon choice is not something its pretraining ever rewarded. The Nucleotide Transformer reads 6-mers across whole genomes, which contain codon structure but dilute it. That explains mRNA-FM's lead over RNA-FM, which is what pointed Phase B to it first, but pretraining domain does not order the rest of Table~\ref{tab:mrfp}: CaLM, also codon-level and pretrained on coding sequences, adds only $+0.022$ above all controls, less than NT 500M ($+0.076$) or RiNALMo ($+0.049$).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{Ycccc}
+\toprule
+Representation & $\RR$ alone & Gain over Track A controls & Gain over all controls & Assignments above zero \\
+\midrule
+mRNA-FM & 0.466 & $+0.261$ & $+0.182$ & 10 / 10 \\
+NT 500M human-ref & 0.291 & $+0.130$ & $+0.076$ & 10 / 10 \\
+RiNALMo & 0.284 & $+0.098$ & $+0.049$ & 10 / 10 \\
+CaLM & 0.304 & $+0.093$ & $+0.022$ & 10 / 9 \\
+HyenaDNA & 0.247 & $+0.077$ & $+0.036$ & 10 / 10 \\
+NT v2 100M & 0.264 & $+0.061$ & $+0.029$ & 10 / 10 \\
+RNA-FM & 0.223 & $+0.054$ & $+0.021$ & 10 / 10 \\
+DNABERT-2 & 0.206 & $+0.044$ & $+0.026$ & 10 / 10 \\
+ESM-2 8M, 35M, 150M; ProtBERT & $-0.005$ & $0.000$ & $0.000$ & \\
+640 random columns & $-0.007$ & $-0.001$ & $-0.001$ & \\
+\midrule
+Codon frequencies (64) & 0.184 & & & \\
+Folding energy, first 60 nt & 0.108 & & & \\
+GC3 & 0.028 & & & \\
+Nussinov, first 200 nt & $-0.002$ & & & \\
+Track A controls together & 0.190 & & & \\
+All controls together & 0.306 & & & \\
+\bottomrule
+\end{tabularx}
+\caption{mRFP: held-out $\RR$ of a ridge probe (mean over ten grouped fold assignments) and each encoder's gain above the control sets. Track A controls are GC3, codon frequencies and the Nussinov proxy; all controls add GC and the two folding energies.}
+\label{tab:mrfp}
+\end{table}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.86\textwidth]{r34_mrfp.pdf}
+\caption{\textbf{The mRFP synonymous control.} (a) Held-out $\RR$ of a ridge probe on each encoder's pooled embedding, mean over ten grouped fold assignments, against the two control sets fit alone. (b) Each encoder's gain above all controls, and the number of fold assignments in which it is above zero (Track A controls / all controls). The protein encoders see one input for every row and gain exactly nothing; mRNA-FM carries by far the most.}
+\label{fig:mrfp}
+\end{figure}
+
+\subsection{IsoFormer's aggregator on the GTEx pilot, and LucaOne}
+
+IsoFormer's six-row modality ablation on the 2{,}000-transcript pilot, split by gene, frozen encoders, one seed (Table~\ref{tab:iso}). The gap to IsoFormer's absolute values cannot be read as what freezing costs alone: the paper fine-tunes its encoders end to end, and it also trains on the full cohort rather than a 2{,}000-transcript pilot with different encoder configurations, and each of these could account for part of the gap.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+Modalities & Ours, frozen (Spearman over 30 tissues) & IsoFormer, fine-tuned \\
+\midrule
+DNA & 0.199 & 0.43 \\
+RNA & 0.452 & 0.61 \\
+Protein & 0.160 & 0.46 \\
+DNA + protein & 0.439 & 0.52 \\
+DNA + RNA & 0.507 & 0.64 \\
+DNA + RNA + protein & 0.499 & 0.65 \\
+\bottomrule
+\end{tabular}
+\caption{IsoFormer's modality ablation on the GTEx pilot, test Spearman averaged over the thirty tissues, against the values IsoFormer reports.}
+\label{tab:iso}
+\end{table}
+
+With frozen encoders, fusion measurably beats the best single modality: all three minus RNA alone $+0.047$ $[+0.027, +0.069]$, DNA with RNA minus RNA alone $+0.055$ $[+0.032, +0.078]$; protein adds nothing measurable. Three of the paper's four orderings reproduce. LucaOne's context rules it out on GTEx, as above; its stability baseline is Section~\ref{sec:lucaone}.
+
+\qpar{Why this benchmark is different} Every benchmark where fusion failed gives the three encoders one coding sequence. GTEx gives them 6{,}000 nucleotides of genomic DNA around the transcription start site, the transcript, and the protein: three molecules, no shared grid, and information no single encoder could have seen. Stage 1 measured cross-modal alignment lowest exactly here (the DNA window shares almost nothing retrievable with the transcript or the protein, Section~\ref{sec:stage1}), and this is where fusion adds the most: low alignment and high complementarity go together, which is the empirical content of the Stage 2 definition. The gain comes from DNA with RNA; the protein adds nothing measurable, which fits a transcript-expression task.
+
+\subsection{Phase B: one encoder swapped, and what it did to the Phase A verdict}
+\label{sec:phaseB}
+
+The first four swaps ran on Chase's GPU by October 22: mRNA-FM and CaLM in the RNA slot, on CoV-Vac and on \textit{E.\ coli}, seed 0, with everything else held at Phase A's settings (Equation 1's convolution, 100 TextCNN channels, the published splits, the gated head at the entropy weight validation chose for the original encoders). The seed-0 scores and their paired bootstraps are in the companion document; the three-seed cohort below supersedes them.
+
+\qpar{All eight swaps, on all four benchmarks} Chase then ran the rest of the sweep on the same GPU: NT 500M human-ref and HyenaDNA large in the DNA slot, RiNALMo 150M in the RNA slot, and ESM-2 35M, ESM-2 150M and ProtBERT in the protein slot, on fungal, CoV-Vac and \textit{E.\ coli} by October 27 and on mRNA stability by November 5, where mRNA-FM, CaLM and ESM-2 150M had already run. That is 32 swap-benchmark pairs, each with the swapped encoder read alone and all three heads, seed 0, under Phase A's settings, the gated head's entropy weight inherited from the original encoders rather than retuned. DNABERT-2 stays out of the sweep, because its variable-length byte-pair tokens need a grid adapter. The intervals from here on come from Chase's paired report over the saved predictions (2{,}000 draws, identical sequences resampled together). Table~\ref{tab:swapsall} gives each swapped encoder alone.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{lYcccc}
+\toprule
+Slot & Swapped in (replaces) & Fungal & CoV-Vac & \textit{E.\ coli} (\%) & Stability \\
+\midrule
+DNA & NT 500M human-ref (NT v2 100M) & 0.740 (0.813) & 0.727 (0.779) & 47.5 (47.8) & 0.537 (0.539) \\
+DNA & HyenaDNA large (NT v2 100M) & 0.737 (0.813) & 0.755 (0.779) & 50.4 (47.8) & 0.523 (0.539) \\
+RNA & RiNALMo 150M (RNA-FM) & \textbf{0.844} (0.722) & 0.823 (0.833) & \textbf{57.3} (50.7) & 0.560 (0.552) \\
+RNA & mRNA-FM (RNA-FM) & \textbf{0.852} (0.722) & 0.812 (0.833) & \textbf{58.7} (50.7) & 0.565 (0.552) \\
+RNA & CaLM (RNA-FM) & \textbf{0.851} (0.722) & 0.844 (0.833) & \textbf{57.6} (50.7) & 0.559 (0.552) \\
+Protein & ESM-2 35M (ESM-2 8M) & 0.696 (0.698) & 0.814 (0.816) & 52.1 (50.1) & 0.535 (0.531) \\
+Protein & ESM-2 150M (ESM-2 8M) & 0.729 (0.698) & 0.827 (0.816) & 53.9 (50.1) & 0.536 (0.531) \\
+Protein & ProtBERT (ESM-2 8M) & 0.761 (0.698) & 0.776 (0.816) & 52.5 (50.1) & 0.543 (0.531) \\
+\bottomrule
+\end{tabularx}
+\caption{Phase B, all eight swaps: each swapped encoder read alone through the TextCNN, with the original encoder it replaces in brackets, test split, seed 0. Bold: the swap beats the encoder it replaces by a wide margin. The best original single encoder is NT v2 100M on fungal (0.813), RNA-FM on CoV-Vac (0.833) and stability (0.552), and ESM-2 8M on \textit{E.\ coli} (50.1). The bracketed fungal references are seed-0 fits from two Stage 3 sessions: the DNA score from the equation-labeled fit, the RNA and protein scores from the separate reproducible folder's appendix-labeled fits. For a native single-encoder model the convolution setting is not a model parameter, since no codon grid is built, so the labels do not describe different architectures; the two sessions still differ in ways the files do not record. Section~\ref{sec:seeds} measures the same comparisons against original-encoder fits from one cohort and supersedes this column for any claim about the encoders.}
+\label{tab:swapsall}
+\end{table}
+
+\qpar{The encoder question} The RNA slot is where the encoder matters. On fungal, RiNALMo, mRNA-FM and CaLM read alone score 0.844 to 0.852, against 0.722 for RNA-FM and 0.813 for NT v2 100M, the best original encoder, so one swapped encoder alone beats the paper's best fused model on fungal (0.824). On \textit{E.\ coli} the same three lift the single encoder from 50.7 to between 57.3 and 58.7. The two DNA swaps are worse than NT v2 100M on fungal and CoV-Vac. The protein swaps move less than the RNA swaps: ESM-2 35M stays near ESM-2 8M everywhere, ESM-2 150M is better on fungal (0.729 against 0.698) and \textit{E.\ coli} (53.9 against 50.1), and ProtBERT is better on fungal (0.761) but worse on CoV-Vac (0.776 against 0.816). The bracketed references are the seed-0 runs the sweep compares against, so a few differ slightly from the seed means of the Phase A table (NT v2 on fungal, 0.813 here against 0.807). On stability the encoders barely separate: the eight swapped encoders read alone span 0.523 to 0.565, and only three differ resolvably from the encoder they replace, all by small amounts: mRNA-FM above RNA-FM by $+0.013$ $[+0.000, +0.027]$, ProtBERT above ESM-2 8M by $+0.012$ $[+0.000, +0.023]$, and HyenaDNA below NT v2 100M by $-0.016$ $[-0.032, -0.000]$.
+
+\qpar{The fusion question} Across the 96 comparisons of a head with the best single encoder, 16 resolve with fusion ahead, 14 with fusion behind, and 66 are ties. Four of the 16 gains are measured against a weak reference. Three are fungal with ProtBERT, where validation chose ProtBERT alone as the reference although NT v2 100M alone is 0.051 better on test; against NT v2 they are ties. The fourth is concatenation with ProtBERT on stability, $+0.015$ $[+0.002, +0.028]$ over ProtBERT alone (0.543), which validation chose although RNA-FM alone scores 0.552 on test; over RNA-FM the point gain is $+0.006$. Eight more are \textit{E.\ coli} configurations in which the weak RNA-FM still fills the RNA slot (the DNA and protein swaps), which is Phase A's compensation again. That leaves four. With mRNA-FM or CaLM in that slot, no head gains on \textit{E.\ coli} or fungal, and two are resolved worse on \textit{E.\ coli} (gated $-5.6$ with mRNA-FM, cross-attention $-3.7$ with CaLM). On CoV-Vac, concatenation and the gated head are resolved worse than the best single encoder in 12 of 16 configurations, while cross-attention is never resolved worse there. On stability 23 of the 24 comparisons tie, the ProtBERT gain above being the one exception.
+
+\qpar{What is new} Four gains that a weak encoder does not explain, all on the first three benchmarks; the stability swaps add none. Cross-attention with HyenaDNA is $+0.039$ $[+0.012, +0.066]$ over RNA-FM alone on CoV-Vac and reaches 0.872, above the paper's best CoV-Vac value (0.864); cross-attention with RiNALMo is $+0.031$ $[+0.008, +0.054]$ over RiNALMo alone. Both swaps read single nucleotides, and CoV-Vac is the degradation of 81-nucleotide fragments governed by local folding, so this is the first sign that letting nucleotide-level streams attend to one another helps a nucleotide-scale task. On \textit{E.\ coli} the gated head with RiNALMo reaches 62.5\%, the highest \textit{E.\ coli} accuracy in the project, $+6.5$ $[+3.4, +9.6]$ over the best single encoder, and its weights there mix RNA (0.42) and protein (0.50) rather than collapsing; concatenation with RiNALMo reaches 60.0\%, $+3.9$ $[+0.8, +7.2]$. Both \textit{E.\ coli} gains are measured against the reference validation chose, RiNALMo pooled onto the codon grid (56.0\%); RiNALMo read natively scores 57.3\% on test, against which the point gains are $+5.2$ and $+2.7$, with no interval computed for that comparison. Each rests on one seed.
+
+\qpar{What is left} Seeds 1 and 2 of the whole sweep ran on Newton in November, together with fresh seed-0 fits of every configuration, and Section~\ref{sec:seeds} reads them. The mRNA-FM-anchored fusions from the October 22 meeting. The plan's two-encoder replacements, chosen from these single swaps. DNABERT-2 once it has a grid adapter. The $+0.3$ interval for concatenation on mRNA-FM is still wide enough that more seeds could move it either side of zero.
+
+\subsection{Three training seeds: the Newton cohort}
+\label{sec:seeds}
+
+\status{504 fits on Newton's H100 nodes, November 14 to 16; four paired reports read from the saved predictions on November 17. The result set is \texttt{Code/stage4/results/newton\_h100\_seeds012/}.}
+
+\qpar{What ran} Every Phase B configuration was fitted again with three independent training seeds: 42 fits per benchmark per seed (seven original-encoder variants and 35 replacement fits), four benchmarks, seeds 0, 1 and 2. Each fit saves its per-row test predictions, so each comparison below is a paired bootstrap over test-sequence groups, 2{,}000 draws, computed from the three seeds' saved predictions and conditional on them. Scores are the mean of the three fitted models' scores, not an ensemble of their predictions. Intervals are unadjusted for multiple comparisons. Seed-to-seed variation and test-row sampling are kept apart, as item 1 of the fusion plan requires: the interval measures the test set, the standard deviation beside it measures training.
+
+\qpar{The four candidate gains} Three hold and one becomes a tie (Table~\ref{tab:seedfour}, Figure~\ref{fig:seedfour}). Cross-attention with RiNALMo on CoV-Vac, concatenation with RiNALMo on \textit{E.\ coli} and the gated head with RiNALMo on \textit{E.\ coli} keep intervals above zero over three seeds. Cross-attention with HyenaDNA on CoV-Vac does not: its three-seed interval reaches zero, leaving that difference unresolved, although the gain is positive in all three seeds and its interval excludes zero in two of them. The gain is positive in every seed of all four candidates, and smallest in seed 2 in each.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{L{5.0cm}cccYcc}
+\toprule
+Gain over the selected single encoder & Seed 0 & Seed 1 & Seed 2 & Three seeds $[95\%]$ & SD & Result \\
+\midrule
+Cross-attention, HyenaDNA, CoV-Vac & $+0.024$ & $+0.025$ & $+0.010$ & $+0.020$ $[-0.000, +0.040]$ & $0.008$ & unresolved \\
+Cross-attention, RiNALMo, CoV-Vac & $+0.021$ & $+0.034$ & $+0.027$ & $+0.027$ $[+0.009, +0.046]$ & $0.007$ & holds \\
+Concatenation, RiNALMo, \textit{E.\ coli} & $+3.9$ & $+5.2$ & $+2.2$ & $+3.8$ $[+1.6, +5.9]$ & $1.5$ & holds \\
+Gated head, RiNALMo, \textit{E.\ coli} & $+3.5$ & $+3.1$ & $+1.7$ & $+2.8$ $[+0.3, +5.1]$ & $1.0$ & holds \\
+\bottomrule
+\end{tabularx}
+\caption{The four candidate gains over three training seeds. CoV-Vac in Spearman, \textit{E.\ coli} in accuracy points. Intervals are 95\% paired bootstraps over test-sequence groups, conditional on the three fitted seeds; SD is the standard deviation of the gain across seeds, which the interval does not contain. ``Holds'' means the three-seed interval excludes zero.}
+\label{tab:seedfour}
+\end{table}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.86\textwidth]{seeds_four_gains.pdf}
+\caption{\textbf{The four candidate gains, seed by seed.} Each panel is one candidate: the three thin rows are single seeds and the thick row is the three-seed mean; the marker is the gain over the single encoder validation chose and the line its 95\% paired interval over test-sequence groups. Filled markers exclude zero. The HyenaDNA gain on CoV-Vac is the one that does not survive three seeds.}
+\label{fig:seedfour}
+\end{figure}
+
+\qpar{The encoder read alone, from one cohort} The Newton batch re-fitted the original encoders alone as well, under the same configuration and the same three seeds, so each replacement can be set against the encoder it replaces without carrying a reference in from another session (Figure~\ref{fig:seedalone}). On fungal expression the three RNA replacements read alone gain $+0.127$ to $+0.133$ Spearman over RNA-FM, and on \textit{E.\ coli} $+5.6$ to $+8.2$ accuracy points, which is larger than any fusion gain measured against a selected single encoder on those benchmarks. On CoV-Vac no replacement beats RNA-FM alone. These are the differences Table~\ref{tab:swapsall} reports at seed 0; the values here replace them for any claim about the encoders, because both ends of each comparison come from this cohort.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.86\textwidth]{seeds_encoder_alone.pdf}
+\caption{\textbf{Each replacement read alone against the encoder it replaces, three-seed mean.} Filled: the replacement; open: the original encoder it replaces, re-fitted in the same batch under the same configuration and seeds. Colors mark the slot swapped. \textit{E.\ coli} in accuracy, the rest in Spearman.}
+\label{fig:seedalone}
+\end{figure}
+
+\qpar{All 96 comparisons} Over three seeds, fusion is ahead of the single encoder validation chose in 17 of 96 comparisons, behind in 18, and unresolved in 61 (Table~\ref{tab:seedgrid}). The distribution across benchmarks is the finding rather than the total: \textit{E.\ coli} holds most of the gains, and five of its eight concatenation comparisons are ahead; CoV-Vac holds most of the losses, through concatenation and the gated head, while cross-attention is never behind there; fungal and stability are mostly ties, with the ProtBERT rows of both still measured against the weak reference validation chose. The same comparisons on Newton's seed 0 alone give 15 ahead, 63 ties and 18 behind, so averaging three seeds narrows intervals and moves two comparisons from unresolved to ahead without changing the picture.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{3}{c}{Head minus the selected single encoder} & \\
+\cmidrule(lr){2-4}
+Benchmark & concatenation & gated head & cross-attention & all three \\
+\midrule
+Fungal & 1 / 7 / 0 & 1 / 6 / 1 & 2 / 6 / 0 & 4 / 19 / 1 \\
+CoV-Vac & 0 / 2 / 6 & 0 / 1 / 7 & 1 / 7 / 0 & 1 / 10 / 13 \\
+\textit{E.\ coli} & 5 / 3 / 0 & 4 / 3 / 1 & 1 / 6 / 1 & 10 / 12 / 2 \\
+Stability & 1 / 7 / 0 & 0 / 8 / 0 & 1 / 5 / 2 & 2 / 20 / 2 \\
+\midrule
+All four, 96 comparisons & & & & \textbf{17 / 61 / 18} \\
+\bottomrule
+\end{tabular}
+\caption{Ahead / unresolved / behind over three seeds, eight swaps per cell. Ahead and behind mean the 95\% paired interval excludes zero. Unresolved means it crosses zero, which is a statement about this evidence and not a claim that the two are equal.}
+\label{tab:seedgrid}
+\end{table}
+
+\qpar{What the seeds change} Not the direction of the evidence, and not the conclusion of Section~\ref{sec:phaseB}: a stronger single encoder still accounts for most of what looked like a fusion gain, and what remains is concentrated in \textit{E.\ coli} and in cross-attention on CoV-Vac. What they add is the cohort every later comparison is measured against, and one correction: a gain seen once on one seed can be a gain that averages to a tie, which is what item 1 of the plan was for.
+
+\subsection{Phase B read by operation: what mixing positions does}
+\label{sec:operation}
+
+\qpar{Why this reading} Phase B was designed to ask whether a better encoder changes the fusion verdict, so each head is compared with the best single encoder. The same 32 swapped configurations answer a second question, the one the project's own designs depend on: holding the encoders fixed, what does each fusion operation add over the simplest one? Concatenation keeps every feature at every codon and treats each codon on its own; the gated head can only reweight the three modalities, one weight each for the whole sequence; cross-attention lets any codon of any modality read any other, so it is the only one of the three that mixes positions. Table~\ref{tab:operation} counts, per benchmark, how often each head is resolved ahead of or behind concatenation on the same encoders and the same test rows.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+& \multicolumn{2}{c}{Cross-attention minus concatenation} & Gated head minus concatenation \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-4}
+Benchmark & ahead / tie / behind & resolved differences & ahead / tie / behind \\
+\midrule
+Fungal & 2 / 6 / 0 & $+0.024$, $+0.027$ & 0 / 6 / 2 \\
+CoV-Vac & \textbf{7} / 1 / 0 & $+0.040$ to $+0.063$ & 0 / 5 / 3 \\
+\textit{E.\ coli} (points) & 0 / 3 / \textbf{5} & $-3.8$ to $-6.0$ & 1 / 3 / 4 \\
+Stability & 0 / 6 / 2 & $-0.013$, $-0.014$ & 0 / 6 / 2 \\
+\midrule
+All 32 configurations & 9 / 16 / 7 & & 1 / 20 / 11 \\
+\bottomrule
+\end{tabular}
+\caption{Phase B read by operation: each head minus concatenation on the same swapped encoders and the same test rows, eight swaps per benchmark, seed 0, with the 95\% paired intervals of Chase's report (2{,}000 draws, identical sequences resampled together). Ahead and behind mean the interval excludes zero.}
+\label{tab:operation}
+\end{table}
+
+\qpar{What it shows} The gated head is almost never better than concatenation: one resolved gain in 32 configurations (RiNALMo on \textit{E.\ coli}, $+2.5$ points) against eleven losses, which is what a head that can only discard features should do when no modality is useless. Cross-attention splits by benchmark. On CoV-Vac it is ahead of concatenation in seven of eight configurations, by $+0.040$ to $+0.063$, and the advantage appears whichever slot holds the swapped encoder, protein included, so it belongs to the operation; what the two nucleotide-level swaps add is enough on top of it to clear the best single encoder (Section~\ref{sec:phaseB}). On \textit{E.\ coli} it is never ahead and is behind in five of eight, by 3.8 to 6.0 points. On fungal it is ahead twice and never behind, and on stability it is never ahead.
+
+\qpar{Why the benchmarks would differ} A reading to be tested rather than asserted. CoV-Vac's target is the chemical degradation of short designed RNA fragments, which depends on which bases are paired, and pairing joins positions that can be dozens of nucleotides apart; a head that lets one codon read another can represent that, and a head that treats each codon on its own cannot. \textit{E.\ coli} expression class is driven mainly by codon usage and composition, close to a bag of codons, where letting positions mix adds freedom without adding signal, and on 712 test rows the extra freedom costs accuracy. Fungal expression and stability sit in between. One confound keeps this from being a conclusion: cross-attention adds position mixing and size at once, about 6.3 million trainable parameters against 1.2 million for concatenation with BioLangFusion's encoders. Coupled Mamba's controls are built to separate the two (Section~\ref{sec:cmambabuilt}).
+
+\qpar{The same reading over three seeds} The Newton cohort repeats this contrast with three seeds (Figure~\ref{fig:seedoperation}). Cross-attention is ahead of concatenation in 10 of the 32 configurations and behind in 11; the gated head is ahead in 0 and behind in 13. The split by benchmark is sharper than at one seed: on CoV-Vac cross-attention is ahead in all eight swaps, every interval above zero, and on \textit{E.\ coli} it is behind in seven of eight. Table~\ref{tab:seedoperation} gives the counts.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+& \multicolumn{2}{c}{Cross-attention minus concatenation} & Gated head minus concatenation \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-4}
+Benchmark & ahead / unresolved / behind & resolved differences & ahead / unresolved / behind \\
+\midrule
+Fungal & 2 / 6 / 0 & $+0.019$ to $+0.035$ & 0 / 5 / 3 \\
+CoV-Vac & 8 / 0 / 0 & $+0.022$ to $+0.069$ & 0 / 3 / 5 \\
+\textit{E.\ coli} & 0 / 1 / 7 & $-5.6$ to $-2.1$ & 0 / 5 / 3 \\
+Stability & 0 / 4 / 4 & $-0.016$ to $-0.008$ & 0 / 6 / 2 \\
+\midrule
+All 32 configurations & 10 / 11 / 11 & & 0 / 19 / 13 \\
+\bottomrule
+\end{tabular}
+\caption{Each head minus concatenation on the same encoders and the same test rows, three-seed mean, eight swaps per benchmark, 95\% paired intervals over test-sequence groups. \textit{E.\ coli} in accuracy points, the rest in Spearman.}
+\label{tab:seedoperation}
+\end{table}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.86\textwidth]{seeds_operation.pdf}
+\caption{\textbf{The operation question over three seeds.} For each swapped encoder, cross-attention minus concatenation and the gated head minus concatenation, same encoders and same test rows, three-seed mean with its 95\% paired interval; open markers cross zero. The counts above each panel are those of Table~\ref{tab:seedoperation}.}
+\label{fig:seedoperation}
+\end{figure}
+
+\qpar{What this means for the project's designs} The operation that helps depends on the task, and it is the same split Coupled Mamba's written predictions assume: a head that mixes positions helps where the target depends on distant positions (CoV-Vac) and costs accuracy where it is close to a bag of codons (\textit{E.\ coli}). The gated head, which can only reweight whole modalities, is ahead of concatenation nowhere in 32 comparisons. The parameter confound of the previous paragraph stands: cross-attention adds position mixing and size together, which is what Coupled Mamba's bottleneck and uncoupled controls are built to separate.
+
+\subsection{The controls behind steps 3 to 5}
+\label{sec:controls}
+
+\status{implemented and tested, with the matched sequence gate and the size-matched mixer added 17 November; all of them have now been fitted on Newton, and Section~\ref{sec:newton} reports what they returned.}
+
+\qpar{Why the controls are the experiment} A gate that beats concatenation may be winning because gating helps or because it brought parameters with it, and the plan settles that by rule: position-wise gating counts as a win only when it beats sequence-wise gating \emph{and} a matched-capacity ungated control. Four arms therefore read the same frozen encoders on the same codon grid and differ only in how the three streams are weighted before the prediction head.
+
+\qpar{What each arm isolates} The published head scores each modality once per sequence through a softmax, so its three weights compete and sum to one; that competition is the suspected cause of the collapse reported in Section~\ref{sec:phaseB}, which appears with the entropy term switched off as well. The joint sequence gate scores each modality once per sequence with an independent sigmoid, so no weight falls merely because another rose. The position gate does the same at every codon, which is the plan's item 4. The ungated control keeps every stream and mixes them through a narrow bottleneck, answering whether capacity alone would have produced the effect.
+
+\qpar{The counts that make the comparison matched} Counting the fusion module with the original encoders at the panel's own settings, the softmax sequence gate holds 1{,}245{,}701 parameters, its sigmoid counterpart 1{,}245{,}700, and its mean-plus-max variant 1{,}605{,}701. The position gate holds 890{,}403, so until 17 November the sequence-against-position comparison differed in capacity as well as in the scope of the weight. The joint sequence gate added that day resolves it: 890{,}403 parameters against the position gate's 890{,}403, with the same projections and scorers, which leaves the scope of the weight as the only difference between them. The ungated control, a residual update with no gate, is matched to the per-codon gate at 890{,}402. On the attention side the anchor skip adds no parameters at all, 3{,}769{,}800 either way, either gate adds 3{,}602, and the nonlinear concatenation control was sized from the attention arm's budget rather than tuned, giving 2{,}889{,}003 mixing parameters against 2{,}888{,}402.
+
+An earlier schematic of these four arms, \texttt{gate\_controls.pdf}, is left out of this document because it prints the ungated control at 1{,}245{,}750 parameters, a count taken before the control was matched to the per-codon gate; the counts above are read from the models that were actually fitted.
+
+\qpar{The region study and the single-encoder reference} Item 6 gained the same treatment: sequence-gated and full-width ungated controls inside the local gated-concatenation design, ungated and sequence-gated controls for the coding-sequence-restricted attention, and a native protein-only baseline fitted once per dataset and seed, independent of the RNA encoder and grid choice. Its single-encoder reference is selected on seed-0 validation across four RNA configurations and that protein-only baseline, then held fixed across seeds 0, 1 and 2.
+
+\qpar{What this costs, and what has run} The repaired panels hold 84 gate fits, 72 attention fits and 294 region fits, the last being 147 for half-life before a separate decision on 147 for translation efficiency: 450 in all, with the 36-fit grouped stability re-split as a prerequisite. The grouped re-split, the gate panel, the attention panel and the anchor-correction panel have all run on Newton, and Section~\ref{sec:newton} reports them. The 294-fit region panel has not; a five-fit pilot of it at seed 0 stands in for now.
+
+\subsection{The controlled studies on Newton, November 19 to 24 (plan items 1b to 6)}
+\label{sec:newton}
+
+\status{run on Newton's H100 nodes by Chase. Each return was checked against the checksum Newton printed, imported with its predictions and launch records, and reported over three seeds from the saved predictions.}
+
+Each study fits three seeds and reports paired intervals over exact-sequence groups, 2{,}000 draws with the seeds averaged inside each draw. The gate and attention studies use CoV-Vac and \ec\ with two encoder sets: BioLangFusion's own (original) and the same set with mRNA-FM in the RNA slot. An interval that crosses zero is unresolved; it is not evidence that two models are equal.
+
+\subsubsection{Grouped stability: the first split with no repeated sequences (item 1b)}
+
+The published stability split repeats a training sequence in 68\% of its test rows. The re-split keeps every exact sequence on one side, 3{,}496 test rows in 1{,}687 groups, and refits 36 models (Table~\ref{tab:grouped}). Scores fall to 0.30 to 0.38 Spearman, against 0.53 to 0.56 on the published split, which is roughly what the repeated sequences were worth.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{newton_grouped_stability.pdf}
+\caption{The better RNA encoder is the only difference that resolves on grouped stability. Each point is a model minus a reference, three seeds, with its 95\% paired interval; a filled point's interval excludes zero. Top: mRNA-FM alone beats RNA-FM alone. Below: no fusion head beats its own best single encoder, and with mRNA-FM the gated head is resolved behind it. Exact values in Table~\ref{tab:grouped}.}
+\label{fig:grouped}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{llcc}
+\toprule
+Encoders & Model & Spearman & Minus best single $[95\%]$ \\
+\midrule
+Original & ESM-2 8M alone (best single) & 0.305 & \\
+& Concatenation & 0.328 & $+0.023$ $[-0.009, +0.053]$ \\
+& Gated head & 0.312 & $+0.008$ $[-0.013, +0.027]$ \\
+& Cross-attention & 0.322 & $+0.017$ $[-0.014, +0.046]$ \\
+\midrule
+mRNA-FM in the RNA slot & mRNA-FM alone (best single) & 0.377 & \\
+& Concatenation & 0.377 & $-0.000$ $[-0.011, +0.012]$ \\
+& Gated head & 0.363 & $-0.014$ $[-0.028, -0.000]$, behind \\
+& Cross-attention & 0.368 & $-0.009$ $[-0.026, +0.008]$ \\
+\midrule
+\multicolumn{2}{l}{mRNA-FM alone minus RNA-FM alone (0.315)} & & $+0.063$ $[+0.028, +0.096]$, ahead \\
+\bottomrule
+\end{tabular}
+\caption{Grouped mRNA stability, three seeds. Every head built on the original encoders is also resolved below mRNA-FM alone, by 0.049 to 0.065.}
+\label{tab:grouped}
+\end{table}
+
+The encoder difference resolves and no fusion difference resolves upward. On a split that cannot be passed by memory, a better RNA encoder is worth more than any head, and with mRNA-FM in place the gated head is resolved worse than using mRNA-FM alone.
+
+\subsubsection{Gate collapse and position-wise gates (items 3 and 4)}
+
+The published gated head scores each modality from its mean, takes a softmax so that the three weights compete and sum to one, and adds an entropy term; in Phase A it collapsed onto one modality. Seven new variants (84 fits) change one thing at a time against it, and each designed contrast is matched in size: the softmax and sigmoid gates differ by one parameter (1{,}245{,}701 against 1{,}245{,}700 with the original encoders), the per-sequence and per-codon gates have identical counts (890{,}403), and the ungated control, a residual update with no gate, is matched to the per-codon gate (890{,}402).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.00\textwidth]{newton_gate_study.pdf}
+\caption{The softmax gate collapses because its weights compete. (a) With softmax (light bars) the gate gives RNA-FM, the best single encoder, almost no weight; with sigmoid (dark bars) every stream keeps 0.96 to 0.99. Dots are the three seeds. (b, c) Each contrast changes one thing; only removing competition helps on both benchmarks, and the entropy term and per-codon granularity change nothing. Exact values in Table~\ref{tab:gates}.}
+\label{fig:gates}
+\end{figure}
+
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{L{4.3cm}YYYY}
+\toprule
+Contrast (what it isolates) & CoV-Vac, original & CoV-Vac, mRNA-FM & \ec, original & \ec, mRNA-FM \\
+\midrule
+Sigmoid minus softmax gate (competition) & $\mathbf{+0.047}$ $[+0.028, +0.066]$ & $\mathbf{+0.049}$ $[+0.033, +0.066]$ & $+0.3$ $[-2.0, +2.3]$ & $\mathbf{+2.9}$ $[+1.0, +4.7]$ \\
+Without minus with entropy term & $+0.004$ $[-0.003, +0.012]$ & $+0.001$ $[-0.001, +0.002]$ & $+0.7$ $[-0.1, +1.5]$ & $+0.1$ $[-1.3, +1.5]$ \\
+Per codon minus per sequence (granularity) & $-0.000$ $[-0.002, +0.001]$ & $+0.001$ $[-0.002, +0.003]$ & $-0.3$ $[-1.1, +0.5]$ & $+0.5$ $[-0.5, +1.4]$ \\
+Per-codon gate minus ungated control (gating) & $\mathbf{+0.024}$ $[+0.017, +0.032]$ & $\mathbf{+0.026}$ $[+0.017, +0.036]$ & $-0.9$ $[-2.7, +0.9]$ & $-0.9$ $[-2.4, +0.7]$ \\
+Sigmoid gate minus concatenation & $\mathbf{+0.039}$ $[+0.029, +0.049]$ & $\mathbf{+0.047}$ $[+0.034, +0.063]$ & $\mathbf{-2.9}$ $[-4.6, -1.0]$ & $\mathbf{-3.0}$ $[-4.6, -1.5]$ \\
+Sigmoid gate minus best single & $-0.007$ $[-0.031, +0.017]$ & $-0.012$ $[-0.041, +0.017]$ & $\mathbf{+3.3}$ $[+0.9, +5.9]$ & $-0.7$ $[-3.6, +2.2]$ \\
+\bottomrule
+\end{tabularx}
+\caption{Gate study, three seeds. Bold intervals exclude zero. \ec\ in accuracy points.}
+\label{tab:gates}
+\end{table}
+
+\qpar{What it shows} The collapse is caused by competition. Replacing the softmax with independent sigmoid weights gains $+0.047$ on CoV-Vac and lifts the gate from 0.783 to 0.831, while removing the entropy term changes nothing that resolves. The saved weights show the mechanism: on CoV-Vac with the original encoders the softmax gate puts 0.80 to 0.95 on DNA and 0.004 to 0.066 on RNA-FM, the best single encoder, in every seed, while the sigmoid gate keeps all three streams at 0.96 to 0.99. The gate that works is one that barely gates. A gate per codon adds nothing over one per sequence, so item 4's position-wise gate is not needed. Against concatenation the sigmoid gate wins on CoV-Vac and loses on \ec, the same task split cross-attention shows (Section~\ref{sec:operation}); against the best single encoder it is unresolved on CoV-Vac. The earlier statement that the gated head beats concatenation nowhere in 32 comparisons was therefore a statement about the softmax gate.
+
+\subsubsection{Anchor-preserving cross-attention (item 5)}
+
+One encoder, the anchor chosen on validation, is projected to width 600, and only its codons query the other two streams. The updates are summed into the anchor with no skip (ordinary), added through a skip connection, or added through a sequence or a position sigmoid gate. The controls are the projected anchor alone and a same-size mixer with no attention; 72 fits. This differs from BioLangFusion's cross-attention, in which every position of every modality attends to all three streams.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.00\textwidth]{newton_anchor_attention.pdf}
+\caption{Anchor-only attention loses on CoV-Vac and helps on \ec\ only with BioLangFusion's weak RNA encoder. Each arm minus the best single encoder (zero), three seeds. (a) On CoV-Vac every arm is below zero, and the projected anchor alone already loses about half as much. (b) On \ec\ the attention arms gain 4.5 to 6.1 points with the paper's encoders, and the gain disappears with mRNA-FM. Exact values in Table~\ref{tab:attention}.}
+\label{fig:anchorattn}
+\end{figure}
+
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{CoV-Vac (Spearman)} & \multicolumn{2}{c}{\ec\ (accuracy, \%)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Arm & original & mRNA-FM & original & mRNA-FM \\
+\midrule
+Projected anchor alone & 0.776 & 0.798 & 53.0 & 58.1 \\
+Same-size mixer, no attention & 0.762 & 0.770 & 54.5 & 60.4 \\
+Attention, no skip & 0.702 & 0.700 & 58.3 & 56.5 \\
+Attention with skip & 0.724 & 0.735 & 56.9 & 56.6 \\
+Skip with sequence gate & 0.725 & 0.726 & 57.9 & 56.7 \\
+Skip with position gate & 0.725 & 0.727 & 56.7 & 56.1 \\
+\midrule
+Attention arms minus best single & $-0.11$ to $-0.14$ & $-0.08$ to $-0.12$ & $\mathbf{+4.5}$ to $\mathbf{+6.1}$ & $-1.5$ to $-2.1$ \\
+\bottomrule
+\end{tabular}
+\caption{Anchor-attention study, three-seed means. Bold: every interval excludes zero. On CoV-Vac every attention arm is resolved below the best single encoder in both encoder sets, and below concatenation in all but one case (the skip with mRNA-FM, unresolved).}
+\label{tab:attention}
+\end{table}
+
+\qpar{What it shows} On CoV-Vac the design fails, and about half of the loss comes before any attention is added: projecting the anchor alone already costs $-0.061$ against the native best single, and attention without a skip costs more. The skip helps where it resolves, with mRNA-FM ($+0.035$ $[+0.019, +0.052]$ over no skip), and gates inside attention change nothing that resolves. On \ec\ with the original encoders every attention arm is 4.5 to 6.1 points above the best single encoder, and with mRNA-FM that gain disappears. BioLangFusion's all-to-all cross-attention beats concatenation 8 of 8 times on CoV-Vac while this anchor-only form loses, so the useful part on CoV-Vac is letting every stream read every other, not adding evidence to one anchor.
+
+\subsubsection{Anchor correction (item 2)}
+
+The best single encoder is the anchor. A second model, trained on the anchor's out-of-fold errors, reads the other encoders and adds a correction. Two sham controls give the corrector shuffled rows or random features, so a real gain must beat both. Three regression benchmarks, three seeds.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{newton_anchor_correction.pdf}
+\caption{Correcting the best single encoder helps where that encoder is weak. Each row is the corrected model minus its anchor, three seeds; squares and triangles are the two shams, which should sit near zero. The three filled rows beat both shams; with mRNA-FM as the anchor there is nothing left to correct. Exact values in Table~\ref{tab:correction}.}
+\label{fig:correction}
+\end{figure}
+
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{L{3.1cm}L{2.5cm}L{2.2cm}YL{1.9cm}}
+\toprule
+Benchmark & Anchor & Corrector reads & Correction minus anchor $[95\%]$ & Beats both shams \\
+\midrule
+CoV-Vac & RNA-FM, 0.837 & DNA + protein & $\mathbf{+0.013}$ $[+0.005, +0.021]$ & yes \\
+CoV-Vac, mRNA-FM set & ESM-2, 0.820 & DNA + RNA & $\mathbf{+0.017}$ $[+0.003, +0.031]$ & yes \\
+Stability, grouped & ESM-2, 0.305 & RNA & $\mathbf{+0.043}$ $[+0.026, +0.059]$ & yes \\
+Stability, grouped & mRNA-FM, 0.377 & DNA + protein & $-0.002$ $[-0.011, +0.008]$ & no \\
+Fungal & NT, 0.800 & RNA + protein & $+0.021$ $[-0.002, +0.045]$ & no \\
+Fungal, mRNA-FM set & mRNA-FM, 0.851 & DNA + protein & $+0.006$ $[-0.002, +0.014]$ & no \\
+\bottomrule
+\end{tabularx}
+\caption{Anchor correction with a TextCNN corrector, three seeds. Ridge correctors were resolved worse than the anchor in most configurations and better in none, and are omitted.}
+\label{tab:correction}
+\end{table}
+
+\qpar{What it shows} The other encoders can correct the best one, by a little on CoV-Vac and by more where the anchor is weak: on grouped stability the RNA stream adds $+0.043$ to an ESM-2 anchor and beats both shams. With mRNA-FM as the anchor there is nothing left to correct. This is the cleanest positive fusion result on the coding-sequence benchmarks, and it repeats the main pattern: what the other encoders add shrinks as the anchor improves.
+
+\subsubsection{Region-aware half-life, a pilot (item 6)}
+
+Human mRNA half-life with RNA-FM and ESM-2 8M, seed 0, five fits. RNA alone scores 0.524 test Spearman on native tokens and 0.520 pooled to codons; adding the protein through attention restricted to the coding region gives 0.582 and 0.580, and through a position gate 0.586. That is about $+0.06$, in the direction of the earlier pooled half-life gain ($+0.053$, Section~\ref{sec:halflife}). One seed, no protein-only arm, no interval. The full panel is 294 fits over three seeds, 147 for half-life and, after a review of those, 147 for translation efficiency; its first Newton batch is a focused 33 half-life fits, 11 configurations at three seeds including the protein-only arm, queued on November 30 and not yet returned.
+
+\subsubsection{The advisor's encoder request: RNAErnie, ERNIE-RNA and NucleicBERT}
+
+The advisor asked for the \ec\ gated-head and concatenation configurations rerun with RNAErnie, ERNIE-RNA and NucleicBERT in place of RiNALMo. All three have run, each in both heads and alone, at three seeds: 27 fits, with the DNA and protein encoders (Nucleotide Transformer v2 100M and ESM-2 8M), the split and the head settings unchanged, so only the RNA encoder differs between rows. RNAErnie's published checkpoint has a 513-row position table and cannot read sequences past 511 nucleotides, too few for \ec, so Chase loaded the authors' 2{,}048-position checkpoint at a pinned revision. NucleicBERT is published with code on GitHub (KIT-MBS/NucleicBERT) and weights on Zenodo rather than HuggingFace, so Chase wrote a loader for the released checkpoint and checks the file against its published checksum; it is a model of width 1{,}024 with a 1{,}024-position context and one token per nucleotide, which every \ec\ sequence fits. Figure~\ref{fig:ernie} and Table~\ref{tab:ernie} give each encoder alone and fused.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\textwidth]{ecoli_rna_followup.pdf}
+\caption{Fusion adds 3 to 7 points to each of the advisor's RNA encoders on \ec, and none reaches RiNALMo. Open markers are the RNA encoder read alone and filled markers the fused model, both three-seed means; small dots are single seeds, and the dashed line is mRNA-FM read alone. The numbers at right are the fused mean and its gain over the same encoder alone. Exact values in Table~\ref{tab:ernie}.}
+\label{fig:ernie}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{llccccc}
+\toprule
+RNA encoder & Read & Seed 0 & Seed 1 & Seed 2 & Mean & Gain over alone \\
+\midrule
+RiNALMo (reference) & Alone & 56.6 & 54.6 & 55.6 & 55.6 &  \\
+ & Gated & 59.4 & 59.3 & 58.6 & 59.1 & $+3.5$ \\
+ & Concatenation & 59.8 & 61.4 & 59.1 & 60.1 & $+4.5$ \\
+\addlinespace
+RNAErnie & Alone & 51.5 & 50.7 & 50.7 & 51.0 &  \\
+ & Gated & 56.2 & 59.3 & 56.3 & 57.3 & $+6.3$ \\
+ & Concatenation & 57.7 & 57.7 & 56.2 & 57.2 & $+6.2$ \\
+\addlinespace
+ERNIE-RNA & Alone & 52.0 & 52.9 & 52.4 & 52.4 &  \\
+ & Gated & 54.9 & 54.9 & 56.5 & 55.4 & $+3.0$ \\
+ & Concatenation & 58.0 & 56.2 & 58.4 & 57.5 & $+5.1$ \\
+\addlinespace
+NucleicBERT & Alone & 51.3 & 51.4 & 49.3 & 50.7 &  \\
+ & Gated & 53.9 & 55.6 & 54.9 & 54.8 & $+4.2$ \\
+ & Concatenation & 58.0 & 57.3 & 57.2 & 57.5 & $+6.8$ \\
+\bottomrule
+\end{tabular}
+\caption{\ec\ accuracy (\%), 712 test rows; each mean averages three unrounded accuracies. The gain is the fused mean minus the same RNA encoder read alone on its native tokens. For RiNALMo that is $+3.5$ and $+4.5$; Table~\ref{tab:seedfour}'s $+2.8$ and $+3.8$ are measured against the best single encoder chosen on validation, which scores 56.3.}
+\label{tab:ernie}
+\end{table}
+
+\qpar{What the follow-up shows} Read alone, the three new encoders score 50.7 to 52.4\%, three to five points below RiNALMo's 55.6. Fusion lifts every one of them: the fused model is above the same encoder alone in all 18 same-seed comparisons, by $+3.0$ to $+6.8$ points on the three-seed mean. With concatenation the gain is larger the weaker the encoder is alone, $+6.8$ for NucleicBERT, $+6.2$ for RNAErnie, $+5.1$ for ERNIE-RNA and $+4.5$ for RiNALMo, and the three new encoders end within 0.4 points of one another, at 57.2 to 57.5. Fused, all three stay below RiNALMo in the same head, by 1.8 to 4.3 points. That is the pattern Phase B found with mRNA-FM, seen from the other direction: the DNA and protein streams make up for a weak RNA encoder, and the stronger the RNA encoder, the less they add. One caution on the baseline: ESM-2 8M read alone scores 52.2 in the three-seed Newton cohort on the same split, above RNAErnie and NucleicBERT read alone, so for those two the RNA encoder is not the best single encoder in its own fusion and the gain over the best single encoder is smaller than the gain shown.
+
+\qpar{Against mRNA-FM alone} Native mRNA-FM, read alone, scores 58.2\% on the same test rows, above all six fused configurations of the new encoders. Chase's paired report resamples the 712 test sequences 2{,}000 times with the three seeds averaged inside each draw. For concatenation the three gaps are $-1.0$ $[-4.1, +2.0]$ for RNAErnie, $-0.7$ $[-3.8, +2.3]$ for ERNIE-RNA and $-0.7$ $[-3.9, +2.4]$ for NucleicBERT, all unresolved; for the gated head they are $-1.0$ $[-4.1, +2.2]$, $-2.8$ $[-6.3, +0.7]$ and $-3.4$ $[-6.7, -0.1]$, the last being the one gap whose interval stays below zero. mRNA-FM was chosen as the reference after its test accuracy was seen and the six intervals are unadjusted, so the comparison is exploratory. It agrees with what the swaps have said throughout: on this benchmark, fusing a weaker RNA encoder with DNA and protein does not beat a stronger RNA encoder read alone.
+
+\qpar{What is still missing} The three encoders have run on \ec\ only; CoV-Vac, fungal and stability have not. Nothing here compares the new encoders with one another under an interval, and the seed spread within a row reaches 3.1 points.
+
+\FloatBarrier
+
+\FloatBarrier
+
+\subsection{Coupled Mamba: built, and what its runs will decide}
+\label{sec:cmambabuilt}
+
+\status{built and tested November 8; the caches were admitted on November 17 and the first two fits ran on November 17 to 18; a Newton recipe for the 36-fit comparison was written and tested December 1 and has not run. The notebook is \texttt{Code/stage3/coupled\_mamba\_reference.ipynb}, and its default run reads saved results only.}
+
+\qpar{What the first run needed} Every new fit records the identity of what it reads, including a checksum for each token-cache shard, and the benchmark caches extracted in October carry no such field, so strict validation refused them before training started. \texttt{Code/shared\_code/fusion/blf\_cache\_recovery.py} is the qualified route for them, written on the pattern the GTEx pilot already uses: an inspection hashes every shard, recomputes the ordered-input fingerprint from the benchmark table, and may check it against the fingerprint a completed Newton fit recorded at extraction time on another machine; a reviewed record then admits the caches, labeled as a reconstruction wherever they are used. What that establishes is that the caches hold the inputs they claim and have not changed since the inspection. What it cannot establish is which program produced the stored vectors, and re-extraction with the current writer remains the route where that matters.
+
+\qpar{What the recovery found} The inspection ran on 17 November over all four benchmarks. Every one of the twelve caches, three modalities on each of four benchmarks, matched the ordered-input fingerprint a completed Newton fit had recorded at extraction time, so each was admitted under a record labeled as a reconstruction rather than on the strength of the local files alone.
+
+\qpar{The first two fits, and what they do not yet show} Two fits completed on \textit{E.\ coli} at seed~0 before the remaining panel was moved to the cluster. The no-recurrence control scores 57.4\% and the coupled design 56.0\%, so the coupling sits 1.4 accuracy points below the control that has no recurrence at all. Against the saved seed-0 Phase A references on the same test rows, both sit above the best single encoder (ESM-2, 50.1\%) and above cross-attention (53.8\%), and both sit below concatenation (60.7\%), which is the bar a new head has to clear. That is the direction the written predictions expect for \textit{E.\ coli}, which is a local target, but it is one seed on one benchmark and the separate-recurrence ablation that tells recurrence apart from coupling has not completed, so nothing is claimed from it here. The two fits also measure the cost: 53 minutes for the coupled design against 6 for the control, on a laptop, a factor of about eight. Seven fits remain, and at three seeds the panel is 27; since one of the four candidate gains chosen from a single seed stopped resolving over three (Section~\ref{sec:seeds}), a one-seed Mamba result would have to be run again before it could be quoted, so the remainder goes to the cluster at seeds 0, 1 and 2; the separate-recurrence design is the one that makes the existing pair interpretable.
+
+\qpar{The Newton run, prepared} A Newton recipe for the comparison was written and tested on December 1 (\texttt{execution/arcc/coupled\_mamba/}): the three designs on \ec, CoV-Vac, fungal and stability at seeds 0, 1 and 2, 36 fits in twelve jobs, under the recipe of the completed Newton reference fits, so that concatenation, cross-attention and the single encoders at the same seeds are its matched references. It is a fresh cohort: the two laptop fits stay separate evidence and are not counted in it. Stability is the largest of the four, 16{,}742 training sequences against 3{,}010 for \ec, so its three jobs are sized from the first \ec\ timing. The packaged code reproduces the rows, labels, splits and cache fingerprints recorded in the Newton reference fits for all four benchmarks, and one epoch of all three designs ran end to end on CPU with stand-in embeddings. Nothing has run on Newton, and no result exists beyond the two fits above.
+
+\qpar{The comparison} Nine fits at one seed: the three designs of Table~\ref{tab:cmamba} on \ec, CoV-Vac and fungal, which are the benchmarks the notebook's panel runs (the predictions of Table~\ref{tab:cmpred} also cover mRNA stability), with BioLangFusion's own encoders and Phase A's recipe exactly (its optimizer and stopping rule, 100 TextCNN channels, Equation 1's convolution, seed 0, the published splits). The references are the saved seed-0 Phase A fits, which keep their per-row test predictions, so every contrast is a paired bootstrap on the same rows, and the best single encoder is chosen on validation among Phase A's four candidates, as everywhere else. The contrasts are read in order. The bottleneck against concatenation: does narrowing each modality to width 128 cost anything? The uncoupled design against the bottleneck: does carrying state along the codons help, before any coupling? The coupled design against the uncoupled one: does coupling the modalities' states help at equal size? That is the contrast the design exists for. Then the coupled design against concatenation, cross-attention and the best single encoder.
+
+\qpar{A naming correction} The three designs were named before they were described in writing, and one name misleads. \texttt{mamba\_bottleneck} contains no Mamba layer at all: it narrows each stream to width 128 and fuses codon by codon, which is exactly what makes it the control that isolates the narrowing. The three are therefore written here as \emph{no recurrence} (\texttt{mamba\_bottleneck}), \emph{separate recurrence} (\texttt{uncoupled\_mamba}) and \emph{shared recurrence} (\texttt{coupled\_mamba}), with the code names kept beside them so that a run record can still be matched to its design.
+
+\qpar{Predictions, written before any fit} Table~\ref{tab:cmpred} records what each design should do on each benchmark under the project's reading of what drives each target. The notebook holds the same table, fixed with Chase before the first fit and not edited afterward, because a prediction written after the result tests nothing.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{L{2.6cm}L{5.0cm}Y}
+\toprule
+Benchmark & What drives the target, by our reading & Prediction \\
+\midrule
+\textit{E.\ coli} expression & Codon usage, close to a bag of codons & Local: \texttt{coupled\_mamba} ties concatenation, and coupling adds nothing over \texttt{uncoupled\_mamba} \\
+Fungal expression & Composition, protein and codon, per the swap results & Local, as \textit{E.\ coli} \\
+mRNA stability & Codon optimality, also largely compositional & Local, as \textit{E.\ coli} \\
+CoV-Vac degradation & Chemical degradation of short designed fragments, set by which bases are paired, a long-range property & Long-range: \texttt{coupled\_mamba} above concatenation and above \texttt{uncoupled\_mamba} \\
+\bottomrule
+\end{tabularx}
+\caption{The Coupled Mamba predictions, one per benchmark, recorded before any fit.}
+\label{tab:cmpred}
+\end{table}
+
+\qpar{How the outcome will be read} If Coupled Mamba wins only where predicted, the interpretation holds. If it wins everywhere, the positionwise heads miss something more general than base pairing. If it wins nowhere, the useful signal on these benchmarks is local, which fits Phase B's finding that the encoder matters more than the head. Phase B's operation reading already leans toward the predictions (Section~\ref{sec:operation}), but there cross-attention adds position mixing and five times the parameters at once; here the coupled head and its ablation are the same size, and the coupled head is no larger than concatenation. Whichever interpretation survives becomes the basis of the next design, as Chase proposed: interpretations first, predictions from them, then a fusion built to test them.
+
+\FloatBarrier
+
+\subsection{Parts B and C of the fusion plan: pairs of separate molecules}
+\label{sec:pairs}
+
+\status{Julian's steps. Five tables built and the code implemented and tested, November 17 to 18; the first panel, eighteen fits of \texttt{rpi2241} at seed~0, ran on the laptop on November 18 to 20, and the three-seed panel, 54 fits, ran on Newton and returned December 1. A Newton recipe for the four tables not yet fitted was written and tested December 1 and has not run. The code is \texttt{pair\_tasks.py}, \texttt{pair\_models.py}, \texttt{pair\_training.py}, \texttt{pair\_sources.py}, \texttt{pair\_dna.py}, \texttt{entity\_embeddings.py} and \texttt{pair\_study.py} in \texttt{Code/shared\_code/fusion/}, driven by \texttt{Code/stage4/partner\_tasks.ipynb}.}
+
+\qpar{Who owns what} Part A, items 1 to 6 of the plan, is Chase's: he ran the 504-fit three-seed cohort reported in Section~\ref{sec:seeds} and the controlled studies of Section~\ref{sec:newton}; of those studies, only item 6's full region-aware panel is still to run. Parts B and C are Julian's: item 7 is RNA with an RNA-binding protein, item 8 is protein with a ligand, and a ninth, DNA with its binding protein, is this project's own addition to the plan, which the advisor has approved. Coupled Mamba (Section~\ref{sec:cmambabuilt}) is Julian's design, and its Newton run moves to Chase because the cluster access is his.
+
+\qpar{Why these tasks} Every result in Section~\ref{sec:phaseB} says the same thing: three readings of one coding sequence are largely redundant, and what fusion adds is small once the single encoder is well chosen. The two settings where fusion survived in this project both had a second input that was a different molecule or region. Items 7 and 8 of the fusion plan move to that setting deliberately: an RNA and an RNA-binding protein, and a protein and a small molecule. One addition, numbered 9 here and approved by the advisor, is a DNA region with the transcription factor that binds it, which gives the DNA encoder a task where DNA carries information the protein cannot. It is binding and not affinity: DAP-seq records whether a factor bound a region, not how strongly.
+
+\qpar{What the task changes before the model does} A pair label belongs to the pair, and each entity appears in many pairs, so a random split of pairs leaves the same protein on both sides of it and a model can score well by learning which entities bind often. The implementation splits over \emph{groups} of entities, left-disjoint, right-disjoint and both, and reports how many pairs a dual-disjoint split discards rather than hiding them. Negatives carry their provenance, measured or constructed, because a measured non-binding pair and an invented one are different evidence. Two controls run with every evaluation: a degree baseline that predicts from each entity's training labels alone and reads no sequence, and the plan's partner-reassignment set, which keeps each positive pair's anchor and gives it a partner nobody measured. An affinity table runs through the same splits and intervals, with squared error in place of cross-entropy and RMSE, rank correlation and concordance in place of AUROC and average precision; a table that mixes assay endpoints is refused rather than pooled.
+
+\qpar{The five tables} All three pairings now have built data, 186{,}329 labeled pairs in total, each table carrying its negatives' provenance and its entity groups.
+
+\qpar{How the DNA table was built} Positives are 201\,bp windows centered on DAP-seq peak summits, the strongest 200 per factor, for 40 factors in 15 families. Each has one negative drawn from the same chromosome, matched on GC content within 0.05 and clear of every peak of that factor. Regions are grouped into 10\,kb genomic bins, 15{,}384 regions in 7{,}816 bins, and factors are grouped by family; those are the groups a split may not break. Two caveats belong with any result from it. DAP-seq is an \emph{in vitro} assay, so it measures what a factor can bind on naked DNA rather than what it occupies in a cell, which is a different claim from the one a ChIP-seq table supports. And 15 families is few enough that a dual-disjoint split leaves four of them in the test partition.
+
+\qpar{How the affinity tables were built, and the floor in one of them} DAVIS and KIBA were taken directly from Harvard Dataverse rather than through a packaging library. The ligand side needed an encoder the project did not have, so ChemBERTa 77M was added to the registry at a pinned revision; it reads a SMILES string one character-level token at a time, which gives the fusion heads the same object every other stream gives them, a variable-length run of token states. One property of DAVIS has to be stated wherever it is used: 18{,}343 of its 25{,}772 values, 71.2\,\%, sit at exactly the pKd floor of 5.0, which is the 10{,}000\,nM censoring limit of the assay and not a measurement. A rank correlation computed on that table is therefore largely the model separating the censored floor from everything else, which is a different claim from ranking affinities. KIBA has no such floor, so KIBA is the better affinity benchmark here and DAVIS is a stress test.
+
+\qpar{The arms} Six, all reading the same frozen embeddings with the same recipe: each partner alone, pooled concatenation, a low-rank bilinear scorer, bidirectional cross-attention with an optional gate (one weight per sequence or one per token of the queried side, as item 5 asks), and the project's own design carried to pairs. Coupled Mamba as built cannot be used here, because it averages the three states at the same position and a pair has no shared position axis. In its place, the two token streams are placed in one sequence with a learned embedding marking which molecule each token came from, and one Mamba runs over the whole thing, so the state that has read the first molecule is carried into the second; the sequence is run in both directions, since a recurrence is not symmetric in its input order. The Mamba block and its scan are the ones of Section~\ref{sec:cmambabuilt}, imported rather than rewritten. A fit is identified by the table, the split's row indices, both token caches with their encoder revisions and input fingerprints, the architecture, the optimizer settings and the seed; saved evidence under a different identity is reported and left in place rather than overwritten, on the rule the rest of the project uses.
+
+\qpar{What the tables are worth, measured before any fit} A pair benchmark can be predicted surprisingly well from how popular each entity is, without reading any sequence: a protein recorded against many partners probably binds this one too. If that is not measured first, a fusion score on such a table cannot be interpreted, because the model may have learned popularity rather than interaction. The degree baseline measures exactly it, taking each entity's share of positive training pairs and multiplying the two, and the measurement costs no GPU time. It was measured on the three binding tables at split seed 42.
+
+
+
+\qpar{The panel, \texttt{rpi2241} at three seeds} All 54 fits ran on Newton and returned on December 1: six arms on each of the three splits at training seeds 0, 1 and 2, with the split fixed at seed 42. It is a fresh cohort. Chase re-extracted both entity caches on Newton, RiNALMo for the RNAs and ESM-2 150M for the proteins, from the tracked pair table, and the launcher matched the table and its three splits to the recorded ones before any fit. Figure~\ref{fig:partners} and Table~\ref{tab:partners} give the test AUROC.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\textwidth]{partner_panel_rpi2241_newton.pdf}
+\caption{Every arm that reads both molecules scores above both arms that read one, and no fusion arm leads on every split. \texttt{rpi2241} test AUROC on Newton; bars are three-seed means and dots single seeds; dark bars read both molecules, gray bars one, and the dashed line is the degree baseline, which reads no sequence. (a) The split a method is judged on, where the baseline is 0.500 by construction. (c) With proteins held out the baseline alone reaches 0.867, and the four pair-reading arms sit within 0.011 of it on either side. No intervals yet. Exact values in Table~\ref{tab:partners}.}
+\label{fig:partners}
+\end{figure}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lccc}
+\toprule
+& Both held out & RNAs held out & Proteins held out \\
+\midrule
+Test rows (positives) & 132 (79) & 894 (462) & 688 (393) \\
+Degree baseline, no sequence & 0.500 & 0.420 & \textbf{0.867} \\
+\midrule
+Cross-attention & 0.621 (0.596 to 0.660) & \textbf{0.851} (0.835 to 0.863) & 0.860 (0.820 to 0.880) \\
+Bilinear & 0.642 (0.625 to 0.658) & 0.842 (0.831 to 0.857) & 0.856 (0.852 to 0.861) \\
+Concatenation & 0.634 (0.611 to 0.649) & 0.830 (0.822 to 0.843) & 0.868 (0.863 to 0.876) \\
+Interleaved Mamba & \textbf{0.652} (0.646 to 0.660) & 0.811 (0.795 to 0.830) & \textbf{0.875} (0.862 to 0.882) \\
+RNA alone & 0.538 (0.527 to 0.545) & 0.690 (0.677 to 0.705) & 0.819 (0.808 to 0.828) \\
+Protein alone & 0.571 (0.562 to 0.577) & 0.633 (0.623 to 0.639) & 0.581 (0.576 to 0.586) \\
+\bottomrule
+\end{tabular}
+\caption{\texttt{rpi2241} test AUROC on Newton, 54 fits: the three-seed mean, with the lowest and highest seed in parentheses. Bold marks the highest mean in each column and the degree baseline where it is competitive with the fitted arms.}
+\label{tab:partners}
+\end{table}
+
+\qpar{What the panel shows} Reading both molecules beats reading one. In every same-seed comparison, on every split, each of the four pair-reading arms scores above both single-partner arms. On the both-held-out split, which cannot be won by counting, the pair-reading means are 0.621 to 0.652 against 0.571 for the better single-partner arm, a gap of 0.05 to 0.08; with RNAs held out the gap is 0.12 to 0.16, and with proteins held out 0.04 to 0.06. The partner-reassignment control behaves as designed in every fit: giving each positive pair an unmeasured partner leaves the RNA-alone arm's scores unchanged, since that arm never reads the protein, while every pair-reading arm's score drops, so those arms are using the pairing.
+
+No fusion arm leads. Cross-attention has the highest mean with RNAs held out (0.851) and the lowest of the four where both are held out (0.621), with the widest spread across seeds there, 0.596 to 0.660. Interleaved Mamba, the project's design carried to pairs, has the highest mean on the both-held-out split (0.652) and with proteins held out (0.875), the narrowest spread on the both-held-out split, and the lowest mean of the four with RNAs held out (0.811). On the both-held-out split the four means span 0.031, less than cross-attention's spread across its own three seeds, so nothing separates the fusion arms there without an interval. With proteins held out the degree baseline, 0.867, is still the bar: interleaved Mamba and concatenation sit 0.008 and 0.001 above it on the mean, and cross-attention and bilinear 0.007 and 0.011 below, which is the degree baseline's warning arriving in the results.
+
+The seed-0 laptop panel pointed the same way on the main question and differently on the ordering: it had cross-attention first on all three splits and a gap of about 0.12 on the both-held-out split. Over three seeds that ordering does not hold and the gap is 0.05 to 0.08, which is this project's own finding about single seeds (Section~\ref{sec:seeds}) repeating itself on a pair task. Which encoder works best is still open, since each side has one encoder so far. Two more things keep this a direction rather than a verdict: one table, and 132 test rows on the split that matters, with paired intervals not yet computed.
+
+\qpar{What is still needed} Paired intervals for the arms on the same test rows, which the three seeds now allow. The other tables: a Newton recipe for \texttt{dapseq}, \texttt{davis}, \texttt{kiba} and \texttt{npinter-matched} was written and tested on December 1 (\texttt{execution/arcc/pair\_tables/}), one embedding pass and 54 fits per table, 216 in all, with the arms, split rule and settings of the \texttt{rpi2241} panel. Every encoder is loaded at a pinned revision, ESM-2 150M and RiNALMo at the ones the \texttt{rpi2241} extraction used. It was checked against the four built tables and run end to end on a sample of each with the real encoders, and it has not run on Newton. The DNA table goes first, since the advisor approved it. \texttt{npinter-matched}, the larger RNA and protein table, runs as its own table and last: it cannot be pooled with \texttt{rpi2241} because its degree-matched negatives inverted the popularity signal, and 5{,}017 of its 6{,}147 RNAs (82\,\%) are longer than the 1{,}022 nucleotides RiNALMo keeps, against 263 of 968 in \texttt{rpi2241}, so most of its RNAs are read by their first 1{,}022 nucleotides only. The limits that remain are recorded rather than solved: entity groups are exact-identity only, so an entity 95\,\% identical to a training entity counts as unseen and every number these tables can produce is optimistic until the entities are clustered at a stated threshold and the splits recomputed; and one encoder per side is not an encoder swap, which Section~\ref{sec:seeds} found to matter more than the fusion operation did.
+
+\subsection{LucaOne on mRNA stability (plan item 2)}
+\label{sec:lucaone}
+
+Stage 3 settled the scope by measurement: LucaOne's 1{,}280-token character-level context admits none of the GTEx pilot's 6{,}000-nucleotide DNA windows, so the baseline runs on mRNA stability alone. Every representation in Table~\ref{tab:lucaone} is a frozen pooled vector read by the same ridge probe on the benchmark's published split, which is the plan's ``clearly matched probe setting''; BioLangFusion's three encoders are pooled from the Stage 3 token caches, so they are the same weights reading the same rows.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+Representation & Probe Spearman & Width \\
+\midrule
+Composition (GC, GC3, codon usage, length) & 0.283 & 87 \\
+Nucleotide Transformer v2 100M & 0.312 & 512 \\
+RNA-FM & 0.308 & 640 \\
+ESM-2 8M & 0.309 & 320 \\
+BioLangFusion's three encoders concatenated & 0.390 & 1{,}472 \\
+LucaOne, gene stream & 0.443 & 2{,}560 \\
+LucaOne, protein stream & 0.401 & 2{,}560 \\
+\textbf{LucaOne, both streams} & \textbf{0.483} & 5{,}120 \\
+\bottomrule
+\end{tabular}
+\caption{mRNA stability, published test split, one ridge probe applied identically to every row.}
+\label{tab:lucaone}
+\end{table}
+
+LucaOne's two streams beat the three separately pretrained encoders concatenated by $+0.092$ $[+0.066, +0.120]$ and the best single encoder by $+0.170$ $[+0.137, +0.204]$, both resolved. Read against H6, stated two-sided, the answer on this task is that joint pretraining does provide what fusing separately pretrained encoders provides, and more.
+
+Three qualifications belong with that number. LucaOne is 1.57 billion parameters as loaded, against about 205 million for the three encoders combined (NT v2 100M about 98 million, RNA-FM about 100 million, ESM-2 8M about 8 million), so this is a comparison of representations and not of matched budgets. The comparison uses the published stability split, the one whose test rows repeat training sequences; resampling repeated sequences together inside the bootstrap keeps the interval honest about the rows that are there, but it cannot remove the overlap with training, so the absolute values are inflated for every row of the table alike. And a probe on pooled vectors is not the trained TextCNN on token streams, so this does not say LucaOne would win inside BioLangFusion's architecture.
+
+\qpar{What comes next for this item} \textit{E. coli}, CoV-Vac and fungal expression fit LucaOne's context, so the same matched-probe comparison is run on each (Section~\ref{sec:review}); GTEx remains ruled out.
+
+\subsection{Full-transcript half-life and translation efficiency (plan items 3 and 4)}
+\label{sec:halflife}
+
+\qpar{Why this experiment} The stability benchmark of Phase A is coding sequence only, and real half-life and translation efficiency depend heavily on the untranslated regions: the 5$'$ UTR for initiation, the 3$'$ UTR for decay. Priorities 3 and 4 ask whether richer transcript context changes the fusion question, behind a gate that confirms every row has both regions, a recoverable frame and gene-grouped splits.
+
+The gate passed first, on the published files rather than on their description: all six mRNABench datasets carry a per-nucleotide codon-start track, so the coding sequence and both untranslated regions are recoverable without Ensembl, and both half-life sets and both translation-efficiency sets have a recoverable reading frame and a 5$'$ region in every row. The isoform-resolved ribosome-load set marks no coding region on 15\% of its rows and the synthetic LBKWK library has 203 rows, so both are kept as secondary. The human sets were then scored; the mouse sets are embedded and not yet scored.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+Representation & Half-life, human & Translation efficiency, human \\
+\midrule
+Composition of the coding sequence & 0.487 & 0.683 \\
+Composition of the whole transcript & 0.542 & 0.702 \\
+\addlinespace
+5$'$ UTR, RNA encoder & 0.178 & 0.433 \\
+Coding sequence, RNA encoder & 0.473 & 0.630 \\
+Full transcript, RNA encoder & 0.512 & 0.610 \\
+Full transcript, DNA encoder & 0.514 & 0.660 \\
+Protein of the coding sequence & 0.552 & 0.682 \\
+\addlinespace
+Full transcript $+$ protein & \textbf{0.606} & 0.712 \\
+Three encoders fused & 0.602 & \textbf{0.713} \\
+\bottomrule
+\end{tabular}
+\caption{Mean test Pearson $r$ over nine gene-grouped splits for the encoder rows, three for the composition rows. Frozen encoders, windowed pooling for transcripts longer than an encoder's context, ridge probes.}
+\label{tab:halflife}
+\end{table}
+
+\qpar{What it shows} Fusing a full-transcript nucleotide representation with the protein gains $+0.053$ over the best single encoder on half-life and $+0.030$ on translation efficiency. Two things in the table deserve more attention than the gains. First, the best single representation on both tasks is the \emph{protein}, at 0.552 and 0.682, which is not what a transcript-level task would predict and is worth saying out loud: on translation efficiency the protein encoder alone is within 0.03 of the best fused model. Second, the composition rows are high. Counted features of the whole transcript reach 0.542 and 0.702 with no foundation model at all, so the full-transcript encoder at 0.512 and 0.610 is \emph{below} the composition floor on both tasks, and only the fused representations clear it. That is the comparison the plan asked for, the gain over the best full-transcript baseline rather than over a weak regional input, and it is much less flattering than the gain over the best encoder.
+
+\qpar{Why the protein is the best single representation} A plausible reading, to be tested rather than asserted: half-life and translation efficiency both track codon optimality and open-reading-frame length, and amino-acid composition and protein length carry that side cleanly, while the RNA encoder reads a transcript of median length about 3{,}000 nucleotides in windows of its 1{,}024-nucleotide context and averages them, which loses long-range structure. The DNA encoder, whose 6-mer tokens give it a context of about 12{,}000 nucleotides so that it reads most transcripts whole, reaches 0.660 on translation efficiency against the RNA encoder's 0.610, which supports the context explanation. The fusion gain fits the pattern of the rest of Stage 4: it appears when the second input carries information the first could not see.
+
+\qpar{What it does not show} These are not paired confidence intervals. The aggregate tables keep a mean and a standard error over the nine splits but no per-split predictions, so the two fused rows, which differ by 0.004 and 0.001, cannot be separated, and none of the gains has an interval of the kind every other comparison in this document carries. The composition rows average three split assignments against nine for the encoder rows, so the two blocks are not matched. The splits group by gene rather than by the benchmark's homology groups, because the homology map was not downloaded, so homologous genes can sit on both sides. And the human half-life target is the first principal component across 39 studies rather than measured hours from one assay, so ``half-life'' here is a derived quantity.
+
+\subsection{What this says so far}
+
+\begin{itemize}[leftmargin=1.2cm]
+  \item \textbf{The pattern that organizes all of it.} Where the three encoders read one coding sequence, a strong single encoder usually wins alone (RNA-FM on CoV-Vac; mRNA-FM and CaLM on fungal and \textit{E. coli}), and fusing the three readings rarely adds anything that resolves (three exceptions in Phase B, each held over three seeds). Fusion helps mainly when the second input is a different molecule or region: the genomic window on GTEx, the untranslated regions on half-life and translation efficiency. Choosing the encoder for the task comes before asking whether to fuse; pretraining domain predicts part of that choice, not all of it (RiNALMo, pretrained on non-coding RNA, gains almost as much as the codon-level encoders).
+  \item \textbf{The encoder matters more than the fusion.} Swapping one frozen encoder moved \textit{E. coli} by eight points, and with mRNA-FM in place the $+6.9$ fusion gain Phase A measured there is $+0.3$, a tie. No change to any head produced an effect of that size anywhere in Stage 4. The advisor's three RNA encoders repeat it: each is weaker alone than RiNALMo, and fused each stays below RiNALMo and below mRNA-FM read alone (Section~\ref{sec:newton}).
+  \item \textbf{Fusion survives where the second input is a different molecule or region.} GTEx, $+0.047$ resolved; full-transcript half-life $+0.053$ and translation efficiency $+0.030$, with no paired interval yet; and \texttt{rpi2241}, RNA with its binding protein, where over three seeds every arm that reads both molecules scores above both arms that read one, by 0.05 to 0.08 AUROC on the both-held-out split, also with no paired interval yet (Section~\ref{sec:pairs}). On the benchmarks that hand all three encoders the same coding sequence it rarely survives a strong single encoder.
+  \item \textbf{One jointly pretrained model beats three fused ones on stability}, $+0.092$ resolved, under one matched probe, at about eight times the parameters and on the leaky published split.
+  \item \textbf{A single well-chosen encoder is a much stronger baseline than the paper makes it look}, and the paper's fusion gains are reported without the error bars that would show which of them resolve.
+  \item \textbf{With the paper's encoders, the gated head is mostly a modality selector}, and its weights are not the interpretability readout the paper presents.
+  \item \textbf{Which operation helps depends on the task.} Read by operation, the completed Phase B has cross-attention, the one head that mixes positions, ahead of concatenation in all eight swapped configurations on CoV-Vac over three seeds and in none on \textit{E.\ coli}, where it is behind in seven; the gated head is ahead of concatenation nowhere in 32. Coupled Mamba's runs test the position-mixing reading with controls matched in size (Section~\ref{sec:cmambabuilt}).
+\end{itemize}
+
+\FloatBarrier
+
+%=====================================================================
+\section{Priority checklist: where each item of the research plan stands}
+\label{sec:plan}
+%=====================================================================
+
+The October 9 plan sets the order of work, and this is the checklist against it, as of December 1, with the October 22 follow-ups added under the items they extend and the October 29 asks in Table~\ref{tab:oct29}. The verdict in the second column is one of four: \textbf{run}, meaning results exist and have a run record; \textbf{built}, meaning the code exists, is unit-tested, and has not been run; \textbf{not started}; and \textbf{conditional}, meaning the plan itself places it after the core comparisons. Nothing is marked run on the strength of code existing.
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{L{2.7cm}L{9.3cm}L{3.5cm}}
+\toprule
+Research plan item & Status, December 1 & Where it lives \\
+\midrule
+\endhead
+\midrule
+\multicolumn{3}{r}{\textit{continued on the next page}} \\
+\endfoot
+\bottomrule
+\noalign{\vskip 6pt}
+\caption{The research plan's seven items, under its own numbers and in its own order, with the state of each on December 1. Every item has code, and items 1 to 5 have results. The notebooks are under \texttt{Code/stage4/}.}
+\label{tab:checklist}\\
+\endlastfoot
+1, Phase A: reproduce BioLangFusion exactly on its five datasets
+& \textbf{Run} on four of the five. Fungal, CoV-Vac, \textit{E.\ coli} and mRNA stability, all three fusion heads and the single encoders, with seeds and paired bootstrap intervals (Table~\ref{tab:blf}). The single encoders (RNA-FM on fungal aside) and cross-attention reproduce; the gated head and concatenation do not. \textbf{Open:} Ab1 is not in the public release; the gated head at the paper's 1{,}280 channels on CoV-Vac, \textit{E.\ coli} and stability
+& \texttt{tier2\_blf\_phaseA} \newline Gantt 17 \\
+\addlinespace
+1, Phase B: change the encoders only
+& \textbf{All eight swaps run on all four benchmarks} (Table~\ref{tab:swapsall}, October 22 to November 5), 32 configurations, seed 0, every interval from one paired report. Better RNA encoders lift fungal and \textit{E.\ coli} on their own; with mRNA-FM or CaLM in place fusion adds nothing resolved, and three gains hold over three training seeds, one cross-attention on CoV-Vac and two with RiNALMo on \textit{E.\ coli}. \textbf{Since done:} seeds 1 and 2 ran on Newton (Section~\ref{sec:seeds}). \textbf{Left:} DNABERT-2; the two-encoder replacements. \textbf{Added October 22:} fusion built around mRNA-FM (DNA with mRNA-FM, mRNA-FM with protein) and the other codon-level RNA encoders, with cross-attention reported beside every swap
+& \texttt{tier2\_encoder\_swaps} \newline Gantt 24 \\
+\addlinespace
+1b to 6, the controlled studies
+& \textbf{Run on Newton, November 19 to 24} (Section~\ref{sec:newton}): the 36-fit grouped stability re-split, the 84-fit gate study, the 72-fit anchor-attention study and the 72-fit anchor-correction study, all at three seeds with paired intervals, plus the advisor's three RNA encoders, RNAErnie, ERNIE-RNA and NucleicBERT, on \ec, each fused and alone (27 fits, complete December 1). \textbf{Left:} the region-aware panel, which a five-fit seed-0 pilot stands in for and whose first batch, 33 half-life fits, is queued; the three new encoders on the other three benchmarks
+& \texttt{tier2\_controls} \newline Gantt 24, 42 \\
+\addlinespace
+2: LucaOne, a jointly pretrained frozen baseline
+& \textbf{Run on mRNA stability} (Table~\ref{tab:lucaone}). Its two streams score 0.483 against 0.390 for BioLangFusion's three encoders concatenated, $+0.092$ $[+0.066, +0.120]$, resolved, under one matched ridge probe. GTEx stays ruled out by the 1{,}280-token context. \textbf{Caveats:} 1.57B parameters against about 205M, and the published split with its repeated sequences. \textbf{Built, not run:} a probe of its two streams with the penalty chosen on validation. \textbf{Added October 22:} the same comparison on \textit{E.\ coli}, CoV-Vac and fungal, which fit its context
+& \texttt{tier2\_lucaone\_} \newline \texttt{isoformer} \newline Gantt 41 \\
+\addlinespace
+3: full-transcript half-life
+& \textbf{Gate passed; human set run.} The full transcript fused with the protein reaches Pearson $r$ 0.606 against 0.552 for the best single encoder, $+0.053$. The composition floor is 0.542, so the encoders clear counted features by less than they clear each other. \textbf{Left:} mouse, which is embedded; paired intervals, from the matched probes built November 6 and not yet run
+& \texttt{tier3\_halflife\_te} \newline Gantt 42 \\
+\addlinespace
+4: translation efficiency
+& \textbf{Gate passed; human set run.} Full transcript with protein 0.712 and the three encoders fused 0.713, against 0.682 for the best single encoder, so $+0.030$; the composition floor is 0.702. The protein encoder alone is within 0.03 of the best fused model. The three measurements stay apart by dataset and column throughout
+& \texttt{tier3\_halflife\_te} \newline Gantt 42 \\
+\addlinespace
+5: the mRFP synonymous control, in parallel
+& \textbf{Run} (Table~\ref{tab:mrfp}). The protein encoders are the invariant negative control they should be; every nucleotide encoder predicts expression above GC3, codon usage and the folding controls in every fold assignment; mRNA-FM carries by far the most, $+0.18$ held-out $\RR$ above everything the controls explain
+& \texttt{tier1\_mrfp\_control} \newline Gantt 18 \\
+\addlinespace
+Not on the list: IsoFormer reproduced on GTEx
+& \textbf{Run}, one seed (Table~\ref{tab:iso}): with frozen encoders its fusion beats RNA alone by $+0.047$ $[+0.027, +0.069]$, and three of its four orderings reproduce. Seeds 1 and 2 are built and not run. A fuller replication, fine-tuned on the full cohort, was specified and then deferred on November 6 in favor of a focused comparison, IsoFormer's attention step switched on and off, proposed and not built
+& \texttt{tier2\_lucaone\_} \newline \texttt{isoformer} \newline Gantt 44 \\
+\addlinespace
+Not on the list: the project's first design, Coupled Mamba
+& \textbf{Built, and fitted twice} (Section~\ref{sec:cmambabuilt}): the shared-recurrence head and two controls that isolate the coupling and the recurrence, 19 unit tests, and a prediction per benchmark recorded before any fit. On \ec\ at seed 0 the no-recurrence control scores 57.4\% and the shared-recurrence design 56.0\%, both above the best single encoder and below concatenation. \textbf{Left:} the Newton run, 36 fits at three seeds on the four benchmarks, whose recipe was written and tested December 1; it includes the separate-recurrence control, which is what makes those two numbers interpretable
+& \texttt{tier4\_designs} \newline Gantt 20, 21 \\
+\addlinespace
+Not on the list: items 7 to 9, pairs of separate molecules
+& \textbf{Built, and the first panel run at three seeds} (Section~\ref{sec:pairs}): five tables and 186{,}329 pairs, with entity-disjoint splits, negative provenance and a degree baseline measured before any fit. The 54 \texttt{rpi2241} fits ran on Newton: every arm that reads both molecules scores above both arms that read one on every split at every seed, by 0.05 to 0.08 AUROC on the both-held-out split, and no fusion arm leads on all three splits. \textbf{Left:} paired intervals; the Newton run of the other four tables, the DNA table first since the advisor approved it, whose recipe was written and tested December 1; and entity clustering in place of exact-identity groups
+& \texttt{partner\_tasks} \newline Gantt 26 \\
+\addlinespace
+6: structure representations
+& \textbf{Conditional}, March, as the plan places it: after the core benchmarks and the project's designs, and only where structure plausibly affects the target
+& Gantt 38 \\
+\addlinespace
+7: multi-teacher distillation
+& \textbf{Conditional}, March, and thought through rather than implemented, as the plan asks (the plan, Section 7). \textbf{To settle:} which two DNA encoders and which RNA encoder join the twelve to make the plan's six, five and four teachers
+& Gantt 43 \\
+\end{longtable}
+}
+
+\qpar{Who runs what} Chase owns Part A, items 1 to 6, and all the cluster work: he ran the swaps, LucaOne and the human half-life and translation-efficiency probes on his own GPU, built the paired report and the matched probes, and ran the three-seed cohort and the five controlled studies on Newton. Julian owns Parts B and C, items 7 to 9, and the Coupled Mamba design; both were first fitted on the laptop. The partner panel's three seeds have since run on Newton, and Coupled Mamba's Newton run is prepared. The split is recorded in \texttt{Code/stage4/RUNBOOK.md}.
+
+\FloatBarrier
+
+%=====================================================================
+\section{What comes next}
+\label{sec:next}
+%=====================================================================
+
+\begin{enumerate}
+  \item \textbf{The advisor's encoders, extended.} RNAErnie, ERNIE-RNA and NucleicBERT have run on \ec\ only. CoV-Vac, fungal and stability come next, each encoder alone and fused, as on \ec.
+  \item \textbf{The Newton runs that are prepared.} Coupled Mamba's comparison: three designs on the four benchmarks at three seeds, 36 fits, with CoV-Vac the benchmark where the design is predicted to help. The four remaining partner tables, the DNA with binding protein table first: one embedding pass and 54 fits per table, 216 in all. The focused half-life batch, 33 fits, which is queued; the full region-aware panel is 294 fits, with translation efficiency after the half-life review.
+  \item \textbf{The analyses the returned runs feed.} Paired intervals for the partner arms on \texttt{rpi2241}, on the same test rows, so that the comparison of pair-reading with single-partner arms, and of the fusion arms with one another, carries an interval. Three-seed reports for half-life and translation efficiency, which is what finally gives Table~\ref{tab:halflife}'s gains the intervals every other comparison in this document carries.
+  \item \textbf{Still open from before.} The gated head at the paper's 1{,}280-channel width on CoV-Vac, \ec\ and stability. LucaOne's matched-probe comparison on \ec, CoV-Vac and fungal, all three of which fit its context. The mouse half-life and translation-efficiency scores, whose embeddings already exist. RNA secondary-structure features for half-life, and the focused IsoFormer comparison with its attention step switched on and off.
+  \item \textbf{Course deliverables, in parallel.} The report, the presentation and the video are due December 8, and they draw on this document rather than competing with it.
+  \item \textbf{January to February.} Cross-attention as the project's second design (Gantt 25) and the ablations (23): alignment loss, grid against no grid, modality dropping. Then a fusion of our own, built on whichever interpretation the Coupled Mamba and partner runs support, as Chase proposed: interpretations first, predictions from them, then a design to test them.
+  \item \textbf{March.} The method test, predicting $\Delta_{\mathrm{fusion}}$ from the Stage 1 measurements with leave-one-task-out validation; the conditional items 6 and 7.
+\end{enumerate}
+
+\qpar{One decision that needs the advisor} Which gate design to build on, the sigmoid gate that removes competition or BioLangFusion's all-to-all attention, since on CoV-Vac both beat the published gated head and they point at different next designs. The other two questions raised for this meeting are settled: the advisor approved the DNA with transcription-factor task as item 9, so \texttt{dapseq} is the partner table that follows \texttt{rpi2241}, with the caveat that DAP-seq measures \emph{in vitro} binding rather than occupancy in a cell.
+
+\qpar{Questions for the advisor}
+\begin{itemize}[leftmargin=1.2cm]
+  \item Ab1: the fifth BioLangFusion benchmark comes from Yazdani-Jahromi et al.\ \cite{yazdani2024} at UCF and is not public; can it be obtained?
+  \item Error bars from the start: every Phase A and B result is reported with seeds and a paired bootstrap. Is that the standard for everything that follows?
+  \item With the paper's encoders the gated head's weights act as a selector, not a usage measure. Should the modality-contribution ablation use Shapley values instead?
+  \item Answered: Newton granted the GPU access, and the three-seed cohort and the five controlled studies have run on it. What is worth asking now is how much of the remaining queue, 27 Coupled Mamba fits, the DNA and ligand partner tables at 54 fits each and the 33-fit half-life batch, can be run before December 8.
+  \item The Coupled Mamba predictions (Table~\ref{tab:cmpred}): does the reading of what drives each benchmark's target match the advisor's? The \ec\ fits are in and point the predicted way; CoV-Vac, which is the benchmark the design was built for, has not run.
+  \item Answered October 22: LucaOne is worth running on the other coding-sequence benchmarks, fusion should be built around mRNA-FM, and cross-attention is reported beside every swap (Section~\ref{sec:review}).
+  \item Distillation teachers: which two DNA encoders and which RNA encoder join the twelve.
+\end{itemize}
+
+\FloatBarrier
+
+%=====================================================================
+\section{Earlier progress and reviews, October 7 to November 18}
+\label{sec:earlier}
+%=====================================================================
+
+This section keeps the record of the work and the advisor reviews before the November 19 meeting. The October 22 meeting reviewed the first eight items below, in this order; the last swaps of item 8 finished by October 27, items 9 and 10 followed the October 29 meeting, and items 11 and 12 were presented on November 19. Each item names the section that carries the detail; Section~\ref{sec:review} records what the advisor asked on October 22 and the answers, and Section~\ref{sec:oct29} the October 29 follow-up and where each of its asks stands.
+
+\begin{enumerate}
+  \item \textbf{The research plan was adopted and placed first (October 9 to 15).} The seven items of the October 9 plan were slotted into the Gantt chart under their own numbers, in the plan's order, ahead of the project's own designs (Table~\ref{tab:checklist}): BioLangFusion reproduced exactly and then its encoders swapped, LucaOne, the half-life and translation-efficiency tasks, the mRFP control in parallel, structure and distillation last and conditional. Coupled Mamba and cross-attention stay the project's first and second designs and come after the plan's baselines, so that each is scored against every baseline at once. The code was reorganized by stage and every document (notes, Gantt, slides, this manuscript) resynchronized.
+  \item \textbf{Stage 3, round 1, was built (October 15 to 19).} BioLangFusion's pipeline was rebuilt from the paper: its four available benchmarks with their published splits (Ab1 is not public), token-level embeddings for its three encoders, the codon grid, the three fusion heads and the TextCNN head, and the paper's training recipe. IsoFormer's cross-attention aggregator was built beside it, and LucaOne's input limit was measured. Every run saves per-row predictions, so every comparison carries a paired bootstrap with seeds averaged inside each draw (Section~\ref{sec:stage3}). Two of the paper's own inconsistencies were settled by measurement: its stated preprocessing cannot produce its own row counts, and it specifies the DNA upsampling two different ways, one of which places the DNA stream two codons out of register.
+  \item \textbf{BioLangFusion reproduced on fungal expression (October 17 to 18).} The single encoders reproduce (Nucleotide Transformer 0.807 against 0.804 published). No fusion head beats the best single encoder at 95\%; the paper's headline gain there, $+0.020$, is smaller than the split can resolve. Cross-attention reliably beats the gated head, reversing the paper's order (Table~\ref{tab:blf}).
+  \item \textbf{IsoFormer on the GTEx pilot, and LucaOne (October 18 to 19).} With frozen encoders, IsoFormer's fusion beats RNA alone by $+0.047$ $[+0.027, +0.069]$, resolved; three of the paper's four orderings reproduce. LucaOne's 1{,}280-token context admits none of the GTEx windows, so a LucaOne baseline on GTEx is ruled out; stability remains possible (Section~\ref{sec:results}).
+  \item \textbf{The mRFP control (October 19).} The protein encoders are the invariant negative control they should be. Every nucleotide encoder predicts expression above GC3, codon use, and folding energy, in every fold assignment; mRNA-FM carries by far the most ($+0.18$ above everything the controls explain). Folding near the start codon is the one structure feature that matters (Table~\ref{tab:mrfp}).
+  \item \textbf{BioLangFusion Phase A on CoV-Vac, \textit{E. coli} and mRNA stability (October 19 to 20, 27 hours of training).} The single encoders and cross-attention reproduce on all three; the gated head misses on CoV-Vac and stability and concatenation on CoV-Vac, and the gated head's attention weights show why it misses: it keeps mostly one modality, gives RNA almost nothing on all three, and on CoV-Vac drops the strongest encoder. Fusion beats the best single encoder on \textit{E. coli} (concatenation by 7 points and the gated head by 3, resolved; cross-attention $+1.8$, a tie), loses on CoV-Vac (two heads significantly worse), and ties on stability's published split. The stability split is mostly memorization, which Section~\ref{sec:results} quantifies.
+  \item \textbf{Every remaining item of the plan was given its code (October 19 to 20).} Phase B, the encoder swaps, was built on October 19 and extended on October 20 to mRNA stability, which the plan names; LucaOne's frozen baseline and the full-transcript half-life and translation-efficiency notebook were built on October 20. The gate those last two depend on was then measured on the six published mRNABench files rather than on their description: both half-life sets and both translation-efficiency sets pass it, with every row carrying a recoverable reading frame and a 5$'$ region. None of the three has been run yet, and the two machines are split so that nothing is run twice (Table~\ref{tab:checklist}).
+  \item \textbf{Phase B, LucaOne, and the human full-transcript tasks (October 21 to 27).} The first Phase B swaps (mRNA-FM and CaLM on CoV-Vac and \textit{E.\ coli}), LucaOne frozen on mRNA stability, and the human half-life and translation-efficiency probes behind their gate ran on Chase's GPU on October 21 and 22; the other six swaps followed on October 25 to 27. The swaps settle what Phase A's \textit{E.\ coli} result means: with mRNA-FM in the RNA slot the encoder alone gains eight points and the fusion gain measured there is $+0.3$ $[-2.9, +3.7]$ (Section~\ref{sec:phaseB}). LucaOne beats BioLangFusion's three encoders concatenated on stability by $+0.092$, resolved (Table~\ref{tab:lucaone}). Fusing a full transcript with its protein gains $+0.053$ on half-life and $+0.030$ on translation efficiency over the best single encoder, with no paired interval yet (Table~\ref{tab:halflife}).
+  \item \textbf{Phase B completed, and read as paired contrasts (October 29 to November 7).} The five swaps not yet run on mRNA stability (NT 500M, HyenaDNA, RiNALMo, ESM-2 35M, ProtBERT) ran on Chase's GPU, so all eight swaps now cover all four benchmarks: 32 swapped configurations at seed 0, and 96 comparisons of a head with the best single encoder, of which 23 of the 24 on stability tie (Section~\ref{sec:phaseB}). Chase then rebuilt the reporting around three questions, whether a representation is useful alone, whether two are complementary, and whether a fusion method adds anything over a simpler one, as one paired report over every saved prediction (2{,}000 draws, identical sequences resampled together); every Phase B interval in this document now comes from it. Read by operation, it shows cross-attention ahead of concatenation on CoV-Vac and behind it on \textit{E.\ coli} (Section~\ref{sec:operation}).
+  \item \textbf{Coupled Mamba built (November 8).} The project's first design is in the shared fusion module as a head the trainer reaches by name, with two controls beside it so that a result can be attributed: the same layers with each modality's state on its own chain, and the same narrowing to width 128 with no recurrence. It is written in plain PyTorch and runs on the laptop's Apple GPU, so it needs no NVIDIA kernels, and it passes 19 tests, among them that coupling carries one modality's input into later codons of another and never into earlier ones. Its Stage 4 notebook is written, with a prediction per benchmark recorded before any fit (Section~\ref{sec:cmambabuilt}); the first fits followed on November 17 to 18 (item 12).
+  \item \textbf{The three-seed Newton cohort, and the first candidate gains tested (November 10 to 18).} Newton granted the GPU request, and Chase ran the whole swap sweep at three independent training seeds, 504 fits. Of the 96 comparisons of a head with the best single encoder, 17 are ahead, 61 unresolved and 18 behind, and of the four candidate gains chosen from seed 0, three hold over three seeds and one (HyenaDNA cross-attention on CoV-Vac) becomes unresolved (Section~\ref{sec:seeds}). Read by operation, cross-attention beats concatenation 8 of 8 times on CoV-Vac and 0 of 8 on \ec, where it is behind 7 times, and the gated head beats concatenation nowhere in 32 comparisons (Section~\ref{sec:operation}).
+  \item \textbf{The plan's controlled studies built, Coupled Mamba fitted for the first time, and the partner tables built and measured (November 16 to 18).} Chase implemented plan items 1b to 6 with their controls and inspected them on CPU, ready for Newton (Section~\ref{sec:newton}). Two Coupled Mamba fits completed on \ec\ at seed 0, enough to price the design and not enough to interpret it, since the separate-recurrence control that tells recurrence apart from coupling has not run (Section~\ref{sec:cmambabuilt}). On Julian's side, the five partner tables were built, 186{,}329 labeled pairs, and measured before any fit: a degree baseline that reads no sequence reaches 0.867 AUROC on \texttt{rpi2241} with proteins held out, which made the both-held-out split the one to report on, and the first fits of that panel were on the November 19 slides (Section~\ref{sec:pairs}).
+\end{enumerate}
+
+\subsection{The October 22 review: what the advisor asked, and the answers}
+\label{sec:review}
+
+The October 22 slides carried the numbers but not enough of the reasoning: why each experiment was run, exactly how, and what its numbers mean. This subsection records what the advisor asked, slide by slide, with the answers worked out afterward. Section~\ref{sec:howtoread} explains the methods those answers rely on, and every result in Section~\ref{sec:results} now carries a ``why this experiment'' and a ``why it came out this way'' paragraph. The same material is in the speaker notes of the deck and in \texttt{docs/notes/Slides/Mina\_Progress\_Slides\_2026-10-22\_Guide.md}.
+
+\begin{qa}{What is the gated head, how does it work, and is it related to MIL attention?}
+It is the attention-based multiple instance learning (MIL) pooling of Ilse, Tomczak and Welling (2018), applied with the three modalities as the three instances of one bag. After the three streams are projected to a common width, each modality is summarized by one vector, the mean of its codon vectors; a gate, $\tanh(V\bar{h})\odot\sigma(U\bar{h})$, scores each summary; a softmax over the three scores gives three weights that sum to one; and the fused stream is the weighted sum of the three projected streams, codon by codon. The whole decision is three numbers per sequence. The entropy term adds $\lambda$ times the entropy of those weights to the loss, which the paper calls a negative entropy term; minimizing it pushes the weights toward one-sided values; $\lambda$ is chosen on validation and was 0.01 on every benchmark. The paper reads the weights as how much each modality is used per sequence; here they record which modality the head kept.
+\end{qa}
+
+\begin{qa}{On \textit{E. coli}, why is the RNA weight zero?}
+Three things plausibly combine; no experiment has yet isolated any one of them. A softmax with an entropy penalty tends toward one winner: once one modality's weight pulls ahead early in training, the other two receive little gradient and may not recover, the collapse seen in gating networks generally. The RNA-FM stream carries the least codon information of the nucleotide encoders (it has the smallest gain above all controls in the mRFP control, $+0.021$, Table~\ref{tab:mrfp}), and on this benchmark it is redundant with the DNA stream, which is the same letters read as 6-mers. And the gate decides from a mean over all codons, which erases the positional detail that makes a stream useful. The clearest evidence that the gate selects rather than measures is in Phase B: with mRNA-FM in the RNA slot on \textit{E. coli}, mRNA-FM alone is the best single encoder at 58.7\%, and the gated head still gives RNA a weight of 0.0007 and scores 53.1\%, five points below the encoder it threw away.
+\end{qa}
+
+\begin{qa}{mRNA-FM performs best; should fusion be built around it, and other mRNA encoders tried?}
+Yes. Phase B put mRNA-FM in the RNA slot first because the mRFP control pointed to it. The follow-up adopted from the meeting is to make mRNA-FM the anchor: DNA with mRNA-FM, mRNA-FM with protein, and mRNA-FM beside the other RNA encoders already swapped in (CaLM, codon-level; RiNALMo, nucleotide-level), on the coding-sequence benchmarks. This is a Phase B extension under Gantt 24 (Table~\ref{tab:checklist}).
+\end{qa}
+
+\begin{qa}{Does fusion replace RNA-FM? Does cross-attention do better?}
+That is exactly Phase B's comparison: each head with the swapped encoder against the swapped encoder alone. On \textit{E. coli} a better RNA encoder makes the single encoder as good as the fusion was, and fusion on top of it adds $+0.3$, unresolved: a good encoder replaces the fusion, not the other way around. With mRNA-FM and CaLM, cross-attention is never better than the encoder alone: a tie on CoV-Vac and on \textit{E. coli} with mRNA-FM, resolved worse on \textit{E. coli} with CaLM. Across all eight swaps it is never resolved worse on CoV-Vac, and with HyenaDNA or RiNALMo it is resolved better there ($+0.039$ and $+0.031$, one seed each). The project's own cross-attention design (Gantt 25) will be scored against these same baselines, after Coupled Mamba.
+\end{qa}
+
+\qpar{Follow-ups adopted from the meeting} Four items enter the plan as additions, without displacing anything: the interpretation layer in this document and in the deck; the mRNA-FM-anchored fusions and the other codon-level RNA encoders in Phase B (Gantt 24); LucaOne on \textit{E. coli}, CoV-Vac and fungal (Gantt 41); and, on every swap, cross-attention reported beside the encoder alone, so that ``would cross-attention do better'' is answered per task rather than once.
+
+\subsection{The October 29 review: the follow-up, and where each ask stands}
+\label{sec:oct29}
+
+The October 29 meeting went over the October 22 deck again, and every ask from it is an addition to the plan, not a replacement. Two framings came with the asks. A well-designed fusion method can still fail on the wrong task, so the data and the task come first: look for datasets whose inputs are truly different molecules, and for similar published tasks where fusion works and where it does not, and argue why. And BioLangFusion is a workshop paper rather than a main-track one, which helps explain its leaky stability split; its benchmarks stay usable where they make sense, while most other fusion papers use their own datasets. Table~\ref{tab:oct29} gives each ask and its state on November 27.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{L{4.4cm}Y}
+\toprule
+Ask, October 29 & State, November 27 \\
+\midrule
+Data and task first: datasets whose inputs are different molecules, and published tasks where fusion works and where it does not (arXiv, NeurIPS, Hugging Face)
+& \textbf{Reviewed.} A literature and dataset review sorts published fusion results by what the inputs are. Fusion beats the best single encoder when the second input is a different molecule or region, and is small or absent when the inputs are one coding sequence read three ways, which is BioLangFusion's regime and Phase B's. Several published fusion papers report no single-encoder baseline at all. Cross-molecule candidates: IsoFormer's GTEx data (DNA, RNA and protein per transcript), miRBench (two different RNAs), a leakage-controlled protein-interaction benchmark, and eCLIP binding recast as transcript and RNA-binding-protein pairs. None adopted yet \\
+\addlinespace
+mRNA-FM layer importance as a heat map (more or fewer layers); fusion together with fine-tuning
+& \textbf{Not started.} The heat map needs no GPU; fine-tuning does \\
+\addlinespace
+RNA secondary structure for half-life; RNA-binding proteins; datasets with sequence and structure
+& \textbf{Scoped, not run.} No published result says either way whether structure helps endogenous half-life. A full-transcript accessibility track (RNAplfold or LinearPartition) runs on CPU past RNA-FM's 1{,}024-nucleotide limit. CoV-Vac's original release has structure and loop-type columns that the copy in BioLangFusion's benchmarks lost \\
+\addlinespace
+GTEx pilot rerun with BioLangFusion's encoders (NT v2 100M, RNA-FM, ESM-2 8M)
+& \textbf{Not run} \\
+\addlinespace
+Fine-tune IsoFormer the way the paper does
+& \textbf{Specified, then deferred} on November 6: a full-cohort, fine-tuned replication is a large training study, so a focused comparison, IsoFormer's attention step switched on and off, is proposed first \\
+\bottomrule
+\end{tabularx}
+\caption{The October 29 asks that are still open, with the state of each on November 27. The settled ones, Sean Moore's \ec\ datasets, the gate-collapse reading, the Flamingo-style gate and the mRNA-FM against CaLM comparison, are answered in the sections they belong to. The meeting notes are in \texttt{docs/notes/Mina\_Meeting\_Notes.md}.}
+\label{tab:oct29}
+\end{table}
+
+\clearpage
+\begin{thebibliography}{99}
+\bibitem{biolangfusion} A. Mollaysa et al. BioLangFusion: Multimodal fusion of DNA, mRNA, and protein language models. ICML Workshop on Multi-modal Foundation Models and LLMs for Life Sciences, 2025. arXiv:2506.08936.
+\bibitem{isoformer} J. J. Garau-Luis et al. Multi-modal transfer learning between biological foundation models. \emph{NeurIPS}, 2024.
+\bibitem{alignmenttheory} M. Tjandrasuwita et al. Understanding the emergence of multimodal representation alignment. \emph{ICML}, 2025.
+\bibitem{codonbert} S. Li et al. CodonBERT: Large language models for mRNA design and optimization. \emph{bioRxiv}, 2023.
+\bibitem{kudla2009} G. Kudla, A. W. Murray, D. Tollervey, J. B. Plotkin. Coding-sequence determinants of gene expression in \textit{Escherichia coli}. \emph{Science}, 324:255--258, 2009.
+\bibitem{yazdani2024} M. Yazdani-Jahromi et al. HELM: Hierarchical encoding for mRNA language modeling. bioRxiv, 2024.
+\bibitem{lucaone} Y. He et al. Generalized biological foundation model with unified nucleic acid and protein language. \emph{Nature Machine Intelligence}, 2025.
+\bibitem{mrnabench} mRNABench: A curated benchmark for mature mRNA property and function prediction. bioRxiv 2025.07.05.662870, 2025.
+\bibitem{fusionconfusion} T. Rheude, R. Eils, B. Wild. Fusion or confusion? Multimodal complexity is not all you need. arXiv:2512.22991, 2025.
+\bibitem{coupledmamba} W. Li et al. Coupled Mamba: Enhanced multi-modal fusion with coupled state space model. \emph{NeurIPS}, 2024.
+\bibitem{mamba} A. Gu, T. Dao. Mamba: Linear-time sequence modeling with selective state spaces. arXiv:2312.00752, 2023.
+\bibitem{flamingo} J.-B. Alayrac et al. Flamingo: a visual language model for few-shot learning. \emph{NeurIPS}, 2022.
+\bibitem{ogmge} X. Peng, Y. Wei, A. Deng, D. Wang, D. Hu. Balanced multimodal learning via on-the-fly gradient modulation. \emph{CVPR}, 2022.
+\end{thebibliography}
+
+\end{document}

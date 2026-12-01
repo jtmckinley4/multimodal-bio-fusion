@@ -1,0 +1,219 @@
+{
+  "benchmark": "cov_vac_degradation",
+  "caches": {
+    "dna": {
+      "benchmark": "cov_vac_degradation",
+      "corroboration": {
+        "agrees_on": [
+          "encoder",
+          "checkpoint",
+          "revision",
+          "max_len",
+          "dtype",
+          "n_sequences",
+          "input_sha256"
+        ],
+        "source": "cov_vac_degradation__concat__lambda0.0__ch100__equation__seed0.json"
+      },
+      "directory": "ntv2_100m",
+      "encoder": "ntv2_100m",
+      "metadata_sha256": "13667e34ab8b2ec92abef239a7923c3525d015275d1adcbc1fd70f32f227541a",
+      "n_sequences": 2400,
+      "reconstructed_input_sha256": "e86600893dfbcebdc837555647628a1043c8fc182546cc4286de8fb010923a1d",
+      "shards": [
+        {
+          "name": "shard_00000.npz",
+          "sha256": "7a104f4e92d6401bac1f9e522281f23c0c79e0b6cb583ad433ba1300f78b2e01"
+        },
+        {
+          "name": "shard_00001.npz",
+          "sha256": "66aefb03ccb6aa2de543f91114ca61f65cd5bd1c4c7ec2378afb0a0d716df263"
+        },
+        {
+          "name": "shard_00002.npz",
+          "sha256": "e32b2fecf07c5939468a48b7242657ef602df7f2a7d3395c754571dc2c5fd0e6"
+        },
+        {
+          "name": "shard_00003.npz",
+          "sha256": "d43f74be987380d09e1a4d6a2f231c09a74a8c790e2d69e6f88297b907d6fefc"
+        },
+        {
+          "name": "shard_00004.npz",
+          "sha256": "5a990b9b585f8b45f3a7df2da07d165f34d930842dc5fd020ce4c82c3778cb10"
+        },
+        {
+          "name": "shard_00005.npz",
+          "sha256": "eb1910259dea5783a847374d481f0708ee8b65037985b31cd80ee9b14866b39f"
+        },
+        {
+          "name": "shard_00006.npz",
+          "sha256": "5340c45edb2e2468150667b5bc0470d6f91afb114842a2dea6b2928a997a6819"
+        },
+        {
+          "name": "shard_00007.npz",
+          "sha256": "ce139301514c4da68941d0e91dfc7dd8aba760ebe72043c87e71e3d603893ec8"
+        },
+        {
+          "name": "shard_00008.npz",
+          "sha256": "03be629bcb02ea5b6d368ac340cd319b618b1542c89fd1d9ac149eb99c0827c9"
+        },
+        {
+          "name": "shard_00009.npz",
+          "sha256": "7a3e55cd2382d27927c543a0785030b03216112555930b90de74bbdd4ebe1e26"
+        }
+      ],
+      "total_tokens": 38400,
+      "width": 512
+    },
+    "prot": {
+      "benchmark": "cov_vac_degradation",
+      "corroboration": {
+        "agrees_on": [
+          "encoder",
+          "checkpoint",
+          "revision",
+          "max_len",
+          "dtype",
+          "n_sequences",
+          "input_sha256"
+        ],
+        "source": "cov_vac_degradation__concat__lambda0.0__ch100__equation__seed0.json"
+      },
+      "directory": "esm2_8m",
+      "encoder": "esm2_8m",
+      "metadata_sha256": "6d25d942a3b9dcf811ee6cbe6cd6e1de4514072c89f55e9cf24ad0e0fba1e8e5",
+      "n_sequences": 2400,
+      "reconstructed_input_sha256": "f88dfdc8403debea6988bcd689b0cc151c135f8f9341c7d1b79f828053c6a6b4",
+      "shards": [
+        {
+          "name": "shard_00000.npz",
+          "sha256": "1448b4055745abdfc5fa764edef22899d22083fb04de8a7ebb4f8c17f35e3acf"
+        },
+        {
+          "name": "shard_00001.npz",
+          "sha256": "90f2ae002ad330f1a97dce56a5c22a779a465f69f826d11dd2975f7a25976fe4"
+        },
+        {
+          "name": "shard_00002.npz",
+          "sha256": "672847f805bc0ef5f562d4e9a0a8b479b368daedfa2e40d89e321d96ab93880d"
+        },
+        {
+          "name": "shard_00003.npz",
+          "sha256": "1628ba1ee33790ba1b65b5abd339d2d673f28df883c283e4b22e257da2966331"
+        },
+        {
+          "name": "shard_00004.npz",
+          "sha256": "cf6d2c79a00d598f1b73a20117803c47af800f79b2f730bfac64444ae339cffc"
+        },
+        {
+          "name": "shard_00005.npz",
+          "sha256": "bdfa6c76c50ee66c491e48201d91f76ebbc488ca415239d5f9b9a7cfa26f5603"
+        },
+        {
+          "name": "shard_00006.npz",
+          "sha256": "ac8c326fc69c213997ddeca23484c6ff97c735a7dc1d6598fdff58b93f4bf01d"
+        },
+        {
+          "name": "shard_00007.npz",
+          "sha256": "35af1639a06efb6091a32c5c3b5d47450d8ad16a40fc458233113ef59252b39f"
+        },
+        {
+          "name": "shard_00008.npz",
+          "sha256": "648f1bf8b640c431e02fa3e184e78899455a726f6b7b84ca6e8ebaf5a761212d"
+        },
+        {
+          "name": "shard_00009.npz",
+          "sha256": "714a7cb6aca0781a110aeed48135249551d0d6d9b9e5518284f9ab41858d0da4"
+        }
+      ],
+      "total_tokens": 64800,
+      "width": 320
+    },
+    "rna": {
+      "benchmark": "cov_vac_degradation",
+      "corroboration": {
+        "agrees_on": [
+          "encoder",
+          "checkpoint",
+          "revision",
+          "max_len",
+          "dtype",
+          "n_sequences",
+          "input_sha256"
+        ],
+        "source": "cov_vac_degradation__concat__lambda0.0__ch100__equation__seed0.json"
+      },
+      "directory": "rnafm",
+      "encoder": "rnafm",
+      "metadata_sha256": "ba79453da9a2a10c038f594d6baa10cfbba3dc83c5db69cbd27ddf0ae77fecde",
+      "n_sequences": 2400,
+      "reconstructed_input_sha256": "88c9f013442c4ee5e9b73b6611809e305406863042523ede729a7780eb36449c",
+      "shards": [
+        {
+          "name": "shard_00000.npz",
+          "sha256": "adae57f52d3f9cdb92747f81657b4de0f6f0c13d634f72d6d6d27226e1824f78"
+        },
+        {
+          "name": "shard_00001.npz",
+          "sha256": "70c76a16ad293f056cd63e7770be778b88f005a789a17d27e51cc4fbf0ecc6f7"
+        },
+        {
+          "name": "shard_00002.npz",
+          "sha256": "a6ef8460278f253d2d578da3947e9b14a16dbeacdbe9f52e0b6593c16e49dce9"
+        },
+        {
+          "name": "shard_00003.npz",
+          "sha256": "6077262edebb85dd8c6fe640a2dadde8e7a381ab43c1cdbb7e7170b9fbbe6342"
+        },
+        {
+          "name": "shard_00004.npz",
+          "sha256": "adf9f7198dbfc7ab9c73c4fb6a020961648de3794419d01d39233a44962b947b"
+        },
+        {
+          "name": "shard_00005.npz",
+          "sha256": "74c4b0b9c05e383d1f038d85746665196c22540d6b0317916896024e73a2fcde"
+        },
+        {
+          "name": "shard_00006.npz",
+          "sha256": "eff5d9ae2f1e642994250e28bc953d23fc521e5ac092d27f7a51ae5f69fdf3b9"
+        },
+        {
+          "name": "shard_00007.npz",
+          "sha256": "40f97a1abae5cf3dcdaab01061fceeabf4035c44f6f787f1dc88cce92ea5f2ea"
+        },
+        {
+          "name": "shard_00008.npz",
+          "sha256": "524f682d1d19f62e4aa3955f57aa929c04e226c1ab989d441904eaff73d0dbdb"
+        },
+        {
+          "name": "shard_00009.npz",
+          "sha256": "fe5fd5db4dd7d82363b31b4c54195d43ed454dff07c3121689ca0c8f4101d0a4"
+        }
+      ],
+      "total_tokens": 194400,
+      "width": 640
+    }
+  },
+  "corroborated_modalities": [
+    "dna",
+    "prot",
+    "rna"
+  ],
+  "encoders": {
+    "dna": "ntv2_100m",
+    "prot": "esm2_8m",
+    "rna": "rnafm"
+  },
+  "note": "Reconstructed association for pre-checksum token caches; extraction-time producer evidence remains unknown.",
+  "record_id": "cov_vac_degradation-0f2b0ae58c634c95",
+  "rows": {
+    "columns": [
+      "sequence",
+      "length"
+    ],
+    "count": 2400,
+    "sha256": "c61f775a24c0708b49ae1016d2baebd81e48926fc01ff52ccbe4459a2afc693b"
+  },
+  "schema": "blf-cache-recovery.v1",
+  "status": "historically_reconstructed"
+}

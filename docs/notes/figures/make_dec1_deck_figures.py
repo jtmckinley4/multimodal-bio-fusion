@@ -22,6 +22,8 @@ docs/methods/sequences-to-predictions.md.
   seeds_fusion_counts_slide       ahead / unresolved / behind for every head and benchmark
   coupled_mamba_slide             the design and its two controls, named by what each adds
   partner_panel_rpi2241_slide     the six partner arms on rpi2241's three splits
+  ecoli_rna_followup_slide        four RNA encoders on E. coli: each alone, and what each head adds
+  partner_panel_rpi2241_newton_slide  the six partner arms at three seeds, fitted on Newton
 
     python make_dec1_deck_figures.py <repository root> <output dir>
 """
@@ -618,3 +620,101 @@ fig.legend(handles=[Patch(color=PAIR, label="reads both molecules"), Patch(color
                     Line2D([], [], color=PROT, lw=1.8, label="degree baseline, reads no sequence")],
            loc="lower center", ncol=3, fontsize=8, bbox_to_anchor=(0.5, -0.015), columnspacing=1.4)
 save(fig, "partner_panel_rpi2241")
+
+# ------------------------------------------------------------------ 12. E. coli RNA follow-up
+ECOLI = "ecoli_proteins"
+FOLLOWUP = [
+    ("rinalmo", "RiNALMo", ("newton_h100_seeds012", "outputs", "phaseB"), ("newton_h100_seeds012", "outputs", "phaseB")),
+    ("rnaernie", "RNAErnie", ("newton_ecoli_ernie", "outputs", "ecoli_ernie_singles", "phaseB"),
+     ("newton_ecoli_ernie", "outputs", "ecoli_ernie", "phaseB")),
+    ("ernierna", "ERNIE-RNA", ("newton_ecoli_ernie", "outputs", "ecoli_ernie_singles", "phaseB"),
+     ("newton_ecoli_ernie", "outputs", "ecoli_ernie", "phaseB")),
+    ("nucleicbert", "NucleicBERT", ("newton_ecoli_nucleicbert", "outputs", "ecoli_nucleicbert", "phaseB"),
+     ("newton_ecoli_nucleicbert", "outputs", "ecoli_nucleicbert", "phaseB")),
+]
+HEADS = [("mil__lambda0.01", "gated", GATED), ("concat__lambda0.0", "concat.", PAIR)]
+
+
+def ecoli_accuracy(root, encoder, tag):
+    """Three test accuracies, in percent, for one predictor of one RNA encoder."""
+    values = []
+    for seed in (0, 1, 2):
+        d = load(*root, ECOLI, encoder, f"{ECOLI}__{tag}__ch100__equation__seed{seed}.json")
+        assert len(d["test_prediction"]) == 712 and d["config"]["seed"] == seed
+        values.append(100 * d["test_score"])
+    return np.array(values)
+
+
+mrnafm = ecoli_accuracy(("newton_h100_seeds012", "outputs", "phaseB"), "mrnafm", "unimodal-rna__lambda0.0").mean()
+fig, ax = plt.subplots(figsize=(W, 2.95))
+fig.subplots_adjust(left=0.235, right=0.985, top=0.9, bottom=0.25)
+labels, positions, y = [], [], 0.0
+for encoder, name, single_root, fused_root in FOLLOWUP:
+    alone = ecoli_accuracy(single_root, encoder, "unimodal-rna__lambda0.0")
+    for tag, head, color in HEADS:
+        fused = ecoli_accuracy(fused_root, encoder, tag)
+        ax.plot([alone.mean(), fused.mean()], [y, y], color=color, lw=2.0, zorder=2)
+        ax.plot(fused, [y] * 3, "o", ms=3.8, color=color, alpha=0.4, zorder=3)
+        ax.plot([alone.mean()], [y], "o", ms=7, mfc=SURFACE, mec=RNA, mew=1.7, zorder=4)
+        ax.plot([fused.mean()], [y], "o", ms=7, color=color, zorder=5)
+        ax.text(65.4, y, f"{fused.mean():.1f}", fontsize=8.6, color=INK, va="center", ha="right", fontweight="bold")
+        ax.text(67.6, y, f"+{(fused - alone).mean():.1f}", fontsize=8.6, color=INK, va="center", ha="right")
+        labels.append(f"{name}, {head}")
+        positions.append(y)
+        y += 1
+    y += 0.5
+ax.plot([mrnafm, mrnafm], [-0.55, positions[-1] + 0.5], color=RNA, lw=1.2, ls=(0, (4, 3)), zorder=1)
+ax.text(mrnafm, -0.72, f"mRNA-FM alone {mrnafm:.1f}", fontsize=7.8, color=INK2, ha="center", va="bottom")
+ax.text(65.4, -0.72, "fused", fontsize=7.8, color=INK2, ha="right", va="bottom")
+ax.text(67.6, -0.72, "gain", fontsize=7.8, color=INK2, ha="right", va="bottom")
+ax.set_yticks(positions)
+ax.set_yticklabels(labels)
+ax.set_ylim(positions[-1] + 0.6, -0.75)
+ax.tick_params(axis="y", length=0)
+ax.set_xlim(49.5, 67.8)
+ax.set_xticks(range(50, 63, 2))
+ax.set_xlabel("E. coli accuracy (%), three-seed mean", x=0.36)
+ax.grid(axis="x")
+ax.set_axisbelow(True)
+for side in ("top", "right"):
+    ax.spines[side].set_visible(False)
+fig.legend(handles=[Line2D([], [], marker="o", ls="", ms=7, mfc=SURFACE, mec=RNA, mew=1.7, label="RNA encoder alone"),
+                    Line2D([], [], marker="o", ms=7, ls="-", lw=2, color=GATED, label="fused, gated"),
+                    Line2D([], [], marker="o", ms=7, ls="-", lw=2, color=PAIR, label="fused, concatenation"),
+                    Line2D([], [], marker="o", ls="", ms=3.8, color=MUTED, label="one seed")],
+           loc="lower center", ncol=4, fontsize=8, bbox_to_anchor=(0.5, -0.015), columnspacing=1.3, handletextpad=0.5)
+save(fig, "ecoli_rna_followup")
+
+# ------------------------------------------------------------------ 13. partner panel, three seeds on Newton
+fig, axes = plt.subplots(1, 3, figsize=(W, 2.55), sharey=True)
+fig.subplots_adjust(left=0.19, right=0.985, top=0.895, bottom=0.29, wspace=0.1)
+for ax, (split, title) in zip(axes, splits):
+    degree = None
+    for y, (key, label, pair) in enumerate(arms):
+        fits = [load("partner_tasks_newton", "rpi2241", split, f"{key}__seed{seed}.json") for seed in (0, 1, 2)]
+        assert [d["result"]["config"]["seed"] for d in fits] == [0, 1, 2]
+        scores = np.array([d["result"]["test"]["auroc"] for d in fits])
+        degree = fits[0]["controls"]["degree"]["auroc"]
+        ax.barh(y, scores.mean() - 0.4, left=0.4, height=0.66, color=PAIR if pair else SINGLE, zorder=2)
+        ax.plot(scores, [y + 0.2] * 3, "o", ms=2.6, mfc=SURFACE, mec=INK2, mew=0.6, zorder=6)
+        ax.text(0.41, y, f"{scores.mean():.3f}", fontsize=8.4, color="white" if pair else INK, va="center",
+                ha="left", fontweight="bold", zorder=5)
+    ax.axvline(degree, color=PROT, lw=1.8, zorder=1.5)
+    ax.text(0.985, 0.955, f"degree baseline {degree:.3f}", transform=ax.transAxes, fontsize=7.8, color=PROT,
+            ha="right", va="top", fontweight="bold",
+            bbox={"facecolor": SURFACE, "edgecolor": "none", "pad": 1.0}, zorder=6)
+    rows_axis(ax, [a[1] for a in arms])
+    ax.set_ylim(len(arms) - 0.5, -1.3)
+    ax.set_xlim(0.4, 0.95)
+    ax.set_xticks([0.4, 0.6, 0.8])
+    ax.set_xlabel("test AUROC")
+    ax.set_title(title)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.grid(axis="x")
+    ax.set_axisbelow(True)
+fig.legend(handles=[Patch(color=PAIR, label="reads both, three-seed mean"), Patch(color=SINGLE, label="reads one"),
+                    Line2D([], [], marker="o", ls="", ms=3, mfc=SURFACE, mec=INK2, mew=0.6, label="one seed"),
+                    Line2D([], [], color=PROT, lw=1.8, label="degree baseline, no sequence")],
+           loc="lower center", ncol=4, fontsize=8, bbox_to_anchor=(0.5, -0.015), columnspacing=1.2, handletextpad=0.5)
+save(fig, "partner_panel_rpi2241_newton")
