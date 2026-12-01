@@ -18,6 +18,8 @@ from encoder_swaps import package_spec as encoder_swaps
 from fusion_studies import package_spec as fusion_studies
 from grouped_stability import package_spec as grouped_stability
 from partner_tasks import package_spec as partner_tasks
+from coupled_mamba import package_spec as coupled_mamba
+from pair_tables import package_spec as pair_tables
 from input_guidance import describe_inputs
 from package_update import update_package
 
@@ -27,6 +29,8 @@ RECIPES = {
     "grouped_stability": grouped_stability,
     "fusion_studies": fusion_studies,
     "partner_tasks": partner_tasks,
+    "coupled_mamba": coupled_mamba,
+    "pair_tables": pair_tables,
 }
 
 

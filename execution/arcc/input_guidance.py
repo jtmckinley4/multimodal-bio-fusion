@@ -39,6 +39,57 @@ def describe_inputs(recipe, experiment="full"):
                 "python -B run_partner_tasks.py --verify-inputs",
             ],
         }
+    if recipe == "pair_tables":
+        return {
+            "packaged": [
+                "Partner-task Python helpers, command-line launcher, Slurm wrapper, 36-row "
+                "batch plan, source/input identity records and Python package versions. "
+                "No notebook, table, embeddings or previous fit is copied."
+            ],
+            "newton_needs": [
+                "Stage the built tables from Code/stage4/data/pairs/ at inputs/dapseq/, "
+                "inputs/davis/, inputs/kiba/ and inputs/npinter-matched/, each with "
+                "dataset.json, pairs.csv, groups.json and both entity files. One table is "
+                "enough to start.",
+                "Stage the pinned HyenaDNA large, ESM-2 150M, ChemBERTa 77M and RiNALMo "
+                "weights in the Hugging Face hub cache with the guide's hf download "
+                "commands. Extraction runs offline, embeds each table's entities once into "
+                "inputs/pair_entities/ and records the result in extraction.json.",
+                "New fit evidence belongs under outputs/pair-tables-newton/ and logs under "
+                "outputs/logs/. Preparation updates manage source files only; staged tables, "
+                "caches and outputs remain outside the update inventory.",
+            ],
+            "verify": [
+                "python -B run_pair_tables.py --verify-only",
+                "python -B run_pair_tables.py --verify-table",
+                "python -B run_pair_tables.py --verify-inputs --table dapseq",
+            ],
+        }
+    if recipe == "coupled_mamba":
+        return {
+            "packaged": [
+                "Three-stream trainer and Coupled Mamba helpers, command-line launcher, Slurm "
+                "wrapper, twelve-row batch plan, Python package versions and the E. coli, "
+                "CoV-Vac, fungal and stability benchmark CSVs. No notebook, embeddings, "
+                "reference fit or previous Mamba fit is copied."
+            ],
+            "newton_needs": [
+                "Set ARCC_CACHE_ROOT to the embeddings directory containing ecoli_proteins/, "
+                "cov_vac_degradation/, fungal_expression/ and mrna_stability/. Each benchmark "
+                "needs ntv2_100m, rnafm and esm2_8m with meta.json and every recorded shard.",
+                "The caches need the input fingerprint and shard checksums written at "
+                "extraction. A cache without them is refused; this recipe does not read "
+                "recovery records.",
+                "Run the staged-input check on a compute node. It reads the rows and hashes "
+                "every shard without extracting embeddings or training.",
+                "New fit evidence belongs under outputs/coupled-mamba-newton/ and logs under "
+                "outputs/logs/. Preparation updates manage source files only.",
+            ],
+            "verify": [
+                "python -B run_coupled_mamba.py --verify-only",
+                'python -B run_coupled_mamba.py --verify-inputs --cache-root "${ARCC_CACHE_ROOT:?}"',
+            ],
+        }
     if recipe == "grouped_stability":
         return {
             "packaged": [

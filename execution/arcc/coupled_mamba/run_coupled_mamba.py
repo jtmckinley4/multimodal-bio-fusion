@@ -1,0 +1,271 @@
+"""
+Verify a prepared Coupled Mamba workspace or train one benchmark and seed on Newton.
+Each training job fits the three recurrence designs through the shared three-stream trainer.
+"""
+
+import argparse
+from contextlib import closing, contextmanager
+import csv
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import sys
+from tempfile import NamedTemporaryFile
+
+
+WORKSPACE = Path(__file__).resolve().parent
+# Benchmark key and the packaged CSV that defines its rows, labels and published split.
+BENCHMARKS = {
+    "ecoli_proteins": "datasets/E.Coli_proteins.csv",
+    "cov_vac_degradation": "datasets/CoV_Vaccine_Degradation.csv",
+    "fungal_expression": "datasets/Fungal_expression.csv",
+    "mrna_stability": "datasets/mRNA_Stability.csv",
+}
+# Cheapest first: the bottleneck has no Mamba layers; the uncoupled design runs three scans.
+DESIGNS = ("mamba_bottleneck", "coupled_mamba", "uncoupled_mamba")
+SEEDS = (0, 1, 2)
+# The reference fits' recipe: the trainer's defaults with 100 channels and Equation 1.
+SETTINGS = {"channels": 100, "tconv": "equation"}
+EXPECTED_GPU = "NVIDIA H100 PCIe"
+DEVICE = "cuda:0"
+OUTPUTS = "outputs/coupled-mamba-newton"
+
+
+def sha256(path):
+    with path.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
+def workspace_path(root, name):
+    parts = PurePosixPath(name)
+    if parts.is_absolute() or not parts.parts or ".." in parts.parts or "\\" in name or ":" in name:
+        raise ValueError(f"Invalid workspace path: {name}")
+    path = root.joinpath(*parts.parts)
+    if path.resolve() != path or path.is_symlink():
+        raise ValueError(f"Linked workspace path: {name}")
+    return path
+
+
+def verify_package(root):
+    """Check the prepared sources before importing any experiment code."""
+    contents = workspace_path(root, "source-snapshot.json").read_bytes()
+    snapshot = json.loads(contents)
+    if snapshot.get("schema") != "coupled-mamba.package.v1":
+        raise ValueError("Prepare the coupled_mamba recipe before running this launcher.")
+
+    names = set()
+    for entry in snapshot["files"]:
+        name = entry["destination"]
+        if name.casefold() in names:
+            raise ValueError(f"Duplicate prepared source: {name}")
+        names.add(name.casefold())
+        path = workspace_path(root, name)
+        if not path.is_file() or sha256(path) != entry["initial_copy_sha256"]:
+            raise ValueError(f"Missing or changed prepared source: {name}")
+    required = {
+        "run_coupled_mamba.py", "batches.tsv",
+        "code/shared_code/fusion/coupled_mamba.py", "code/shared_code/fusion/train.py",
+        *(name.casefold() for name in BENCHMARKS.values()),
+    }
+    if not required <= names:
+        raise ValueError(f"Missing package entries: {sorted(required - names)}")
+    print(f"Verified {len(names)} prepared source files.")
+    return hashlib.sha256(contents).hexdigest()
+
+
+def batch_row(root, index):
+    """The benchmark and seed on one row of the packaged schedule, counted from zero."""
+    with workspace_path(root, "batches.tsv").open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle, delimiter="\t"))
+    if not 0 <= index < len(rows):
+        raise ValueError(f"batches.tsv has rows 0 to {len(rows) - 1}; got {index}.")
+    benchmark, seed = rows[index]["benchmark"], int(rows[index]["seed"])
+    if benchmark not in BENCHMARKS or seed not in SEEDS:
+        raise ValueError(f"batches.tsv row {index} is outside the declared panel.")
+    return benchmark, seed
+
+
+def check_gpu(torch, expected_gpu):
+    if not os.environ.get("SLURM_JOB_ID"):
+        raise RuntimeError("Training requires an allocated Slurm job.")
+    if not torch.cuda.is_available() or torch.cuda.device_count() != 1:
+        raise RuntimeError("Expose one allocated CUDA GPU to the Coupled Mamba job.")
+    name = torch.cuda.get_device_name(0)
+    if not expected_gpu.strip() or expected_gpu.casefold() not in name.casefold():
+        raise RuntimeError(f"Unexpected GPU: {name} (expected {expected_gpu}).")
+    return name
+
+
+def cache_root_for(root, value):
+    """The token caches are read in place; fits must never be written among them."""
+    cache_root = Path(value).expanduser().resolve()
+    if not cache_root.is_dir():
+        raise ValueError(f"Missing embedding cache root: {cache_root}")
+    output = root / OUTPUTS
+    if cache_root.is_relative_to(output) or output.is_relative_to(cache_root):
+        raise ValueError("The embedding cache root overlaps the fit output folder.")
+    return cache_root
+
+
+def read_inputs(root, benchmark, cache_root, verification):
+    """Open one benchmark's rows and caches and bind them to their recorded extraction.
+
+    The row frame comes from the packaged CSV under the project's length filter. Each cache
+    must hold one row per sequence with the token count its encoder implies, carry the
+    ordered-input fingerprint written at extraction, and match its shard checksums.
+    """
+    from shared_code.fusion import blf, run_identity, train
+
+    streams = blf.BenchmarkStreams.open(benchmark, cache_root)
+    try:
+        caches = {modality: run_identity.cache_record(cache.cache_dir, verification=verification)
+                  for modality, cache in streams.caches.items()}
+        # Building one fit identity checks the cache's input fingerprint against these rows.
+        run_identity.identity_for_streams(
+            streams, DESIGNS[0], train.TrainConfig(**SETTINGS, seed=SEEDS[0]),
+            verification=verification)
+    except BaseException:
+        streams.close()
+        raise
+    counts = {split: len(streams.split_rows(split)) for split in ("train", "val", "test")}
+    print(f"Verified {benchmark}: {len(streams.rows)} rows {counts}, "
+          f"caches {dict(streams.encoders)} at widths {streams.widths}.")
+    return streams, caches
+
+
+@contextmanager
+def output_lock(path):
+    """Coordinate cluster jobs that could write the same output."""
+    import fcntl
+
+    with path.open("a", encoding="utf-8") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as error:
+            raise RuntimeError(f"Another job is writing {path.name}; retry after it finishes.") from error
+        yield
+
+
+def pin_run(output, evidence):
+    """Bind a benchmark's three seed jobs to one set of sources, inputs and runtime versions."""
+    import fcntl
+
+    record = output / "run-inputs.json"
+    with (output / ".run-inputs.lock").open("a", encoding="utf-8") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        if record.exists():
+            if json.loads(record.read_bytes()) != evidence:
+                raise ValueError("Existing Newton run uses a different snapshot, input or runtime.")
+            return
+        if any(path != record for path in output.glob("*.json")):
+            raise ValueError("The output folder already contains fits without a Newton run record.")
+        pending = NamedTemporaryFile("w", encoding="utf-8", dir=output, suffix=".partial", delete=False)
+        try:
+            with pending:
+                json.dump(evidence, pending, indent=2)
+                pending.write("\n")
+            os.replace(pending.name, record)
+        finally:
+            Path(pending.name).unlink(missing_ok=True)
+
+
+def train_job(root, args, snapshot_sha256, gpu, torch, streams, caches, verification):
+    from dataclasses import asdict
+
+    from shared_code.fusion import run_identity, train
+
+    config = train.TrainConfig(**SETTINGS, seed=args.seed)
+    output = workspace_path(root, f"{OUTPUTS}/{args.benchmark}")
+    output.mkdir(parents=True, exist_ok=True)
+    runtime = run_identity.producer_record(packages=("numpy", "pandas", "scipy", "torch"))
+    evidence = {"schema": "coupled-mamba-newton.run.v1", "benchmark": args.benchmark,
+                "source_snapshot_sha256": snapshot_sha256,
+                "dataset_sha256": sha256(root / BENCHMARKS[args.benchmark]),
+                "encoders": dict(streams.encoders), "caches": caches,
+                "settings": {key: value for key, value in asdict(config).items() if key != "seed"},
+                "designs": list(DESIGNS), "gpu": gpu, "cuda": torch.version.cuda,
+                "python": runtime["python"], "packages": runtime["packages"]}
+    pin_run(output, evidence)
+    evidence_sha256 = sha256(output / "run-inputs.json")
+    execution = {"run_inputs_sha256": evidence_sha256,
+                 "slurm_job_id": os.environ["SLURM_JOB_ID"], "gpu": gpu}
+
+    with output_lock(output / f".seed{args.seed}.lock"):
+        print(f"{args.benchmark} / training seed {args.seed} / {gpu}")
+        scores = {}
+        for design in DESIGNS:
+            records = run_identity.execution_records(
+                streams, design, config, output, verification=verification,
+                repository=root, device=DEVICE)
+            tag = (f"{args.benchmark}__{design}__lambda{config.entropy_lambda}"
+                   f"__ch{config.channels}__{config.tconv}__seed{config.seed}")
+            path = output / f"{tag}.json"
+            if path.exists():
+                saved = json.loads(path.read_bytes()).get("producer") or {}
+                if (records["run_identity"] is None
+                        or saved.get("mamba_execution", {}).get("run_inputs_sha256") != evidence_sha256):
+                    raise ValueError(f"Existing output is outside this Newton run: {path}")
+            records["producer"]["mamba_execution"] = execution
+            result = train.run(streams, design, config, DEVICE, output, tag=tag, **records)
+            scores[design] = result.test_score
+        if set(scores) != set(DESIGNS):
+            raise RuntimeError("The job ended without all three declared fit records.")
+        print("3/3 fit records complete: "
+              + ", ".join(f"{design} {score:.4f}" for design, score in scores.items()))
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--verify-only", action="store_true", help="verify package sources")
+    mode.add_argument("--verify-inputs", action="store_true",
+                      help="verify the benchmark rows and embedding caches")
+    mode.add_argument("--batch", type=int, help="train the indexed row of batches.tsv, from 0")
+    parser.add_argument("--benchmark", choices=tuple(BENCHMARKS))
+    parser.add_argument("--seed", choices=SEEDS, type=int)
+    parser.add_argument("--cache-root", help="directory holding <benchmark>/<encoder>/ caches")
+    parser.add_argument("--expected-gpu", default=EXPECTED_GPU)
+    args = parser.parse_args(argv)
+    if args.verify_only and (args.benchmark or args.seed is not None or args.cache_root):
+        parser.error("Source verification takes no benchmark, seed or cache root.")
+    if args.verify_inputs and args.seed is not None:
+        parser.error("Input verification takes no training seed.")
+    if args.batch is not None and (args.benchmark or args.seed is not None):
+        parser.error("--batch takes its benchmark and seed from batches.tsv.")
+    if not args.verify_only and args.cache_root is None:
+        parser.error("Supply --cache-root with the saved embeddings.")
+    training = not (args.verify_only or args.verify_inputs)
+    if training and args.batch is None and (args.benchmark is None or args.seed is None):
+        parser.error("Training requires --batch, or both --benchmark and --seed.")
+
+    root = WORKSPACE.resolve()
+    snapshot = verify_package(root)
+    if args.verify_only:
+        return
+    if training and not os.environ.get("SLURM_JOB_ID"):
+        raise RuntimeError("Training requires an allocated Slurm job.")
+    if args.batch is not None:
+        args.benchmark, args.seed = batch_row(root, args.batch)
+    cache_root = cache_root_for(root, args.cache_root)
+
+    sys.path.insert(0, str(root / "Code"))
+    import torch
+    from shared_code.fusion import token_embeddings
+
+    gpu = check_gpu(torch, args.expected_gpu) if training else None
+    verification = token_embeddings.CacheVerification()
+    for benchmark in ((args.benchmark,) if args.benchmark else tuple(BENCHMARKS)):
+        streams, caches = read_inputs(root, benchmark, cache_root, verification)
+        with closing(streams):
+            if training:
+                train_job(root, args, snapshot, gpu, torch, streams, caches, verification)
+    if not training:
+        print("Input verification complete. No fits started.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError, KeyError) as error:
+        raise SystemExit(f"Coupled Mamba stopped: {error}") from error

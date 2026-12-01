@@ -27,6 +27,8 @@ SCHEMAS = {
     "grouped_stability": ("biological-fusion.grouped-stability-package", 1),
     "fusion_studies": ("fusion-studies.package.v1", None),
     "partner_tasks": ("partner-tasks.package.v1", None),
+    "coupled_mamba": ("coupled-mamba.package.v1", None),
+    "pair_tables": ("pair-tables.package.v1", None),
 }
 SNAPSHOT = "source-snapshot.json"
 HISTORY = ".arcc-history"

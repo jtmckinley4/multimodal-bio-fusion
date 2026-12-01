@@ -1,0 +1,13 @@
+benchmark	seed	fits
+ecoli_proteins	0	3
+ecoli_proteins	1	3
+ecoli_proteins	2	3
+cov_vac_degradation	0	3
+cov_vac_degradation	1	3
+cov_vac_degradation	2	3
+fungal_expression	0	3
+fungal_expression	1	3
+fungal_expression	2	3
+mrna_stability	0	3
+mrna_stability	1	3
+mrna_stability	2	3
