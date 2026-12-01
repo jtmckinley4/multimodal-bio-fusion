@@ -54,3 +54,33 @@ Slide 12 (half-life and translation efficiency)
 Slide 13 (GTEx)
 - Rerun the pilot with BioLangFusion's encoders (NT v2 100M, RNA-FM, ESM-2 8M) so the comparison with the BioLangFusion benchmarks is controlled.
 - Fine-tune IsoFormer the way the paper does, ourselves if GPU access allows.
+
+## November 19, 2026: three-seed results and the first partner panel
+
+Mina's comments on the progress deck (`Slides/Mina_Progress_2026-11-19.pptx`), in her order of priority, and where each stands as of December 1. The full answers, with their tables, are in the November 19 review section of both Overleaf drafts dated December 1.
+
+- Slide 7 (priority): fuse three new RNA encoders, RNAErnie, ERNIE-RNA and NucleicBERT, and extend the encoder table. Done on E. coli (Gantt 24): all three ran alone and in both fusion heads over three seeds. Fusion adds 3.0 to 6.8 points over each encoder alone; all three score below RiNALMo, alone and fused, and below mRNA-FM alone. CoV-Vac, fungal and stability have not run.
+- Slide 16: Table 25 shows only gains over the best single encoder, so the raw accuracies on the slide cannot be compared with it. Answer: the encoder table now gives raw accuracies for every encoder, alone and fused, with the RiNALMo reference beside them and each gain in its last column.
+- Slide 9: RiNALMo has three sizes; which was used, with its parameters and training data? Answer: the middle size, mega: 148M parameters, 30 layers, width 640, pretrained on about 36M non-coding RNA sequences, not the 651M giga model the paper headlines.
+- Slide 12: secondary structure; were the encoders trained on coding or non-coding sequences? Answer: five of the seven RNA encoders were pretrained on non-coding RNA only, and every benchmark here is protein-coding. Structure features for half-life are scoped and not run.
+- Slide 6: why does cross-attention help fungal and not E. coli, both expression tasks? No fusion method works on fungal, E. coli or stability, so a new one is needed. Does LucaOne show the same problem? Answer: the decisive contrast is CoV-Vac, a degradation task, where cross-attention beats concatenation 8 of 8 times, against E. coli, where it is behind 7 of 8; on fungal 6 of 8 are unresolved. The two expression tasks also differ in organism, measurement and task type. On coding sequences her reading is largely right, and fusion helps clearly where the inputs are different molecules. LucaOne has run on stability only.
+- Slide 11: "Bottleneck Mamba" is a confusing name; what is the baseline? Compare with cross-attention and other fusion. Answer: the designs are now named by what each adds (no recurrence, separate recurrence, shared recurrence) and set against their two controls, all three BioLangFusion heads and the best single encoder (Gantt 20, 21).
+- Slide 15: what is interleaved Mamba, and which fusion and which encoder work best? Answer: it is defined in the partner section of the Overleaf. On rpi2241 over three seeds no fusion arm leads on all three splits: interleaved Mamba has the highest mean where both molecules or the proteins are held out, and cross-attention where the RNAs are (Gantt 47). One encoder per side so far.
+- Slide 4: clean up the figures. Answer: every figure in the December 1 deck is drawn at slide size in one style, with its table beside it.
+
+## December 1, 2026: three RNA encoders, the three-seed partner panel and the prepared Newton runs
+
+Prepared for this meeting: the 14-slide deck (`Slides/Mina_Progress_2026-12-01.pptx`) and both Overleaf drafts dated December 1. Mina's comments from the meeting are not written up here yet.
+
+Results since November 19
+- Her three RNA encoders on E. coli (slide 3, Gantt 24): fusion adds 3 to 7 points to each of RNAErnie, ERNIE-RNA and NucleicBERT, and none reaches RiNALMo.
+- Partner panel on rpi2241 at three seeds (slide 13, Gantt 47): reading both molecules beats reading either one at every seed and on all three splits, by 0.05 to 0.08 AUROC where both sides are held out. No fusion method leads on all three splits. Paired intervals are not computed yet.
+
+Ready for Newton, built and tested, not run (slide 14)
+- Coupled Mamba (Gantt 20, 21): three designs on E. coli, CoV-Vac, fungal and stability at three seeds, 36 fits.
+- The four partner tables not yet fitted: DNA with its binding protein (`dapseq`), protein with a ligand (`davis` and `kiba`, Gantt 48) and the larger RNA and protein table (`npinter-matched`, Gantt 47), 54 fits each. Mina has approved the DNA with binding protein task, which has no Gantt ID yet.
+- Submitted by Chase and queued on Newton as of November 30: the focused half-life batch, 33 fits (Gantt 42). No results have come back.
+
+One decision for Mina: whether the sigmoid gate or all-to-all attention is the one to build on.
+
+Still open: her three RNA encoders on CoV-Vac, fungal and stability; the gated head at the paper's 1,280-channel width; LucaOne on E. coli, CoV-Vac and fungal; the mouse half-life and translation-efficiency scores whose embeddings exist; structure features for half-life.
