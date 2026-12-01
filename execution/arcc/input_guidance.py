@@ -24,20 +24,18 @@ def describe_inputs(recipe, experiment="full"):
                 "No notebook, dataset, embeddings or previous fit is copied."
             ],
             "newton_needs": [
-                "Stage the complete built RPI2241 table at inputs/rpi2241/, including "
-                "dataset.json, pairs.csv, both FASTA files and groups.json if supplied.",
-                "Stage the complete entity caches at "
-                "inputs/pair_entities/rpi2241/left__rna__rinalmo/ and "
-                "inputs/pair_entities/rpi2241/right__protein__esm2_150m/. "
-                "Each directory needs entities.json and every recorded shard.",
-                "Run the staged-input check on a compute node. It verifies the recorded "
-                "input identities and complete caches without extracting embeddings or training.",
+                "Copy the tracked Code/stage4/data/pairs/rpi2241/ folder to inputs/rpi2241/. "
+                "Check the table before submitting extraction.",
+                "Build the RiNALMo and ESM-2 150M entity caches once with the GPU "
+                "extraction job, or verify compatible prebuilt caches in inputs/pair_entities/.",
+                "All nine training jobs reuse the same verified caches.",
                 "New fit evidence belongs under outputs/rpi2241-newton/ and logs under "
                 "outputs/logs/. Preparation updates manage source files only; staged inputs "
                 "and outputs remain outside the update inventory.",
             ],
             "verify": [
                 "python -B run_partner_tasks.py --verify-only",
+                "python -B run_partner_tasks.py --verify-table",
                 "python -B run_partner_tasks.py --verify-inputs",
             ],
         }
@@ -77,8 +75,9 @@ def describe_inputs(recipe, experiment="full"):
                 "For region-aware fusion (A.6), point REGION_DATA_ROOT at the two human "
                 "Parquet tables and the homology map. Use the recorded versions of "
                 "RNA-FM, RiNALMo-mega and ESM-2 8M.",
-                "Run the input check for the study you chose. For A.6, prepare the cohort "
-                "and extract the token embeddings once.",
+                "For a new A.6 cohort, prepare the split and extract the token embeddings "
+                "once. For the focused human half-life panel, reuse the saved split and "
+                "RNA-FM and ESM-2 8M caches.",
             ],
             "verify": [
                 "python -B run_fusion_study.py --verify-only",
@@ -92,6 +91,28 @@ def describe_inputs(recipe, experiment="full"):
         raise ValueError(f"Unknown ARCC recipe: {recipe}")
 
     package_check = "python -B run_encoder_swaps.py --verify-only"
+    if experiment == "ecoli_nucleicbert":
+        return {
+            "packaged": [
+                "Encoder-swap notebook, NucleicBERT loader, E. coli CSV, "
+                "original validation records, and the Newton launcher."
+            ],
+            "newton_needs": [
+                "Stage the authors' pretrained.pt from Zenodo record 16989562 "
+                "on Newton and set NUCLEICBERT_CHECKPOINT to its absolute path.",
+                "Reuse the completed encoder-swap workspace for the RiNALMo "
+                "references and frozen E. coli DNA and protein embeddings.",
+                "Build the NucleicBERT RNA cache once under extension_embeddings/. "
+                "Run MIL gating for seeds 0, 1 and 2 before concatenation and RNA-only.",
+            ],
+            "verify": [
+                package_check,
+                'printf \'170a248d9e82dc9707c00ee7b4e0ac8d  %s\\n\' '
+                '"${NUCLEICBERT_CHECKPOINT:?}" | md5sum -c -',
+                _sample_embedding_check_command("ecoli_proteins", "ntv2_100m esm2_8m"),
+                'test -d "${ARCC_REFERENCE_ROOT:?}/outputs/phaseB/ecoli_proteins/rinalmo"',
+            ],
+        }
     if experiment == "ecoli_ernie":
         return {
             "packaged": [
@@ -103,15 +124,19 @@ def describe_inputs(recipe, experiment="full"):
                 "E. coli DNA and protein embeddings.",
                 "Set ARCC_REFERENCE_ROOT to the completed encoder-swap workspace "
                 "containing the RiNALMo comparison.",
-                "Stage the nine RNAErnie and ERNIE-RNA files at the versions listed in "
-                "the encoder-swaps README. Extract both sets of RNA embeddings once "
-                "and reuse them across seeds.",
-                "The commands check the upload, sample embedding files, the reference "
-                "directory and the pretrained model filenames.",
+                "For the RNA-only follow-up, reuse the frozen RNAErnie and ERNIE-RNA "
+                "caches under extension_embeddings/. If the caches have never been built, "
+                "the encoder-swaps README gives the pinned checkpoint files and extraction job.",
+                "The checks sample the original and extension caches and locate the "
+                "RiNALMo references. Check the pretrained files only before extraction.",
             ],
             "verify": [
                 package_check,
                 _sample_embedding_check_command("ecoli_proteins", "ntv2_100m esm2_8m"),
+                _sample_embedding_check_command(
+                    "ecoli_proteins", "rnaernie ernierna",
+                    cache_root='${ARCC_NEW_CACHE_ROOT:-${ARCC_PROJECT_ROOT:?}/extension_embeddings}',
+                ),
                 'test -d "${ARCC_REFERENCE_ROOT:?}/outputs/phaseB/ecoli_proteins/rinalmo"',
                 'hub="${HF_HUB_CACHE:-$HOME/.cache/huggingface/hub}"',
                 'ls -lL "$hub"/models--LLM-EDA--RNAErnie/snapshots/df26681ed44bb671b61536c5e2a196d6058a44f7/'
@@ -145,7 +170,9 @@ def describe_inputs(recipe, experiment="full"):
 # -------- Build the sample embedding file check --------
 
 
-def _sample_embedding_check_command(benchmark, encoders):
+def _sample_embedding_check_command(
+    benchmark, encoders, *, cache_root='${ARCC_CACHE_ROOT:?Set the embedding cache path}',
+):
     """
     Return a terminal command that checks whether Newton can read each encoder's
     metadata file and its first file of saved embeddings.
@@ -154,7 +181,7 @@ def _sample_embedding_check_command(benchmark, encoders):
     return dedent(
         f"""
         (
-            cache_root="${{ARCC_CACHE_ROOT:?Set the embedding cache path}}"
+            cache_root="{cache_root}"
             for encoder in {encoders}; do
                 directory="$cache_root/{benchmark}/$encoder"
                 for filename in meta.json shard_00000.npz; do

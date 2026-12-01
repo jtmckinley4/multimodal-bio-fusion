@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 import sys
 import tempfile
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
@@ -182,6 +182,103 @@ class ErnieExecutionTests(unittest.TestCase):
             processor.assert_not_called()
         self.assertFalse(self.output.exists())
 
+    def test_rna_singles_require_an_explicit_seed_and_a_distinct_output(self):
+        original = self.output / "phaseB/existing.json"
+        self.put(original.relative_to(self.root), "retained fusion fit")
+        common = ["--mode", "train", "--rna-singles", "--kernel", "fixture", "--expected-gpu", "H100",
+                  "--reference-root", str(self.reference), "--cache-root", str(self.cache)]
+        with patch.object(runtime, "WORKSPACE", self.root), \
+                patch.object(runtime, "LiveOutputPreprocessor") as processor, \
+                patch.dict(os.environ, {"SLURM_JOB_ID": "fixture"}), \
+                redirect_stderr(StringIO()), redirect_stdout(StringIO()):
+            with self.assertRaises(SystemExit):
+                runtime.main(common)
+            with self.assertRaisesRegex(ValueError, "separate from existing fusion"):
+                runtime.main([*common, "--seed", "1", "--output-root", str(self.output)])
+            processor.assert_not_called()
+            for seed in range(3):
+                runtime.main([*common, "--seed", str(seed)])
+        singles = self.root / "outputs/ecoli_ernie_singles"
+        records = [json.loads(path.read_text()) for path in (singles / "logs").glob("*.json")]
+        self.assertEqual({record["configuration"]["seed"] for record in records}, {0, 1, 2})
+        self.assertTrue(all(record["configuration"]["rna_singles"] for record in records))
+        self.assertEqual(original.read_text(), "retained fusion fit")
+
+    def test_nucleicbert_stages_plan_nine_fits_in_their_own_cohort(self):
+        self.notebook.cells.append(nbformat.v4.new_code_cell("WIDTHS = {}", id="swaps-storage-estimate"))
+        self.put(runtime.NOTEBOOK, nbformat.writes(self.notebook))
+        notebook_entry = next(item for item in self.manifest["files"] if item["destination"] == runtime.NOTEBOOK)
+        notebook_entry["initial_copy_sha256"] = runtime.sha256(self.root / runtime.NOTEBOOK)
+        self.manifest["experiment"] = "ecoli_nucleicbert"
+        self.put("source-snapshot.json", json.dumps(self.manifest))
+        output = self.root / "outputs/ecoli_nucleicbert"
+        common = ["--kernel", "fixture", "--expected-gpu", "H100", "--reference-root",
+                  str(self.reference), "--cache-root", str(self.cache)]
+        with patch.object(runtime, "WORKSPACE", self.root), \
+                patch.object(runtime, "LiveOutputPreprocessor") as processor, \
+                patch.dict(os.environ, {"SLURM_JOB_ID": "fixture"}), \
+                redirect_stderr(StringIO()), redirect_stdout(StringIO()):
+            for options in (["--mode", "train", "--seed", "0"],
+                            ["--mode", "extract", "--nucleicbert-stage", "gated"],
+                            ["--mode", "train", "--rna-singles", "--seed", "0"]):
+                with self.assertRaises(SystemExit):
+                    runtime.main([*common, *options])
+            processor.assert_not_called()
+            self.assertFalse(output.exists())
+            runtime.main([*common, "--mode", "extract"])
+            for stage in ("gated", "remaining"):
+                for seed in range(3):
+                    runtime.main([*common, "--mode", "train", "--nucleicbert-stage", stage,
+                                  "--seed", str(seed)])
+        calls = processor.return_value.preprocess.call_args_list
+        self.assertEqual(len(calls), 7)
+        expected = [("mil",)] * 4 + [("concat", "unimodal:rna")] * 3
+        for call, variants in zip(calls, expected):
+            injected = next(cell.source for cell in call.args[0].cells if cell.id == "execution-settings")
+            compile(injected, "fixture-settings", "exec")
+            self.assertIn("SWAPS = [('rna', 'nucleicbert')]", injected)
+            self.assertIn(f"FOCUSED_FIT_VARIANTS = {variants!r}", injected)
+        launches = [json.loads(path.read_text())["configuration"]
+                    for path in (output / "logs").glob("*.json")]
+        expected_launches = {(stage, seed) for stage in ("gated", "remaining") for seed in range(3)}
+        expected_launches.add((None, 0))
+        self.assertEqual({(launch["nucleicbert_stage"], launch["seed"]) for launch in launches},
+                         expected_launches)
+        self.assertTrue(all(launch["output_root"] == str(output) and not launch["rna_singles"]
+                            for launch in launches))
+        self.assertFalse(self.output.exists())
+        self.assertFalse((output / "phaseB").exists())
+
+    def test_nucleicbert_extract_calculates_storage_for_pending_cache(self):
+        import numpy as np
+        import pandas as pd
+
+        notebook = nbformat.read(ROOT / runtime.NOTEBOOK, as_version=4)
+        original = deepcopy(notebook)
+        prepared = runtime.prepare_notebook(notebook, {**self.config, "experiment": "ecoli_nucleicbert"})
+        cells = {cell.id: cell.source for cell in prepared.cells}
+        benchmark = "ecoli_proteins"
+        with patch.object(sys, "path", [str(ROOT / "Code"), *sys.path]):
+            from shared_code.encoders import ENCODERS
+            from shared_code.fusion import token_embeddings
+
+            namespace = {
+                "pd": pd, "np": np, "ENCODERS": ENCODERS, "tokens": token_embeddings,
+                "datasets": SimpleNamespace(blf_benchmark_rows=lambda _: pd.DataFrame({"length": [999] * 1000})),
+                "SWAPS": [("rna", "nucleicbert")], "BENCHMARKS": (benchmark,),
+                "READ_SAVED_RESULTS": False, "PENDING_RUNS": (object(),), "DTYPE": np.float16,
+                "PENDING_CACHE_KEYS": [(benchmark, key) for key in ("ntv2_100m", "nucleicbert", "esm2_8m")],
+                "display": Mock(),
+            }
+            with redirect_stdout(StringIO()) as output:
+                for cell_id in ("swaps-storage-estimate", "diskproj"):
+                    exec(compile(cells[cell_id], cell_id, "exec"), namespace)
+        self.assertEqual(namespace["WIDTHS"]["nucleicbert"], 1024)
+        estimate = namespace["cache_size_estimate"]
+        self.assertEqual(estimate.iloc[0][["encoder", "rows", "GB"]].tolist(), ["NucleicBERT", 1000, 2.0])
+        self.assertIn("~2 GB", output.getvalue())
+        self.assertEqual(notebook, original)
+
 
 class ErniePackageTests(unittest.TestCase):
     def test_focused_inventory_copies_only_ecoli_data_and_original_selection(self):
@@ -209,6 +306,7 @@ class ErniePackageTests(unittest.TestCase):
                     patch.object(prepare, "_entry", side_effect=entry), \
                     patch.object(prepare, "_selection_entries", return_value=(selected, {})):
                 plan = prepare.build_plan(source, selection, experiment="ecoli_ernie")
+                nucleicbert = prepare.build_plan(source, selection, experiment="ecoli_nucleicbert")
             names = {item["destination"] for item in plan["files"]}
             self.assertIn("datasets/E.Coli_proteins.csv", names)
             self.assertNotIn("datasets/Fungal_expression.csv", names)
@@ -216,8 +314,14 @@ class ErniePackageTests(unittest.TestCase):
             self.assertIn(prepare.SELECTION_EVIDENCE, names)
             self.assertEqual(plan["declared_workload"]["fits_per_seed"], 4)
             self.assertEqual(plan["declared_workload"]["default_training_seed"], 0)
+            self.assertEqual(plan["declared_workload"]["rna_only_followup"]["total_fits"], 6)
             self.assertFalse(plan["research_executed"])
             self.assertFalse(plan["cache_reference"]["copied"])
+            nucleicbert_names = {item["destination"] for item in nucleicbert["files"]}
+            self.assertEqual(nucleicbert_names, names | {"newton_nucleicbert.sbatch.example"})
+            self.assertEqual(nucleicbert["declared_workload"]["total_fits"], 9)
+            self.assertEqual(nucleicbert["declared_workload"]["new_rna_extractions"], 1)
+            self.assertEqual(nucleicbert["declared_workload"]["output"], "outputs/ecoli_nucleicbert")
 
 
 if __name__ == "__main__":

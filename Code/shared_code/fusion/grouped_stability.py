@@ -295,12 +295,13 @@ def validate_result(data, split_record, spec, config):
     return data
 
 
-def read_results(root, split_record, base_config, seeds=TRAINING_SEEDS, validator=None):
+def read_results(root, split_record, base_config, seeds=TRAINING_SEEDS, validator=None, *, panel=None):
     """Read expected paths only; missing/incompatible records never trigger a fit."""
     validate_split(split_record, split_seed=split_record["split_seed"])
+    panel = fit_panel() if panel is None else tuple(panel)
     records, issues = {}, []
     for seed in seeds:
-        for spec in fit_panel():
+        for spec in panel:
             path = fit_path(root, spec, seed)
             if not path.is_file():
                 issues.append({"fit": spec.key, "seed": seed, "issue": "missing"})

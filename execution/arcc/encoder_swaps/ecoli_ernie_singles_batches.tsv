@@ -1,0 +1,4 @@
+batch_id	benchmark	seed	fits	head	encoders
+0	ecoli_proteins	0	2	unimodal:rna	rnaernie,ernierna
+1	ecoli_proteins	1	2	unimodal:rna	rnaernie,ernierna
+2	ecoli_proteins	2	2	unimodal:rna	rnaernie,ernierna

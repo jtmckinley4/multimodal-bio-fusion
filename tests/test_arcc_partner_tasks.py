@@ -1,7 +1,7 @@
 """Synthetic preparation and launch checks for the RPI2241 Newton recipe."""
 
 from builtins import __import__ as real_import
-from contextlib import redirect_stdout
+from contextlib import ExitStack, nullcontext, redirect_stdout
 import csv
 import importlib.util
 from io import StringIO
@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
@@ -71,6 +72,111 @@ class PartnerNewtonTests(unittest.TestCase):
             self.assertRaisesRegex(RuntimeError, "Slurm"),
         ):
             runtime.main(["--split", "both", "--seed", "0"])
+
+    def test_extraction_refuses_unallocated_login_shell_before_importing_models(self):
+        runtime = load_module(RECIPE / "run_partner_tasks.py")
+        with (
+            patch.object(runtime, "verify_package", return_value="source"),
+            patch.dict(os.environ, {}, clear=True),
+            patch("builtins.__import__", side_effect=source_only_import),
+            self.assertRaisesRegex(RuntimeError, "Slurm"),
+        ):
+            runtime.main(["--extract"])
+
+    def test_array_dispatch_uses_the_prepared_batch_table(self):
+        _, _, target, _ = self.prepared_fixture()
+        runtime = load_module(target / "run_partner_tasks.py")
+        with (
+            patch.dict(sys.modules, {"torch": Mock()}),
+            patch.dict(os.environ, {"SLURM_JOB_ID": "100"}),
+            patch.object(sys, "path", list(sys.path)),
+            patch.object(runtime, "check_gpu", return_value="H100"),
+            patch.object(runtime, "read_inputs", return_value="inputs"),
+            patch.object(runtime, "train_job") as train,
+            redirect_stdout(StringIO()),
+        ):
+            runtime.main(["--batch", "0"])
+        args = train.call_args.args[1]
+        self.assertEqual((args.split, args.seed), ("both", 0))
+
+    def test_extract_retries_matching_plan_then_verifies_completed_cache(self):
+        runtime = load_module(RECIPE / "run_partner_tasks.py")
+        reference = {
+            "caches": {
+                "left": {"encoder": "rinalmo", "modality": "rna"},
+                "right": {"encoder": "esm2_150m", "modality": "protein"},
+            },
+            "config": {"max_tokens": 1024},
+        }
+        models = {
+            "left": {"checkpoint": "example/RNA", "revision": "rna-revision"},
+            "right": {"checkpoint": "example/protein", "revision": "protein-revision"},
+        }
+        frame = Mock()
+        frame.sequences.side_effect = lambda side: {side: "example"}
+        extract = Mock(side_effect=[RuntimeError("interrupted"), None, None])
+        fusion = SimpleNamespace(entity_embeddings=SimpleNamespace(extract=extract),
+                                 run_identity=SimpleNamespace(producer_record=Mock(
+                                     return_value={"python": "3.11", "packages": {"torch": "version"}}
+                                 )))
+        torch = SimpleNamespace(version=SimpleNamespace(cuda="version"))
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            record_path = root / runtime.EXTRACTION_RECORD
+            with (
+                patch.dict(sys.modules, {"shared_code.fusion": fusion}),
+                patch.dict(os.environ, {"SLURM_JOB_ID": "123"}),
+                patch.object(runtime, "output_lock", return_value=nullcontext()),
+                patch.object(runtime, "read_table", return_value=(frame, {}, {}, {"table": "hash"})),
+                patch.object(runtime, "cache_directory", side_effect=lambda _, __, side, ___: root / side),
+                patch.object(runtime, "extraction_models", return_value=models),
+                patch.object(runtime, "read_caches", return_value=({}, {}, {"cache": "hash"})) as verify,
+                patch.object(runtime, "read_inputs") as reuse,
+                redirect_stdout(StringIO()),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "interrupted"):
+                    runtime.extract_job(root, reference, "snapshot", "H100", torch)
+                self.assertIn(b'"state": "building"', record_path.read_bytes())
+                verify.assert_not_called()
+                with self.assertRaisesRegex(ValueError, "different sources"):
+                    runtime.extract_job(root, reference, "changed snapshot", "H100", torch)
+                self.assertEqual(extract.call_count, 1)
+                runtime.extract_job(root, reference, "snapshot", "H100", torch)
+                self.assertIn(b'"state": "complete"', record_path.read_bytes())
+                self.assertEqual(
+                    [c.kwargs["revision"] for c in extract.call_args_list[1:]],
+                    ["rna-revision", "protein-revision"],
+                )
+                expected = verify.call_args.args[2]
+                self.assertEqual(expected["right"]["revision"], "protein-revision")
+                runtime.extract_job(root, reference, "snapshot", "H100", torch)
+                reuse.assert_called_once()
+                self.assertEqual(extract.call_count, 3)
+
+    def test_verify_distinguishes_prebuilt_inputs_from_an_unfinished_extraction(self):
+        runtime = load_module(RECIPE / "run_partner_tasks.py")
+        reference = {"caches": {"right": {"revision": ""}}}
+        with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
+            root = Path(directory).resolve()
+            frame = Mock()
+            with (
+                patch.object(runtime, "read_table", return_value=(frame, {}, {}, {"table": "hash"})),
+                patch.object(runtime, "read_caches", return_value=({}, {}, {"cache": "hash"})) as read,
+                patch.object(runtime, "extraction_models", return_value={}),
+                redirect_stdout(StringIO()),
+            ):
+                self.assertEqual(runtime.read_inputs(root, reference, stack)[-1],
+                                 {"table": "hash", "cache": "hash"})
+                read.assert_called_once_with(root, frame, reference["caches"], stack)
+                path = root / runtime.EXTRACTION_RECORD
+                path.parent.mkdir(parents=True)
+                path.write_text('{"schema": "rpi2241-newton.extraction.v1", "state": "building"}',
+                                encoding="utf-8")
+                read.reset_mock()
+                with self.assertRaisesRegex(ValueError, "incomplete"):
+                    runtime.read_inputs(root, reference, stack)
+                read.assert_not_called()
 
     def test_output_root_cannot_resolve_into_historical_results(self):
         runtime = load_module(RECIPE / "run_partner_tasks.py")

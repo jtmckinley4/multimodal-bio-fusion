@@ -20,6 +20,7 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "Code"))
+from shared_code import datasets
 from shared_code.fusion import controlled_experiment as experiment, controlled_models, train
 
 
@@ -40,6 +41,7 @@ class ControlledNotebookTests(unittest.TestCase):
         namespace = dict(CODE_DIR=root / "Code", Path=Path, train=train, replace=replace,
                          asdict=asdict, np=np, pd=pd, torch=torch, json=json, hashlib=hashlib,
                          print=Mock(), display=Mock(), experiment=experiment, controlled_models=controlled_models,
+                         datasets=SimpleNamespace(DATASETS=datasets.DATASETS),
                          study_references=SimpleNamespace(read_reference=Mock(return_value=None),
                              collect_reference_diagnostics=forbidden),
                          study_inputs=SimpleNamespace(open_streams=forbidden),
@@ -78,14 +80,96 @@ class ControlledNotebookTests(unittest.TestCase):
                     self.assertIs(namespace[switch], False, switch)
                 with patch.object(torch.cuda, "is_available", side_effect=AssertionError("No GPU check while reading")):
                     exec(cells["execution-guards"], namespace)
+                reference_display = ("saved-reference-choices",) if "saved-reference-choices" in cells else ()
+                gate_design_display = ("gate-design-figure",) if "gate-design-figure" in cells else ()
                 for identity in ("panel", "configuration-helpers", "parameter-preview", "reference-readers", "selection-helper",
-                                 "saved-fit-readers", "training-helper", "diagnostic-helper",
+                                 *reference_display, "saved-fit-readers", "training-helper", "diagnostic-helper",
                                  "report-source-helpers", "comparison-helper", "mechanism-contrast-helper", "interval-helper", "gate-summary-helper",
-                                 "coverage", "training", "diagnostics", "analysis", "saved-report-plot",
+                                 "coverage", "training", "diagnostics", "analysis", "saved-report-plot", *gate_design_display,
                                  "gate-analysis", "saved-gate-plot", "saved-diagnostic-detail"):
                     exec(cells[identity], namespace)
                 forbidden.assert_not_called()
                 self.assertFalse(list(Path(folder).rglob("*")))
+
+    def test_gate_reader_displays_saved_selections_and_coverage_by_benchmark(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cells, namespace, forbidden = self.fixture("gate_diagnostics.ipynb", Path(folder))
+            exec(cells["execution-guards"], namespace)
+            exec(cells["panel"], namespace)
+            choices = {
+                ("cov_vac_degradation", "original"): "rna",
+                ("cov_vac_degradation", "mrnafm"): "prot",
+                ("ecoli_proteins", "original"): "prot",
+                ("ecoli_proteins", "mrnafm"): "rna",
+            }
+            for benchmark, bundle in choices:
+                path = namespace["RESULTS_ROOT"] / benchmark / bundle / "anchor-selection.json"
+                path.parent.mkdir(parents=True)
+                path.write_text("{}", encoding="utf-8")
+            namespace["selected_anchor"] = Mock(side_effect=lambda benchmark, bundle: {
+                "modality": choices[benchmark, bundle], "layout": "native",
+            })
+            exec(cells["saved-reference-choices"], namespace)
+            display = namespace["display"]
+            self.assertEqual(display.call_args.args[0]["Validation-selected single"].tolist(), [
+                "RNA-FM native single", "ESM-2 8M native single", "ESM-2 8M native single", "mRNA-FM native single",
+            ])
+            self.assertEqual(namespace["selected_anchor"].call_count, 4)
+            namespace["RUN_DIAGNOSTICS"] = True
+            exec(cells["saved-reference-choices"], namespace)
+            self.assertEqual(namespace["selected_anchor"].call_count, 4)
+
+            def fit_source(benchmark, bundle, entry, seed):
+                missing = (benchmark, bundle, entry["key"], seed) == (
+                    "ecoli_proteins", "original", "mil_entropy", 1,
+                )
+                return (None if missing else SimpleNamespace(test_score=0.5)), None
+
+            namespace["fit_source"] = fit_source
+            display.reset_mock()
+            exec(cells["coverage"], namespace)
+            summary, missing = [call.args[0] for call in display.call_args_list]
+            self.assertEqual(summary["New fits"].tolist(), ["42/42", "42/42"])
+            self.assertEqual(summary["Reused MIL fits"].tolist(), ["6/6", "5/6"])
+            self.assertEqual(summary["Missing"].tolist(), [0, 1])
+            self.assertEqual(missing.iloc[0]["model"], "mil_entropy")
+            self.assertEqual(len(namespace["coverage_table"]), 96)
+            forbidden.assert_not_called()
+
+    def test_gate_overview_and_lookup_keep_references_and_metric_units_distinct(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cells, namespace, forbidden = self.fixture("gate_diagnostics.ipynb", Path(folder))
+            seed_interval = {
+                "difference": 0.012, "ci_low": 0.001, "ci_high": 0.025,
+                "first_wins": 0.975, "rows": 8, "groups": 4,
+            }
+            evidence = []
+            for benchmark in namespace["BENCHMARKS"]:
+                for bundle in namespace["BUNDLES"]:
+                    context = {"benchmark": benchmark, "bundle": bundle}
+                    evidence.append({**context, **seed_interval, "comparison": "position_sigmoid minus concat"})
+                    evidence.append({**context, **seed_interval, "ci_low": 0.0,
+                                     "comparison": "position_sigmoid minus selected_single"})
+            namespace.update(report={"paired_intervals": evidence}, gate_report=None)
+            exec(cells["saved-report-plot"], namespace)
+            overview = namespace["display"].call_args.args[0]
+            self.assertEqual(len(overview), 4)
+            self.assertEqual(overview["Same-input concatenation"].tolist(),
+                             ["1 ahead / 0 with zero / 0 behind"] * 4)
+            self.assertEqual(overview["Validation-selected single"].tolist(),
+                             ["0 ahead / 1 with zero / 0 behind"] * 4)
+
+            source = cells["saved-diagnostic-detail"].replace(
+                'lookup_benchmark = "cov_vac_degradation"', 'lookup_benchmark = "ecoli_proteins"', 1,
+            )
+            exec(source, namespace)
+            lookup = namespace["display"].call_args.args[0]
+            self.assertEqual(lookup["Reference"].tolist(), ["Same-input concatenation", "Validation-selected single"])
+            self.assertEqual(lookup["Units"].tolist(), ["Accuracy difference (percentage points)"] * 2)
+            self.assertEqual(lookup["Mean difference"].tolist(), [1.2, 1.2])
+            self.assertEqual(lookup["95% CI low"].tolist(), [0.1, 0.0])
+            self.assertEqual(evidence[0]["difference"], 0.012)
+            forbidden.assert_not_called()
 
     def test_injected_paths_and_seed_survive_until_helpers(self):
         for name in NAMES:
@@ -375,6 +459,8 @@ class ControlledNotebookTests(unittest.TestCase):
                 namespace["verify_report_sources"] = Mock()
                 originals = {p.name: p.read_bytes() for p in destination.iterdir()}
                 exec(cells["analysis"], namespace)
+                if name == NAMES[0]:
+                    exec(cells["saved-report-plot"], namespace)
                 exec(cells["gate-analysis"], namespace)
                 exec(cells["saved-diagnostic-detail"], namespace)
                 self.assertEqual(namespace["report"], legacy)

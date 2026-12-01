@@ -121,6 +121,21 @@ class SwapPlanTests(unittest.TestCase):
         self.assertEqual({r.status for r in originals}, {"new"})
         self.assertEqual({r.variant for r in originals}, set(swap_plan.ORIGINAL_VARIANTS))
 
+    def test_explicit_rna_singles_require_only_the_two_rna_caches(self):
+        self.original_grid()
+        self.write(self.swaps / "rnaernie", "concat", encoders={**ORIGINAL, "rna": "rnaernie"})
+        swaps = (("rna", "rnaernie", True), ("rna", "ernierna", True))
+        plan = self.plan(seed=2, swaps=swaps, fit_variants=("unimodal:rna",),
+                         include_originals=False, select_singles=False,
+                         original_folders=[], selection_original_folders=[self.originals],
+                         selection_swap_root=self.root / "historical_swaps")
+        self.assertEqual(
+            [(run.variant, run.encoders, run.config["seed"], run.status) for run in plan.require_ready()],
+            [("unimodal:rna", {"rna": key}, 2, "new") for key in ("rnaernie", "ernierna")],
+        )
+        with self.assertRaisesRegex(ValueError, "matching native single"):
+            self.plan(swaps=swaps, fit_variants=("unimodal:dna",))
+
     def test_repeat_missing_seed0_replacement_single_blocks_before_any_work(self):
         self.original_grid()
         self.replacements(singles_only=True)

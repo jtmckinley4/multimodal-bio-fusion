@@ -34,7 +34,7 @@ import json
 import os
 import tempfile
 import zipfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -200,7 +200,7 @@ def _write_shard(path, rows):
     os.replace(tmp, path)
 
 
-def _shard_is_valid(path, expected_rows, width=None):
+def _shard_is_valid(path, expected_rows, width=None, expected_lengths=None):
     """Whether a shard on disk holds the rows this plan expects of it."""
     path = Path(path)
     if not path.exists():
@@ -213,6 +213,10 @@ def _shard_is_valid(path, expected_rows, width=None):
         lengths = np.asarray(mapped["lengths"])
         tokens = mapped["tokens"]
         if len(lengths) != expected_rows:
+            return False
+        if np.any(lengths <= 0):
+            return False
+        if expected_lengths is not None and not np.array_equal(lengths, expected_lengths):
             return False
         if int(lengths.sum()) != int(tokens.shape[0]):
             return False
@@ -237,7 +241,7 @@ def _write_metadata(cache_dir, metadata):
 
 
 def inspect(sequences, cache_dir, *, modality, encoder=None, chunk_size=DEFAULT_CHUNK,
-            dtype=np.float16, max_tokens=None):
+            dtype=np.float16, max_tokens=None, revision=None):
     """What an extraction would have to do, without loading an encoder or writing anything.
 
     Returns the planned identity, the shards still missing, and the stored metadata if a
@@ -247,6 +251,8 @@ def inspect(sequences, cache_dir, *, modality, encoder=None, chunk_size=DEFAULT_
     """
     cache_dir = Path(cache_dir)
     chosen = encoder_for(modality, encoder)
+    if revision is not None:
+        chosen = replace(chosen, revision=revision)
     names, texts = inputs_for(chosen, sequences)
     limit = token_limit(chosen, max_tokens)
     planned = _identity(chosen, modality, names, texts, chunk_size, dtype, limit)
@@ -264,8 +270,12 @@ def inspect(sequences, cache_dir, *, modality, encoder=None, chunk_size=DEFAULT_
         # names, lengths and width live only in that file, so there is nothing to read by.
         missing = list(range(len(counts)))
     else:
-        missing = [i for i, rows in enumerate(counts)
-                   if not _shard_is_valid(_shard_path(cache_dir, i), rows, stored["width"])]
+        lengths = stored.get("lengths", [])
+        missing = [
+            i for i, rows in enumerate(counts)
+            if not _shard_is_valid(_shard_path(cache_dir, i), rows, stored["width"],
+                                   lengths[i * chunk_size:i * chunk_size + rows])
+        ]
     status = "complete" if not missing else ("partial" if stored else "absent")
     return {"status": status, "cache_dir": cache_dir, "identity": planned, "stored": stored,
             "differing": [], "names": names, "texts": texts, "encoder": chosen,
@@ -273,17 +283,19 @@ def inspect(sequences, cache_dir, *, modality, encoder=None, chunk_size=DEFAULT_
 
 
 def extract(sequences, cache_dir, device, *, modality, encoder=None,
-            chunk_size=DEFAULT_CHUNK, dtype=np.float16, max_tokens=None, progress=print):
+            chunk_size=DEFAULT_CHUNK, dtype=np.float16, max_tokens=None, revision=None,
+            progress=print):
     """Embed one side's entities into a resumable shard cache, and return its summary.
 
     ``sequences`` maps an entity name to its string, as a ``PairFrame`` side holds it. The
     encoder is loaded only when a shard is actually missing, so calling this again on a
-    complete cache costs nothing but the validation.
+    complete cache costs nothing but the validation. A recipe can pin a checkpoint revision
+    here without changing the default used by other cache producers.
     """
     cache_dir = Path(cache_dir)
     cache_dir.mkdir(parents=True, exist_ok=True)
     plan = inspect(sequences, cache_dir, modality=modality, encoder=encoder,
-                   chunk_size=chunk_size, dtype=dtype, max_tokens=max_tokens)
+                   chunk_size=chunk_size, dtype=dtype, max_tokens=max_tokens, revision=revision)
     if plan["status"] == "mismatch":
         raise EntityCacheMismatch(
             f"{cache_dir} was built from different inputs: "
@@ -323,6 +335,8 @@ def extract(sequences, cache_dir, device, *, modality, encoder=None,
                     # Either exactly at the limit or cut at it; both are recorded, because a
                     # result has to be able to say how much of each side was read.
                     truncated[names[position]] = int(len(row))
+                else:
+                    truncated.pop(names[position], None)
             _write_shard(_shard_path(cache_dir, index), rows)
             metadata["width"] = int(rows[0].shape[1])
             metadata["lengths"] = lengths
@@ -465,7 +479,7 @@ def load(cache_dir):
     for shard in np.unique(shard_of):
         rows = np.flatnonzero(shard_of == shard)
         if not _shard_is_valid(_shard_path(cache_dir, int(shard)), len(rows),
-                               metadata.get("width")):
+                               metadata.get("width"), lengths[rows]):
             raise ValueError(f"{cache_dir}: shard {int(shard)} is missing or does not hold "
                              "the rows its metadata claims; extract the cache again")
     return EntityCache(cache_dir, metadata, {name: i for i, name in enumerate(names)},

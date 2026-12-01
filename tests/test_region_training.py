@@ -82,24 +82,48 @@ def fake_result(stream, config, identity, prediction=None):
     return result
 
 
-def save_report_panel(root, stream, config, template):
+def save_report_panel(root, stream, config, template, *, panel_scope=None):
     """Write a complete invented panel without fitting or opening research inputs."""
-    for spec in study.fit_panel():
+    for spec in study.fit_panel(panel_scope=panel_scope):
         arm = replace(stream, spec=spec)
         for seed in (0, 1, 2):
+            path = Path(root) / "fits" / spec.key / f"seed{seed}.json"
+            if path.exists():
+                continue
             identity = deepcopy(template)
             identity["variant"] = spec.method
             identity["config"]["seed"] = seed
             identity["loader"]["seed"] = seed
             identity["inputs"]["spec"] = asdict(spec)
             identity["inputs"]["encoders"] = cache_records(arm)
+            if panel_scope is not None and (size := study.half_life_slice_size(spec)) is not None:
+                identity["loader"]["batch_slice_size"] = size
             result = fake_result(arm, replace(config, seed=seed), identity)
-            directory = Path(root) / "fits" / spec.key
-            directory.mkdir(parents=True, exist_ok=True)
-            result.save(directory / f"seed{seed}.json")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            result.save(path)
 
 
 class RegionProtocolTests(unittest.TestCase):
+    def test_matched_half_life_panel_subset_and_slicing(self):
+        focused = study.fit_panel(panel_scope="focused")
+        expanded = study.fit_panel(panel_scope="expanded")
+        self.assertEqual(len(focused) * 3, 33)
+        self.assertEqual(len(expanded) * 3, 147)
+        self.assertTrue(set(focused) < set(expanded))
+        expected_sliced = {
+            "rnafm__native__attention_cds__true", "rnafm__native__attention_cds__permuted",
+        }
+        self.assertEqual({spec.key for spec in focused if study.half_life_slice_size(spec) == 4},
+                         expected_sliced)
+        self.assertEqual(sum(study.half_life_slice_size(spec) == 4 for spec in expanded), 8)
+        for seed in (0, 1, 2):
+            for spec in expanded:
+                if study.half_life_slice_size(spec) == 4:
+                    config = train.TrainConfig(batch_size=32, seed=seed)
+                    study.validate_batch_slice_size("rnahl-human", spec, config, 4)
+                    with self.assertRaisesRegex(ValueError, "rnahl-human"):
+                        study.validate_batch_slice_size("translation-efficiency-human", spec, config, 4)
+
     def test_core_panel_has_294_planned_fits_optional_is_explicit(self):
         self.assertEqual(len(study.fit_panel()), 49)
         self.assertEqual(49 * 2 * 3, 294)
@@ -904,6 +928,36 @@ class RegionModelTests(unittest.TestCase):
                         publish.assert_not_called()
                     self.assertFalse((root / "reports").exists())
                     self.assertEqual(before, {path: path.read_bytes() for path in root.rglob("*.json")})
+
+    def test_focused_report_records_33_sources_and_expanded_reuses_them(self):
+        stream = streams()
+        config = train.TrainConfig(batch_size=32, tconv="equation")
+        template = study.make_identity(stream, config, SETTINGS, study.make_loaders(stream, config), cache_records(stream))
+        args = dict(dataset_key=stream.key, draws=5, bootstrap_seed=0,
+                    producer={"test": True}, run_analysis=True)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / stream.key
+            study.publish_preparation(root / "preparation.json", stream.preparation)
+            save_report_panel(root, stream, config, template, panel_scope="focused")
+            with patch.object(train, "seed_averaged_bootstrap", return_value=[]) as bootstrap:
+                focused = study.saved_comparisons(temporary, panel_scope="focused", **args)
+                contrasted = {name for name, *_ in bootstrap.call_args.args[3]}
+                self.assertIn("rnafm/codon_pool/E-A", contrasted)
+                self.assertIn("rnafm/native/E-A", contrasted)
+                self.assertNotIn("rnafm/native/E-position-ungated", contrasted)
+                self.assertEqual(len(focused["context"]["sources"]), 33)
+                self.assertEqual(len(focused["context"]["single_selection"]["candidates"]), 3)
+                with self.assertRaises(FileNotFoundError):
+                    study.saved_comparisons(temporary, panel_scope="expanded", **args)
+                save_report_panel(root, stream, config, template, panel_scope="expanded")
+                expanded = study.saved_comparisons(temporary, panel_scope="expanded", **args)
+                bootstrap.assert_called_with("regression", unittest.mock.ANY, unittest.mock.ANY,
+                                             unittest.mock.ANY, groups=unittest.mock.ANY, draws=5, seed=0)
+            self.assertEqual(len(expanded["context"]["sources"]), 147)
+            self.assertLess(focused["context"]["sources"].items(), expanded["context"]["sources"].items())
+            self.assertEqual(len(expanded["context"]["single_selection"]["candidates"]), 5)
+            self.assertEqual(sorted(path.name for path in (root / "reports").glob("*.json")),
+                             ["three_seed_half_life_expanded_v1.json", "three_seed_half_life_focused_v1.json"])
 
 
 if __name__ == "__main__":

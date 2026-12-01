@@ -280,11 +280,12 @@ def plan_benchmark(*, benchmark, config, original_encoders, original_folders,
     selection_snapshot additionally fixes candidate membership and bytes after
     the completed Newton batch's duplicate selection copies are removed.
 
-    ``fit_variants`` optionally limits replacement fits to named fusion heads,
+    ``fit_variants`` optionally limits replacement fits to named fusion heads
+    or the native single for the explicitly selected replacement modality,
     in the requested head order across all replacements. None preserves the
     complete original sweep and its ordering. ``include_originals=False`` omits
     original-reference fits; it does not infer their availability. A focused
-    fusion-only extension may set ``select_singles=False`` with explicit heads,
+    extension may set ``select_singles=False`` with explicit fit variants,
     no original fits and historical selection roots. Only the original penalty
     is then retained; no selected-single baseline is assigned to new encoders.
     """
@@ -295,16 +296,20 @@ def plan_benchmark(*, benchmark, config, original_encoders, original_folders,
         raise ValueError("include_originals and select_singles must be explicit booleans")
     if fit_variants is not None:
         if not isinstance(fit_variants, (tuple, list)):
-            raise ValueError("fit_variants must be an ordered list or tuple of fusion heads")
+            raise ValueError("fit_variants must be an ordered list or tuple")
         fit_variants = tuple(fit_variants)
-        if (not fit_variants or any(head not in swap_results.HEADS for head in fit_variants)
+        allowed = set(swap_results.HEADS)
+        modalities = {modality for modality, _, _ in swaps}
+        if len(modalities) == 1:
+            allowed.add(f"unimodal:{next(iter(modalities))}")
+        if (not fit_variants or any(variant not in allowed for variant in fit_variants)
                 or len(set(fit_variants)) != len(fit_variants)):
-            raise ValueError("fit_variants must contain distinct supported fusion heads")
+            raise ValueError("fit_variants must contain distinct fusion heads or a matching native single")
     if not select_singles and (fit_variants is None or include_originals
                               or selection_original_folders is None
                               or selection_swap_root is None):
         raise ValueError(
-            "Skipping single selection requires explicit fusion heads, no original fits, "
+            "Skipping single selection requires explicit fit variants, no original fits, "
             "and both historical selection roots"
         )
     if not include_originals and not swaps:
@@ -374,6 +379,9 @@ def plan_benchmark(*, benchmark, config, original_encoders, original_folders,
         )
     for modality, encoder_key, variant in replacements:
         mapping = {**original_encoders, modality: encoder_key}
+        if fit_variants is not None and variant == f"unimodal:{modality}":
+            # The focused native single has no DNA or protein input dependency.
+            mapping = {modality: encoder_key}
         directory = swap_root / encoder_key
         recipe = {**config, "entropy_lambda": plan.selection_lambda if variant == "mil" else 0.0}
         plan.runs.append(_plan_fit(

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Supply the account, partition, walltime, CPUs, RAM and (for training) one H100.
+# Supply the account, partition, walltime, CPUs and RAM. Extraction and fitting need one H100.
 # Submit from the prepared partner workspace after creating outputs/logs.
 #SBATCH --job-name=rpi2241
 #SBATCH --nodes=1
@@ -28,5 +28,8 @@ export MKL_NUM_THREADS="$OPENBLAS_NUM_THREADS"
 export NUMEXPR_NUM_THREADS="$OPENBLAS_NUM_THREADS"
 printf 'Using Python: %s on %s\n' "$(command -v python)" "$(hostname)"
 python -m pip freeze > "outputs/logs/environment-${SLURM_JOB_ID}.txt"
+if [[ $# -eq 0 && -n "${SLURM_ARRAY_TASK_ID:-}" ]]; then
+    set -- --batch "$SLURM_ARRAY_TASK_ID"
+fi
 python -B -u run_partner_tasks.py \
     --expected-gpu "${ARCC_EXPECTED_GPU:-NVIDIA H100 PCIe}" "$@"

@@ -119,6 +119,65 @@ sbatch "${job_options[@]}" --gres=gpu:nvidia_h100_pcie:1 \
 
 ## Run region-aware fusion
 
+### Start with 33 human half-life fits
+
+The focused panel contains 11 configurations per seed. It covers the native RNA-FM sequence from RNA-only through attention, two position-gate controls, native attention with the permuted mask, pooled RNA-only and attention, and the native ESM-2 single. The same destination and size-four native-attention policy apply to an eventual 147-fit half-life panel. The five pilot results remain in their original folders. The matched runs use strict fit identities, including implementation hashes and the device slice size, so plan for 33 new fits. [Research Project Plan, Gantt and Details task 42](../../../docs/Research_Project_Plan_Gantt.xlsx)
+
+After updating the package and checking its source snapshot, point the runs at the existing half-life token cache and copy the saved split byte-for-byte into the new result folder. Check the staged data and map as described below. Frozen weights are only needed if a cache has to be extracted again. Every fit verifies the cache and preparation it uses.
+
+```bash
+cd "${ARCC_PROJECT_ROOT:?Set the Newton workspace}"
+python -B run_fusion_study.py --verify-only
+half_life_output="$ARCC_PROJECT_ROOT/outputs/halflife-matched"
+original="outputs/regions/rnahl-human/preparation.json"
+prepared="$half_life_output/regions/rnahl-human/preparation.json"
+mkdir -p outputs/logs "$(dirname "$prepared")"
+cp -n -- "$original" "$prepared"
+cmp -- "$original" "$prepared"
+half_life_inputs=(--region-data-root "$ARCC_PROJECT_ROOT/inputs/mrnabench"
+  --region-cache-root "$ARCC_PROJECT_ROOT/token_caches" --output-root "$half_life_output")
+```
+
+Submit up to three independent seed chains after the GPU check succeeds. Each seed starts with pooled RNA-only and attention for an early matched comparison, then repeats that pair at native resolution before running the remaining controls. At the pilot rate of 9–12 hours per fit, the first pair can take 18–24 hours after the job starts. The commands request 4 CPUs and 96 GB RAM per job, with walltime caps of 36 hours per pair, 60 for the local controls, and 48 for the final three fits. A timeout can resume with the same options and output root. [Check the GPU and set job resources](#check-the-gpu-and-set-job-resources)
+
+```bash
+pooled_pair=(--fit-key rnafm__codon_pool__rna_only__true
+  --fit-key rnafm__codon_pool__attention_cds__true)
+native_pair=(--fit-key rnafm__native__rna_only__true
+  --fit-key rnafm__native__attention_cds__true)
+local_fusion=(--fit-key rnafm__native__concat__true
+  --fit-key rnafm__native__concat_mask__true
+  --fit-key rnafm__native__position_gate__true
+  --fit-key rnafm__native__sequence_gate__true)
+controls=(--fit-key rnafm__native__position_control_residual__true
+  --fit-key rnafm__native__attention_cds__permuted
+  --fit-key esm2_8m__native__protein_only)
+
+submit_half_life_wave() {
+  local seed="$1" wave="$2" predecessor="$3" walltime="$4" submitted
+  shift 4
+  submitted=$(sbatch --parsable --account="${ARCC_ACCOUNT:?}" --partition=normal --qos=normal \
+    --gres=gpu:nvidia_h100_pcie:1 --cpus-per-task=4 --mem=96G --time="$walltime" \
+    --job-name="half-life-seed${seed}-${wave}" --dependency="afterok:${predecessor%%;*}" \
+    newton_fusion_study.sbatch.example --study regions --benchmark rnahl-human \
+    --region-panel focused --action train --seed "$seed" "${half_life_inputs[@]}" "$@") || return
+  printf 'Half-life seed %s %s job: %s\n' "$seed" "$wave" "$submitted" >&2
+  printf '%s\n' "$submitted"
+}
+
+(
+  set -euo pipefail
+  for seed in 0 1 2; do
+    pooled=$(submit_half_life_wave "$seed" pooled "${PREFLIGHT_JOB:?}" 1-12:00:00 "${pooled_pair[@]}")
+    native=$(submit_half_life_wave "$seed" native "$pooled" 1-12:00:00 "${native_pair[@]}")
+    local_job=$(submit_half_life_wave "$seed" local "$native" 2-12:00:00 "${local_fusion[@]}")
+    submit_half_life_wave "$seed" controls "$local_job" 2-00:00:00 "${controls[@]}" >/dev/null
+  done
+)
+```
+
+For an approved expansion, use `--region-panel expanded` with the same paths, source and fit settings. Bound the new work with `--fit-key`, or submit the full list to let the runner check and reuse completed fits. Keep the focused report for the earlier question. The expanded report adds new single-encoder candidates and can select a different reference.
+
 ### Stage the A.6 inputs at their recorded versions
 
 Under `inputs/mrnabench/`, stage `rnahl-human.parquet` and `translation-efficiency-human.parquet`. Put `homology_maps/human_homology_map.csv` from the Orthrus archive under the same directory. The byte check covers both human tables even when you plan to run half-life only. The split keeps known related genes together and groups unmapped rows by recorded gene identity. [Half-life table](https://huggingface.co/datasets/morrislab/rnahl-saluki-human) · [Translation-efficiency table](https://huggingface.co/datasets/morrislab/translation-efficiency-human) · [Orthrus archive](https://zenodo.org/records/13910050)
@@ -162,7 +221,7 @@ echo "$EXTRACT_JOB"
 
 ### Train the panel and run diagnostics
 
-An empty `fit_args` selects the full 49-fit panel for one seed. For a bounded trial, replace the empty list with one `--fit-key` per fit. For example, `fit_args=(--fit-key rnafm__native__rna_only__true --fit-key rnafm__native__attention_cds__true)` selects two native RNA-FM fits. After the trial succeeds, clear the list and use the same output directory so the full panel can reuse compatible fits. Save the full seed-0 job ID separately and use it as `train_after` for both seed 1 and seed 2.
+The commands below document the original unsliced recipe. Use the [matched panel](#start-with-33-human-half-life-fits) for new human half-life runs. In the original recipe, an empty `fit_args` selects the full 49-fit panel for one seed. For a bounded trial, replace the empty list with one `--fit-key` per fit. Save the seed-0 job ID separately and use it as `train_after` for both seed 1 and seed 2.
 
 ```bash
 seed=0
@@ -240,6 +299,7 @@ Download the fit and prediction JSONs from the study’s output directory into i
 - `outputs/gates/` → `Code/stage4/results/gate_diagnostics_v1/`. Keep each diagnostic JSON with its companion `.npz` array. [Gate diagnostics notebook](../../../Code/stage4/gate_diagnostics.ipynb)
 - `outputs/attention/` → `Code/stage4/results/anchor_cross_attention_v1/`. Keep the selected-anchor JSON and each diagnostic JSON with its companion `.npz` array. [Anchor cross-attention notebook](../../../Code/stage4/anchor_cross_attention.ipynb)
 - `outputs/regions/` → `Code/stage4/results/region_aware_v1/`. Keep the dataset subfolder, including `preparation.json`, `fits/<configuration>/seed<N>.json` and the fit’s `seed<N>.diagnostics-v2.json` if present. A completed trial supplies individual fit records. The three-seed report needs the full panel. [Region-aware fusion notebook](../../../Code/stage4/region_aware_fusion.ipynb)
+- `outputs/halflife-matched/regions/` → `Code/stage4/results/region_aware_half_life_matched/`. Keep the dataset subfolder and set `RESULTS_ROOT` to the new local folder. Set `REGION_PANEL = "focused"` to show the 33-fit inventory. The focused report needs all 33 records and is saved as `three_seed_half_life_focused_v1.json`. For a complete expansion choose `REGION_PANEL = "expanded"`, which reads the same fit locations and uses its own report file. These reports use saved predictions and do not require a separate diagnostic job. [Region-aware fusion notebook](../../../Code/stage4/region_aware_fusion.ipynb)
 
 Bring back the launch records and matching source evidence separately. Keep token caches and training checkpoints on Newton for reuse. If you are reviewing a separate run, download to a new folder and point the notebook’s `RESULTS_ROOT` at it. [Download results](../README.md#download-results)
 

@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Allocate one GPU per task. Run extraction once, then the gated seed array,
+# then the remaining seed array after all three gated tasks succeed.
+#SBATCH --job-name=ecoli-nucleicbert
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --output=outputs/logs/nucleicbert-%j.out
+#SBATCH --error=outputs/logs/nucleicbert-%j.err
+
+set -euo pipefail
+: "${SLURM_JOB_ID:?An allocated Newton Slurm job is required}"
+: "${ARCC_PROJECT_ROOT:?Absolute path to the new NucleicBERT workspace}"
+: "${ARCC_REFERENCE_ROOT:?Completed Newton encoder-swap workspace, read-only}"
+: "${ARCC_CACHE_ROOT:?Existing original embedding cache root, read-only}"
+: "${ARCC_OPERATION:?Choose extract or train explicitly}"
+: "${ARCC_ANACONDA_MODULE:?Module confirmed on Newton}"
+: "${ARCC_CONDA_ENV:?Prepared environment name or absolute path}"
+: "${ARCC_KERNEL:?Kernel registered in that environment}"
+: "${ARCC_EXPECTED_GPU:?GPU-name substring confirmed by preflight}"
+
+output_root="$ARCC_PROJECT_ROOT/outputs/ecoli_nucleicbert"
+arguments=(--experiment ecoli_nucleicbert --mode "$ARCC_OPERATION"
+    --benchmark ecoli_proteins --purpose newton --device cuda
+    --kernel "$ARCC_KERNEL" --expected-gpu "$ARCC_EXPECTED_GPU"
+    --cache-root "$ARCC_CACHE_ROOT" --reference-root "$ARCC_REFERENCE_ROOT"
+    --new-cache-root "${ARCC_NEW_CACHE_ROOT:-$ARCC_PROJECT_ROOT/extension_embeddings}"
+    --output-root "$output_root")
+case "$ARCC_OPERATION" in
+    extract)
+        : "${NUCLEICBERT_CHECKPOINT:?Set the staged NucleicBERT checkpoint path}"
+        if [[ "$NUCLEICBERT_CHECKPOINT" != /* || ! -e "$NUCLEICBERT_CHECKPOINT" ]]; then
+            echo "NUCLEICBERT_CHECKPOINT must be an absolute path to staged weights." >&2
+            exit 2
+        fi
+        ;;
+    train)
+        : "${ARCC_NUCLEICBERT_STAGE:?Choose gated or remaining}"
+        seed="${SLURM_ARRAY_TASK_ID:-${ARCC_SEED:?Set a seed or use array indexes 0 through 2}}"
+        arguments+=(--nucleicbert-stage "$ARCC_NUCLEICBERT_STAGE" --seed "$seed")
+        ;;
+    *) echo "ARCC_OPERATION must be extract or train" >&2; exit 2 ;;
+esac
+
+cd "$ARCC_PROJECT_ROOT"
+if (( ${CONDA_SHLVL:-0} > 0 )); then
+    conda_base=$(conda info --base)
+    source "$conda_base/etc/profile.d/conda.sh"
+fi
+module load "$ARCC_ANACONDA_MODULE"
+source "$(conda info --base)/etc/profile.d/conda.sh"
+conda activate "$ARCC_CONDA_ENV"
+printf 'Using Python: %s on %s\n' "$(command -v python)" "$(hostname)"
+python -B run_encoder_swaps.py --verify-only
+[[ -d "$output_root/logs" ]] || {
+    echo "Create the selected output logs directory before submission" >&2; exit 2;
+}
+python -m pip freeze > "$output_root/logs/environment-${SLURM_JOB_ID}.txt"
+python -u run_encoder_swaps.py "${arguments[@]}"

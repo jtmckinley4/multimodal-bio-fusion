@@ -181,11 +181,22 @@ class SwapExtensionTests(unittest.TestCase):
         self.assertEqual([(run.encoder_key, run.variant) for run in plan.runs],
                          [("rnaernie", "mil"), ("ernierna", "mil")])
 
+    def test_nucleicbert_concat_and_native_use_their_own_modalities(self):
+        plan = self.plan(
+            swaps=(("rna", "nucleicbert", True),),
+            fit_variants=("concat", "unimodal:rna"),
+        )
+        self.assertEqual(
+            [(run.variant, run.encoders) for run in plan.require_ready()],
+            [("concat", {**ORIGINAL, "rna": "nucleicbert"}),
+             ("unimodal:rna", {"rna": "nucleicbert"})],
+        )
+
     def test_unsupported_or_ambiguous_scope_is_rejected(self):
         for changes in (
             {"fit_variants": None}, {"fit_variants": ()}, {"fit_variants": "mil"},
             {"fit_variants": {"mil", "concat"}}, {"fit_variants": ("mil", "mil")},
-            {"fit_variants": ("unimodal:rna",)}, {"fit_variants": ("unknown",)},
+            {"fit_variants": ("unimodal:dna",)}, {"fit_variants": ("unknown",)},
             {"include_originals": True}, {"include_originals": 0}, {"select_singles": 0},
             {"selection_original_folders": None}, {"selection_swap_root": None}, {"swaps": ()},
         ):

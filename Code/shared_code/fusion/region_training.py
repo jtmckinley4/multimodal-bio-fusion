@@ -31,6 +31,12 @@ OPTIONAL = (("attention_uniform", "true"), ("position_control", "true"),
 ATTENTION_MODES = {"attention_cds": "position_sigmoid", "attention_uniform": "skip",
                    "attention_cds_ungated": "skip", "attention_cds_sequence": "sequence_sigmoid"}
 LOCAL_GATES = ("position_gate", "sequence_gate")
+HALF_LIFE_PANELS = ("focused", "expanded")
+FOCUSED_NATIVE = (("rna_only", "true"), ("concat", "true"), ("concat_mask", "true"),
+                  ("position_gate", "true"), ("sequence_gate", "true"),
+                  ("position_control_residual", "true"), ("attention_cds", "true"),
+                  ("attention_cds", "permuted"))
+FOCUSED_POOLED = (("rna_only", "true"), ("attention_cds", "true"))
 DIAGNOSTIC_DEFINITION = {
     "version": 2,
     "population": "test rows in saved fit order; true biological regions",
@@ -54,11 +60,17 @@ class FitSpec:
         return f"{self.rna_encoder}__{self.grid}__{self.method}__{self.mask}"
 
 
-def fit_panel(*, include_optional=False):
+def fit_panel(*, include_optional=False, panel_scope=None):
+    if panel_scope is not None and (panel_scope not in HALF_LIFE_PANELS or include_optional):
+        raise ValueError("Select a declared half-life panel without optional fits")
     arms = CORE + OPTIONAL if include_optional else CORE
     paired = tuple(FitSpec(encoder, grid, method, mask)
                  for encoder in ("rnafm", "rinalmo") for grid in ("native", "codon_pool")
                  for method, mask in arms)
+    if panel_scope == "focused":
+        paired = tuple(spec for spec in paired if spec.rna_encoder == "rnafm" and
+                       (spec.method, spec.mask) in
+                       (FOCUSED_NATIVE if spec.grid == "native" else FOCUSED_POOLED))
     # One native protein single per dataset/seed, independent of RNA/grid choices.
     return (*paired, FitSpec("none", "native", "protein_only", "none"))
 
@@ -410,17 +422,24 @@ def _parameter_counts(streams, config, settings):
     return {"total": prediction + fusion, "prediction": prediction}
 
 
+def half_life_slice_size(spec):
+    """Use the same GPU slicing for native attention in both half-life panels."""
+    if (spec.rna_encoder in ("rnafm", "rinalmo") and spec.grid == "native"
+            and spec.method in ATTENTION_MODES and (spec.method, spec.mask) in CORE):
+        return 4
+    return None
+
+
 def validate_batch_slice_size(dataset_key, spec, config, batch_slice_size):
-    """Allow GPU slicing only for the approved native half-life retry."""
+    """Restrict GPU slicing to native attention in the human half-life protocol."""
     if batch_slice_size is None:
         return
-    if (type(batch_slice_size) is not int or batch_slice_size != 4
+    if (type(batch_slice_size) is not int or batch_slice_size != half_life_slice_size(spec)
             or dataset_key != "rnahl-human"
-            or spec != FitSpec("rnafm", "native", "attention_cds", "true")
-            or type(config.seed) is not int or config.seed != 0
+            or type(config.seed) is not int or config.seed not in (0, 1, 2)
             or type(config.batch_size) is not int or config.batch_size != 32):
         raise ValueError("A6 batch slicing requires size 4, batch size 32, and the "
-                         "rnahl-human RNA-FM native true-CDS attention fit at seed 0")
+                         "rnahl-human native core attention protocol")
 
 
 def _loader_record(config, *, batch_slice_size=None):
@@ -591,13 +610,13 @@ def run_fit(streams, config, settings, output_dir, device, *, producer, log=prin
     return read_fit(path, expected_identity=identity)
 
 
-def saved_inventory(root, *, dataset_key, seeds=(0, 1, 2), include_optional=False):
+def saved_inventory(root, *, dataset_key, seeds=(0, 1, 2), include_optional=False, panel_scope=None):
     """Read saved JSON records only; missing work is reported, never computed."""
     root = Path(root) / dataset_key
     path = root / "preparation.json"
     preparation = read_preparation(path) if path.is_file() else None
     rows = []
-    for spec in fit_panel(include_optional=include_optional):
+    for spec in fit_panel(include_optional=include_optional, panel_scope=panel_scope):
         for seed in seeds:
             path = root / "fits" / spec.key / f"seed{seed}.json"
             row = {**asdict(spec), "seed": seed, "path": str(path), "status": "missing"}
@@ -608,6 +627,10 @@ def saved_inventory(root, *, dataset_key, seeds=(0, 1, 2), include_optional=Fals
                     result = read_fit(path, preparation=preparation)
                     if result.config["seed"] != seed or result.extra_fields["identity"]["inputs"]["spec"] != asdict(spec):
                         raise ValueError("Result path and identified fit differ")
+                    if panel_scope is not None:
+                        observed_slice = result.extra_fields["identity"]["loader"].get("batch_slice_size")
+                        if observed_slice != half_life_slice_size(spec) or result.config["batch_size"] != 32:
+                            raise ValueError("Saved fit differs from the matched half-life batching policy")
                     row.update(status="complete", validation=result.val_score, test=result.test_score,
                                epochs=result.epochs, seconds=result.seconds)
                 except (OSError, ValueError, KeyError, TypeError) as error:
@@ -826,11 +849,14 @@ def comparisons(panel):
     return contrasts
 
 
-def validation_selected_single(fits, panel):
+def validation_selected_single(fits, panel, *, panel_scope=None):
     """Select once on seed-0 validation from every declared single, never a subset."""
     candidates = tuple(spec for spec in panel if spec.method in ("rna_only", "protein_only"))
-    expected = tuple(spec for spec in fit_panel() if spec.method in ("rna_only", "protein_only"))
+    expected = tuple(spec for spec in fit_panel(panel_scope=panel_scope)
+                     if spec.method in ("rna_only", "protein_only"))
     if candidates != expected:
+        if panel_scope == "focused":
+            raise ValueError("Strongest-single selection requires both RNA-FM grids and native protein")
         raise ValueError("Strongest-single selection requires all four RNA configurations and native protein")
     rows = []
     for spec in candidates:
@@ -848,11 +874,14 @@ def validation_selected_single(fits, panel):
             "attention_anchor": "rna"}
 
 
-def saved_comparisons(root, *, dataset_key, draws, bootstrap_seed, producer, run_analysis=False):
-    """Read or explicitly compute the complete three-seed core report from JSON fits."""
+def saved_comparisons(root, *, dataset_key, draws, bootstrap_seed, producer, run_analysis=False,
+                      panel_scope=None):
+    """Read or explicitly compute the complete report for the selected three-seed panel."""
+    if panel_scope is not None and dataset_key != "rnahl-human":
+        raise ValueError("The focused and expanded execution panels apply to human half-life")
+    panel = fit_panel(panel_scope=panel_scope)
     directory = Path(root) / dataset_key
     preparation = read_preparation(directory / "preparation.json")
-    panel = fit_panel()
     fits, evidence = {}, {}
     reference_budget = reference_settings = reference_implementation = None
     seen_encoders = {}
@@ -864,8 +893,12 @@ def saved_comparisons(root, *, dataset_key, draws, bootstrap_seed, producer, run
             if result.config["seed"] != seed or result.extra_fields["identity"]["inputs"]["spec"] != asdict(spec):
                 raise ValueError("Result name and requested comparison cell differ")
             identity = result.extra_fields["identity"]
-            if identity["loader"].get("batch_slice_size") is not None:
+            observed_slice = identity["loader"].get("batch_slice_size")
+            if panel_scope is None and observed_slice is not None:
                 raise ValueError("Read the sliced native attention fit as a separate pilot")
+            if panel_scope is not None and (
+                    observed_slice != half_life_slice_size(spec) or result.config["batch_size"] != 32):
+                raise ValueError(f"Fit {spec.key} seed {seed} differs from the matched half-life batching policy")
             budget = {key: value for key, value in result.config.items() if key != "seed"}
             settings = identity["model"]["settings"]
             implementation = identity["model"].get("implementation_sha256")
@@ -884,8 +917,16 @@ def saved_comparisons(root, *, dataset_key, draws, bootstrap_seed, producer, run
                 seen_encoders[key] = cache
             fits[spec.key].append(result)
             evidence[str(path.relative_to(directory))] = tokens_sha(path)
-    selection = validation_selected_single(fits, panel)
-    requested = comparisons(panel)
+    selection = validation_selected_single(fits, panel, panel_scope=panel_scope)
+    requested = comparisons(fit_panel()) if panel_scope == "focused" else comparisons(panel)
+    if panel_scope is not None:
+        requested = [(label, first, second) for label, first, second in requested
+                     if first in fits and second in fits]
+        for encoder in ("rnafm", "rinalmo") if panel_scope == "expanded" else ("rnafm",):
+            for grid in ("native", "codon_pool"):
+                first = FitSpec(encoder, grid, "attention_cds", "true").key
+                second = FitSpec(encoder, grid, "rna_only", "true").key
+                requested.append((f"{encoder}/{grid}/E-A", first, second))
     requested += [(f"{spec.rna_encoder}/{spec.grid}/{spec.method}/{spec.mask}/best-single",
                    spec.key, selection["selected"]) for spec in panel
                   if spec.method not in ("rna_only", "protein_only")]
@@ -898,11 +939,17 @@ def saved_comparisons(root, *, dataset_key, draws, bootstrap_seed, producer, run
                "contrasts": [list(c) for c in requested], "metric": "Spearman",
                "single_selection": selection,
                "resampling": f"{resampling}; average per-seed scores in each paired draw"}
-    # The old eight-arm report remains historical, not a current complete panel.
-    path = directory / "reports" / "three_seed_controls_v2.json"
+    schema = "region-three-seed-report.v2"
+    report_file = "three_seed_controls_v2.json"
+    if panel_scope is not None:
+        schema = "region-three-seed-half-life.v1"
+        report_file = f"three_seed_half_life_{panel_scope}_v1.json"
+        context["panel"] = panel_scope
+        context["batch_slice_sizes"] = {spec.key: half_life_slice_size(spec) for spec in panel}
+    path = directory / "reports" / report_file
     if path.exists():
         saved = json.loads(path.read_text(encoding="utf-8"))
-        if saved.get("schema") != "region-three-seed-report.v2" or saved.get("context") != context:
+        if saved.get("schema") != schema or saved.get("context") != context:
             raise ValueError("Existing report differs; preserve it and select a separate study destination")
         return saved
     if not run_analysis:
@@ -935,7 +982,7 @@ def saved_comparisons(root, *, dataset_key, draws, bootstrap_seed, producer, run
         summary.append({**asdict(spec), "seed_scores": values, "mean": float(np.mean(values)),
                         "seed_sd": float(np.std(values, ddof=1)),
                         "parameters": fits[spec.key][0].extra_fields["identity"]["model"]["parameter_counts"]})
-    record = {"schema": "region-three-seed-report.v2", "context": context, "producer": producer,
+    record = {"schema": schema, "context": context, "producer": producer,
               "summary": summary, "contrasts": intervals}
     inputs._publish_once(path, record)
     return record

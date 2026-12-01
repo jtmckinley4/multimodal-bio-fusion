@@ -16,10 +16,11 @@ from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
+from matplotlib import pyplot as plt
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "Code"))
-from shared_code.fusion import result_sets, swap_plan, swap_reporting, swap_results
+from shared_code.fusion import ecoli_mrnafm_report, result_sets, swap_figures, swap_plan, swap_reporting, swap_results
 
 
 RECIPE = dict(lr=3e-5, weight_decay=1e-5, batch_size=32, max_epochs=500,
@@ -84,7 +85,7 @@ class SwapNotebookReadTests(unittest.TestCase):
         path.write_text(json.dumps(saved), encoding="utf-8")
         return saved
 
-    def execute_reading(self, result_set=None):
+    def execute_reading(self, result_set=None, *, show_cache_inventory=None):
         labels = (*ORIGINAL.values(), "nt500m", "hyenadna", "rinalmo", "mrnafm",
                   "calm", "esm2_35m", "esm2_150m", "protbert")
         shown = []
@@ -106,10 +107,22 @@ class SwapNotebookReadTests(unittest.TestCase):
                 Result=SimpleNamespace(load=lambda p: SimpleNamespace(
                     **json.loads(Path(p).read_text(encoding="utf-8")))),
                 run=forbidden, fit=forbidden, seed_averaged_bootstrap=forbidden),
-            swap_results=swap_results, swap_plan=swap_plan,
+            swap_results=swap_results, swap_plan=swap_plan, swap_figures=swap_figures, plt=plt,
+            ecoli_mrnafm_report=ecoli_mrnafm_report,
         )
         before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
         output = io.StringIO()
+        setting_overrides = {
+            "swaps-locations": ("RESULT_SET", result_set),
+            "3e310c7e": ("SHOW_CACHE_INVENTORY", show_cache_inventory),
+        }
+        read_text = Path.read_text
+
+        def guard_metadata_read(path, *args, **kwargs):
+            if path.name == "meta.json" and not show_cache_inventory:
+                raise AssertionError("Default saved mode read cache metadata")
+            return read_text(path, *args, **kwargs)
+
         # Imports/device discovery are not research; inject their interfaces so this
         # test needs neither pretrained models nor a particular PyTorch installation.
         omitted = {"swaps-imports", "swaps-paths", "1a72c669"}
@@ -119,21 +132,22 @@ class SwapNotebookReadTests(unittest.TestCase):
             blocked.enter_context(patch.object(pd.DataFrame, "to_csv", forbidden))
             for name in ("mkdir", "write_text", "write_bytes"):
                 blocked.enter_context(patch.object(Path, name, forbidden))
+            blocked.enter_context(patch.object(Path, "read_text", guard_metadata_read))
+            blocked.enter_context(patch.object(ecoli_mrnafm_report, "build_report", forbidden))
             for name in ("report", "calculate", "benchmark_context", "collect", "_score"):
                 blocked.enter_context(patch.object(swap_reporting, name, forbidden))
             for cell in self.cells:
                 if cell["cell_type"] == "code" and cell["id"] not in omitted:
                     source = "".join(cell["source"])
-                    if cell["id"] == "swaps-locations" and result_set is not None:
-                        # Override this assignment regardless of the saved default;
-                        # None exercises the actual notebook settings unchanged.
+                    setting, value = setting_overrides.get(cell["id"], (None, None))
+                    if value is not None:
                         source = ast.parse(source)
                         assignments = [node for node in source.body
                                        if isinstance(node, ast.Assign) and any(
-                                           isinstance(target, ast.Name) and target.id == "RESULT_SET"
+                                           isinstance(target, ast.Name) and target.id == setting
                                            for target in node.targets)]
                         self.assertEqual(len(assignments), 1)
-                        assignments[0].value = ast.Constant(result_set)
+                        assignments[0].value = ast.Constant(value)
                         ast.fix_missing_locations(source)
                     exec(compile(source, cell["id"], "exec"), namespace)
         self.assertTrue(namespace["READ_SAVED_RESULTS"])
@@ -144,7 +158,8 @@ class SwapNotebookReadTests(unittest.TestCase):
     def test_empty_checkout_reports_gaps_and_finishes_without_producers(self):
         namespace, shown, output = self.execute_reading("historical")
         self.assertIn("Training skipped", output)
-        self.assertTrue(namespace["cache_summary"]["encoder metadata found"].eq("0/11").all())
+        self.assertEqual(namespace["checks"], [])
+        self.assertNotIn("cache_summary", namespace)
         self.assertTrue(namespace["result_coverage"]["missing"].str.len().gt(0).all())
 
     def test_saved_default_does_not_replace_absent_newton_with_desktop_scores_or_reports(self):
@@ -202,7 +217,7 @@ class SwapNotebookReadTests(unittest.TestCase):
         namespace, shown, output = self.execute_reading("historical")
         table = namespace["benchmark_score_table"]("cov_vac_degradation")
         self.assertAlmostEqual(table.loc[("dna", "nt500m"), "concat"], 0.7)
-        self.assertIn("metadata unavailable", str(namespace["checks"]))
+        self.assertEqual(namespace["checks"], [])
 
     def test_ambiguous_or_malformed_records_report_without_replacement(self):
         for name in ("first", "duplicate"):
@@ -250,7 +265,7 @@ class SwapNotebookReadTests(unittest.TestCase):
 
         # The existing reading harness blocks recovery, producers and writers and
         # checks every fixture byte, even when cache metadata is unusable.
-        namespace, shown, _ = self.execute_reading("historical")
+        namespace, shown, _ = self.execute_reading("historical", show_cache_inventory=True)
         rows = {
             row["encoder"]: row for row in namespace["checks"]
             if row["benchmark"] == benchmark

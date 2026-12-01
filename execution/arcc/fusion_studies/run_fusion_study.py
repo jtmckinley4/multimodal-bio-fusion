@@ -81,6 +81,8 @@ def observe_kernel(torch, configuration):
     }
     if configuration.get("slice_size") is not None:
         producer["fusion_study_execution"]["slice_size"] = configuration["slice_size"]
+    if configuration.get("region_panel") is not None:
+        producer["fusion_study_execution"]["region_panel"] = configuration["region_panel"]
     path = Path(configuration["launch_record"])
     record = json.loads(path.read_text(encoding="utf-8"))
     record["kernel_producer"] = producer
@@ -125,6 +127,7 @@ def prepare_notebook(notebook, configuration):
              "    FIT_KEYS = _execution['fit_keys']",
              "if _execution['study'] == 'regions':",
              "    BATCH_SLICE_SIZE = _execution.get('slice_size')",
+             "    REGION_PANEL = _execution.get('region_panel')",
              "print('Explicit job:', BENCHMARK, 'seed', SEED, _execution['action'], flush=True)"]
     result.cells.insert(settings[0] + 1, nbformat.v4.new_code_cell(
         "\n".join(lines), id="newton-study-execution"))
@@ -189,7 +192,13 @@ def validate_configuration(configuration, files):
     if keys is not None and (study != "regions" or action not in ("train", "diagnostics")
                             or not keys or len(set(keys)) != len(keys)):
         raise ValueError("An explicit unique fit subset is supported only for A6 fits/diagnostics.")
+    region_panel = configuration.get("region_panel")
     slice_size = configuration.get("slice_size")
+    if region_panel is not None and (
+            region_panel not in ("focused", "expanded") or slice_size is not None
+            or (study, benchmark, action) != ("regions", "rnahl-human", "train")
+    ):
+        raise ValueError("--region-panel applies to human half-life training and selects slicing automatically.")
     if slice_size is not None and (
         type(slice_size) is not int or slice_size != 4
         or (study, benchmark, action, configuration["seed"]) != ("regions", "rnahl-human", "train", 0)
@@ -201,11 +210,14 @@ def validate_configuration(configuration, files):
     output = configuration["output_root"]
     support.validate_destinations(configuration["workspace"], output,
                                   configuration["cache_root"], files, "newton")
-    if slice_size is not None:
+    if slice_size is not None or region_panel is not None:
         original = Path(configuration["workspace"]) / "outputs"
         existing_paths = (*STUDIES, "logs", "notebooks", ".locks")
         if any(support.overlaps(output, original / name) for name in existing_paths):
-            raise ValueError("Use a separate --output-root for the sliced fit to preserve existing evidence.")
+            raise ValueError("Use a separate --output-root for sliced half-life results to preserve existing evidence.")
+    if region_panel is not None and support.overlaps(
+            output, Path(configuration["workspace"]) / "outputs/halflife-native-sliced"):
+        raise ValueError("Use a separate --output-root for the matched panel to preserve the sliced pilot.")
     for name in ("data_root", "reference_root", "grouped_split", "region_data_root", "region_cache_root"):
         if support.overlaps(output, configuration[name]):
             raise ValueError(f"Outputs overlap {name}; preserve inputs and completed results.")
@@ -238,6 +250,8 @@ def main(argv=None):
                         help="One declared A6 core fit key; repeat for a bounded subset.")
     parser.add_argument("--slice-size", type=int, choices=(4,),
                         help="GPU slice size for the native RNA-FM attention retry at half-life seed 0.")
+    parser.add_argument("--region-panel", choices=("focused", "expanded"),
+                        help="Human half-life panel: 11 or 49 fits per seed with matched native-attention slicing.")
     parser.add_argument("--expected-gpu", default=os.environ.get("ARCC_EXPECTED_GPU", ""))
     for name in ("data-root", "cache-root", "reference-root", "grouped-split", "region-data-root", "region-cache-root"):
         parser.add_argument("--" + name, type=Path)
@@ -245,12 +259,14 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.verify_only and args.slice_size is not None:
         parser.error("--slice-size requires a training job.")
+    if args.verify_only and args.region_panel is not None:
+        parser.error("--region-panel requires a training job.")
     snapshot, files = verify_package()
     if args.verify_only:
         print(f"Verified {len(files)} source files; no kernel, data, cache or model was opened.")
         return
     if args.preflight:
-        scientific_options = (args.study, args.benchmark, args.seed, args.fit_keys, args.slice_size,
+        scientific_options = (args.study, args.benchmark, args.seed, args.fit_keys, args.slice_size, args.region_panel,
                               args.data_root, args.cache_root, args.reference_root,
                               args.grouped_split, args.region_data_root, args.region_cache_root)
         if any(value is not None for value in scientific_options) or args.action != "train":

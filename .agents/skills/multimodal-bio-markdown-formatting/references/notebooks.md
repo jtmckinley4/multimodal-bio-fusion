@@ -14,6 +14,8 @@ Place purpose, inputs, prerequisites, and the mathematics or explanation links n
 
 Keep reusable explanations of progress reporting, saving, interruption, and resumption in notebook prose. Record completion, interruption, or cancellation as dated events in the [existing run records](../../../../docs/run-records.md#apply-the-provenance-workflow), distinguishing reported progress from work actually saved. Interpretation can remain beside the identifiable observed or saved output it explains; avoid embedding changing execution status in reusable instructions.
 
+Give coverage, findings, and detailed inspection distinct jobs. Show which saved results are available and surface missing comparisons or other issues when they affect what can be read. Build tables and figures from the selected saved evidence, and use adjoining prose to explain the comparisons and what they support. Keep benchmark order, reference scopes, metric units, seed roles, and uncertainty labels consistent across prose and displays. Offer exact comparisons or per-seed detail for inspection when they help answer a specific question.
+
 A reading dependency is information needed to understand the next explanation or expression: a biological term, the objects being measured, or the result of an earlier calculation. A code dependency is a variable, function, or resource required for execution. Explain the relevant reading dependencies before using them; do not infer reader comprehension merely because the code can execute.
 
 Use the core heading definitions across the entire notebook, not separately inside each cell. The [stability notebook](../../../../Code/stage1/Stage1_stability.ipynb#Representation-analysis) groups `## Representation analysis`, then `### Track A: Decodability`, then `#### Sequence-length baseline`. The [GTEx notebook](../../../../Code/stage1/Stage1_gtex.ipynb#GTEx-Track-A:-Expression-decodability) instead uses `## GTEx Track A: Expression decodability` with `### Length and composition baselines` beneath it. Both express the topic's relationship to its parent. Notation and interpretation can be local labels within an analysis. These are examples of containment, not a required set of tracks or heading depths.
@@ -74,6 +76,8 @@ Use notation bullets for symbol definitions. Use an operation/result/shape table
 Preserving mathematical meaning means retaining the operation, assumptions, indices, dimensions, and relationship to the implemented calculation. It is separate from the placement rule: the plain-language interpretation follows the notation. If prose and code disagree, identify the discrepancy; do not silently change a formula, computation, or saved result as a formatting correction.
 
 ## Check the reading route and preserved state
+
+When an authorized refresh changes a display, check its saved rendering against the source results and the surrounding interpretation. A source edit and a saved display can reflect different versions.
 
 Check both directions of affected notebook/guide links and confirm that each anchor opens the intended explanation, not merely an existing section. Read the local purpose, linked method, code call, output, and interpretation as a sequence. Check relocated mathematics for unchanged meaning and prerequisite definitions. Compare executable cells, saved outputs, execution counts, cell identities and order, and metadata against the pre-edit notebook, allowing only restructuring included in the request.
 

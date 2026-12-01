@@ -12,6 +12,7 @@ import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import pandas as pd
 import torch
@@ -214,6 +215,38 @@ class ExtractionTests(unittest.TestCase):
         again = self.extract(seqs, chunk_size=2)
         self.assertEqual(self.loader.calls, 1)  # nothing was missing, so nothing was loaded
         self.assertEqual(again["entities"], 6)
+
+    def test_an_explicit_checkpoint_revision_is_in_the_cache_identity(self):
+        seqs = sequences(3, 6)
+        summary = self.extract(seqs, revision="revision-for-this-run")
+        self.assertEqual(summary["revision"], "revision-for-this-run")
+        with self.assertRaisesRegex(EE.EntityCacheMismatch, "revision"):
+            self.extract(seqs, revision="a-different-revision")
+        self.assertEqual(self.loader.calls, 1)
+
+    def test_a_shard_written_before_its_metadata_is_recovered(self):
+        seqs = sequences(4, 6)
+        write_metadata = EE._write_metadata
+        calls = 0
+
+        def fail_after_second_shard(cache_dir, metadata):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                raise RuntimeError("interrupted after writing shard")
+            write_metadata(cache_dir, metadata)
+
+        with patch.object(EE, "_write_metadata", side_effect=fail_after_second_shard):
+            with self.assertRaisesRegex(RuntimeError, "interrupted"):
+                self.extract(seqs, chunk_size=2)
+
+        cache_dir = self.root / "cache"
+        with self.assertRaisesRegex(ValueError, "shard 1"):
+            EE.load(cache_dir)
+        plan = EE.inspect(seqs, cache_dir, modality="rna", encoder="rinalmo", chunk_size=2)
+        self.assertEqual(plan["missing"], [1])
+        summary = self.extract(seqs, chunk_size=2)
+        self.assertEqual(summary["tokens"]["total"], 24)
 
     def test_an_interrupted_extraction_recomputes_only_the_missing_shard(self):
         seqs = sequences(6, 10)

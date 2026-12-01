@@ -6,6 +6,7 @@ import sys
 import unittest
 
 import matplotlib
+import pandas as pd
 
 matplotlib.use("Agg")
 from matplotlib import pyplot as plt
@@ -163,6 +164,153 @@ class SwapFigureTests(unittest.TestCase):
         }
         self.assertEqual(bounds, {(0.1, 0.3), (-0.3, -0.1), (0.0, 0.1)})
         self.assertIn("Spearman", axis.get_xlabel())
+
+    def test_ecoli_plot_pairs_raw_accuracy_and_keeps_exact_gains(self):
+        baseline = [50.981, 52.433, 51.112]
+        gated = [55.612, 52.433, 48.329]
+        predictors = [
+            ("RNA-only", [*baseline, sum(baseline) / 3]),
+            ("MIL gated", [*gated, sum(gated) / 3]),
+            ("Concatenation", [52.045, float("nan"), 51.112, 51.579]),
+        ]
+        for encoders in (["Fixture A", "Fixture B"], ["Fixture A", "Fixture B", "Fixture C"]):
+            with self.subTest(encoders=encoders):
+                index = [("RiNALMo", head, "reference") for head in ("MIL gated", "Concatenation")]
+                values = [[60.0, 61.0, 62.0, 61.0]] * len(index)
+                for encoder in encoders:
+                    for predictor, scores in predictors:
+                        index.append((encoder, predictor, "follow-up"))
+                        values.append(scores)
+                accuracy = pd.DataFrame(
+                    values,
+                    index=pd.MultiIndex.from_tuples(index, names=["RNA encoder", "predictor", "result source"]),
+                    columns=["Seed 0 (%)", "Seed 1 (%)", "Seed 2 (%)", "Mean (%)"],
+                )
+                before = accuracy.copy(deep=True)
+
+                figure = swap_figures.plot_ecoli_paired_accuracy(accuracy)
+                self.addCleanup(plt.close, figure)
+                plot, numbers = figure.axes
+                pd.testing.assert_frame_equal(accuracy, before)
+                self.assertEqual([label.get_text() for label in plot.get_yticklabels()],
+                                 [f"{encoder}\n{head}" for encoder in encoders
+                                  for head in ("MIL gated", "Concatenation")])
+                self.assertEqual(plot.get_xlabel(), "Test accuracy (%)")
+                segments = [line for line in plot.lines if len(line.get_xdata()) == 2]
+                self.assertEqual(len(segments), len(encoders) * 6)
+                self.assertEqual([tuple(line.get_xdata()) for line in segments[:4]],
+                                 [*zip(baseline, gated), (sum(baseline) / 3, sum(gated) / 3)])
+                self.assertGreater(segments[3].get_linewidth(), segments[0].get_linewidth())
+                self.assertNotEqual(segments[0].get_ydata()[0], segments[1].get_ydata()[0])
+                self.assertEqual(to_rgba(plot.lines[1].get_markerfacecolor()), to_rgba("white"))
+                self.assertEqual(to_rgba(plot.lines[2].get_markerfacecolor()),
+                                 to_rgba(plot.lines[2].get_color()))
+                self.assertEqual([text.get_text() for text in numbers.texts[:8]],
+                                 ["+4.63", "+0.00", "-2.78", "+0.62",
+                                  "+1.06", "—", "+0.00", "—"])
+                self.assertEqual([label.get_text() for label in numbers.get_xticklabels()],
+                                 ["Seed 0", "Seed 1", "Seed 2", "Mean"])
+                self.assertIn("(pp)", numbers.get_title())
+                figure.canvas.draw()
+                seed_key, endpoint_key = figure.legends
+                self.assertEqual(seed_key.get_title().get_text(), "Seed and mean")
+                self.assertEqual([text.get_text() for text in seed_key.get_texts()],
+                                 ["Seed 0", "Seed 1", "Seed 2", "Three-seed mean"])
+                self.assertEqual(endpoint_key.get_title().get_text(), "Line endpoints")
+                self.assertEqual([text.get_text() for text in endpoint_key.get_texts()],
+                                 ["RNA-only (open)", "Fusion (filled)"])
+                self.assertLess(seed_key.get_window_extent().x1, endpoint_key.get_window_extent().x0)
+
+    def test_ecoli_plot_pairs_rinalmo_with_its_own_rna_only_source(self):
+        accuracy = pd.DataFrame(
+            [[51.0, 52.0, 53.0, 52.0], [57.0, 58.0, 59.0, 58.0],
+             [60.0, 61.0, 62.0, 61.0], [70.0, 71.0, 72.0, 71.0]],
+            index=pd.MultiIndex.from_tuples([
+                ("RiNALMo", "RNA-only", "four-benchmark study"),
+                ("RiNALMo", "MIL gated", "four-benchmark study"),
+                ("RiNALMo", "Concatenation", "four-benchmark study"),
+                ("RiNALMo", "Concatenation", "other result source"),
+            ], names=["RNA encoder", "predictor", "result source"]),
+            columns=["Seed 0 (%)", "Seed 1 (%)", "Seed 2 (%)", "Mean (%)"],
+        )
+        figure = swap_figures.plot_ecoli_paired_accuracy(accuracy)
+        self.addCleanup(plt.close, figure)
+        plot, numbers = figure.axes
+        self.assertEqual([label.get_text() for label in plot.get_yticklabels()],
+                         ["RiNALMo\nMIL gated", "RiNALMo\nConcatenation"])
+        self.assertEqual([text.get_text() for text in numbers.texts],
+                         ["+6.00"] * 4 + ["+9.00"] * 4)
+
+    def test_ecoli_mrnafm_plot_uses_saved_estimates_bounds_and_absolute_scores(self):
+        cases = (
+            ("first", "mil", -4.0, -6.5, -1.25),
+            ("first", "concat", -0.75, -3.0, 2.5),
+            ("second", "mil", -1.5, -2.75, 1.0),
+            ("second", "concat", 0.75, -0.25, 3.75),
+            ("third", "mil", 1.0, -0.5, 2.0),
+            ("third", "concat", 2.5, 0.75, 4.75),
+        )
+        summary = [
+            dict(summary_row(encoder, "complementarity", f"{head} vs native mRNA-FM", head,
+                             "mrnafm/unimodal:rna", gap, low, high),
+                 first_score=58.25 + gap, second_score=58.25)
+            for encoder, head, gap, low, high in cases
+        ]
+        seed_cases = (
+            ((-5.0, -7.0, 0.0), "None"),
+            ((-1.75, -1.5, 1.0), "Seed 2"),
+            ((-5.0, 0.001, 0.499), "Seeds 1, 2"),  # Positive before rounding.
+            ((1.75, -0.5, 1.0), "Seeds 0, 2"),
+            ((0.0, 0.0, 3.0), "Seed 2"),
+            ((1.5, 2.5, 3.5), "Seeds 0, 1, 2"),
+        )
+        seed_gaps = {
+            (row["first"], seed): gap
+            for row, (gaps, _) in zip(summary, seed_cases)
+            for seed, gap in enumerate(gaps)
+        }
+        encoder_labels = {encoder: LABELS[encoder] for encoder in ("first", "second", "third")}
+        head_labels = {"mil": "MIL gated", "concat": "Concatenation"}
+        before = deepcopy((summary, encoder_labels, head_labels, seed_gaps))
+
+        figure = swap_figures.plot_ecoli_mrnafm_comparison(
+            summary, encoder_labels, head_labels, seed_gaps=seed_gaps,
+        )
+        self.addCleanup(plt.close, figure)
+        figure.canvas.draw()
+        self.assertEqual((summary, encoder_labels, head_labels, seed_gaps), before)
+        axis, = figure.axes
+        self.assertTrue(any(tuple(line.get_xdata()) == (0, 0) for line in axis.lines))
+        points = {line.get_xdata()[0]: line.get_ydata()[0]
+                  for line in axis.lines if len(line.get_xdata()) == 1}
+        self.assertEqual(set(points), {gap for _, _, gap, _, _ in cases})
+        self.assertEqual(len(set(points.values())), len(cases))
+        bounds = {
+            (segment[0][0], segment[1][0], segment[0][1])
+            for artist in axis.collections if isinstance(artist, LineCollection)
+            for segment in artist.get_segments() if segment[0][1] == segment[1][1]
+        }
+        self.assertEqual(bounds, {(low, high, points[gap]) for _, _, gap, low, high in cases})
+        shown = "\n".join(text.get_text() for text in [
+            *figure.texts, *axis.texts, *axis.get_yticklabels(), axis.title,
+        ])
+        self.assertIn("mRNA-FM RNA-only at 58.25% mean test accuracy across seeds 0–2", shown)
+        self.assertIn("Seeds where fusion\nscored higher", shown)
+        raw_scores = {text.get_text(): text.get_position()[1] for text in axis.texts
+                      if text.get_text().endswith("%")}
+        self.assertEqual(raw_scores, {f"{row['first_score']:.2f}%": points[row["difference"]]
+                                      for row in summary})
+        seed_wins = {
+            text.get_position()[1]: text.get_text() for text in axis.texts
+            if text.get_position()[1] in points.values()
+            and (text.get_text() == "None" or text.get_text().startswith(("Seed ", "Seeds ")))
+        }
+        self.assertEqual(seed_wins, {points[row["difference"]]: label
+                                     for row, (_, label) in zip(summary, seed_cases)})
+        row_labels = dict(zip(axis.get_yticks(), [tick.get_text() for tick in axis.get_yticklabels()]))
+        for encoder, head, gap, _, _ in cases:
+            self.assertIn(encoder_labels[encoder], row_labels[points[gap]])
+            self.assertIn(head_labels[head], row_labels[points[gap]])
 
 
 if __name__ == "__main__":

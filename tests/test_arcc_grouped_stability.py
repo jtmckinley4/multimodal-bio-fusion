@@ -287,6 +287,58 @@ class PackageCase(unittest.TestCase):
         self.assertEqual(len(list((target / "outputs/notebooks").glob("*.ipynb"))), 1)
         self.assertFalse((target / "outputs/study").exists())
 
+    def test_local_cpu_pilot_selects_one_fit_and_protects_production_outputs(self):
+        target = self.package()
+        production = target / "outputs/study/split.json"
+        production.parent.mkdir(parents=True)
+        production.write_bytes(b"preserved production evidence")
+        fit = "ntv2_native"
+        arguments = ["--purpose", "local_pilot", "--device", "cpu", "--seed", "0",
+                     "--kernel", "fixture", "--cache-root", str(self.cache)]
+        pilot_output = target / "pilot_outputs/cpu"
+        namespace = {"SPLIT_SEED": 42, "TRAINING_SEEDS": (0, 1, 2), "SELECTION_SEED": 0,
+                     "PANEL": [SimpleNamespace(key=key) for key in [fit, *(f"fit{i}" for i in range(11))]],
+                     "sys": SimpleNamespace(path=[]), "Path": Path, "torch": object()}
+
+        def injected_setup(notebook, _resources):
+            cell = next(cell for cell in notebook.cells if cell.id == "arcc-grouped-execution")
+            with patch.dict(sys.modules, {"run_grouped_stability": runtime}), \
+                    patch("importlib.metadata.version", return_value="fixture-version"):
+                exec(cell.source, namespace)
+                maintained = nbformat.read(ROOT / runtime.NOTEBOOK, as_version=4)
+                guard = next(cell for cell in maintained.cells if cell.id == "mode-guard")
+                exec(guard.source, namespace)
+
+        with patch.object(runtime, "WORKSPACE", target), patch.dict(os.environ, {}, clear=True), \
+                patch.object(runtime, "verify_kernel") as check, \
+                patch.object(runtime.support, "LiveOutputPreprocessor") as processor, \
+                redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                runtime.main(arguments)
+            with self.assertRaisesRegex(ValueError, "separate destination"):
+                runtime.main(arguments + ["--fit", fit, "--output-root", str(target / "outputs")])
+            processor.assert_not_called()
+            processor.return_value.preprocess.side_effect = injected_setup
+            runtime.main(arguments + ["--fit", fit])
+        check.assert_called_with("fixture")
+        self.assertEqual(production.read_bytes(), b"preserved production evidence")
+        self.assertEqual([spec.key for spec in namespace["PANEL"]], [fit])
+        self.assertTrue(namespace["LOCAL_PILOT"])
+        self.assertEqual(namespace["DEVICE"], "cpu")
+        self.assertEqual(namespace["RESULTS_ROOT"], pilot_output / "study")
+        execution = namespace["EXECUTION"]
+        launch = json.loads(Path(execution.config["launch_record"]).read_text(encoding="utf-8"))
+        self.assertEqual(launch["status"], "completed")
+        self.assertEqual(launch["kernel_environment"]["device"], "cpu")
+        provenance = SimpleNamespace(producer_record=Mock(return_value={}))
+        with patch.dict(sys.modules, {"shared_code.fusion": SimpleNamespace(run_identity=provenance)}):
+            record = {"config": {"seed": 0}, "producer": execution.producer()}
+        provenance.producer_record.assert_called_once_with(device="cpu", repository=target.resolve())
+        execution.require_producer(record)
+        record["producer"]["grouped_stability_execution"]["fit"] = "rnafm_native"
+        with self.assertRaisesRegex(ValueError, "another execution cohort"):
+            execution.require_producer(record)
+
     def test_kernel_gpu_observation_and_reuse_bindings(self):
         target = self.package()
         config = self.config(target)

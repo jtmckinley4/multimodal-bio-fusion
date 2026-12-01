@@ -406,6 +406,23 @@ class ExecutionTests(unittest.TestCase):
                 self.assertIn(reason, stderr.getvalue())
                 kernel.assert_not_called()
 
+    def test_matched_half_life_panel_scope_requires_training_and_protects_pilots(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.configuration(root)
+            config.update(study="regions", benchmark="rnahl-human", seed=2,
+                          region_panel="focused", fit_keys=["rnafm__native__attention_cds__permuted"],
+                          output_root=str(root / "outputs/halflife-matched"))
+            runner.validate_configuration(config, {})
+            runner.validate_configuration({**config, "region_panel": "expanded", "fit_keys": None}, {})
+            for changes in ({"action": "diagnostics"}, {"slice_size": 4},
+                            {"benchmark": "translation-efficiency-human"}):
+                with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, "--region-panel"):
+                    runner.validate_configuration({**config, **changes}, {})
+            for relative in ("outputs/regions", "outputs/halflife-native-sliced"):
+                with self.subTest(relative=relative), self.assertRaisesRegex(ValueError, "separate --output-root"):
+                    runner.validate_configuration({**config, "output_root": str(root / relative)}, {})
+
     def test_a6_writable_cache_must_not_overlap_sources_or_evidence(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

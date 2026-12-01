@@ -1,12 +1,32 @@
-# Grouped stability on Newton
+# Run grouped stability
 
 This comparison measures how well predictors generalize to mRNA sequences they did not train on. All rows with the same nucleotide sequence stay in one partition, even if their measured values differ. The three training seeds share that split, with 12 fits per seed. [Grouped-stability notebook](../../../Code/stage4/grouped_stability.ipynb)
 
-[Review the 36 completed fits](#review-saved-results) · [Run or resume on Newton](#run-or-resume-on-newton) · [Update an existing workspace](#update-an-existing-workspace)
+[Review the 36 completed fits](#review-saved-results) · [Run one fit locally](#run-one-fit-locally) · [Run or resume on Newton](#run-or-resume-on-newton) · [Update an existing workspace](#update-an-existing-workspace)
 
 ## Review saved results
 
 Open the notebook locally and point `RESULTS_ROOT` at the returned folder. Use `READ_SAVED_RESULTS = True`, `RUN_TRAINING = False`, and `RUN_COMPARISONS = False` to read compatible saved fits and the paired report. Set `RUN_COMPARISONS = True` only when you want to calculate a report from the 36 saved fits. [Returned results](../../../Code/stage4/results/grouped_stability_v1/)
+
+## Run one fit locally
+
+Use a local pilot to check that one predictor can fit with your environment and caches. It uses the same grouped split, full cohort and training settings as the Newton panel, so one fit can still take time on CPU. The package verifies the cache files for the selected fit's encoder combination.
+
+From the repository root, with your [notebook environment](../../../README.md#notebook-dependencies) active, prepare the folder and record the location of the existing embeddings. Set `$cache` to their path if you store them outside the checkout. Use the [workspace update steps](#update-an-existing-workspace) if you already have a prepared folder.
+
+```powershell
+$cache = (Resolve-Path 'Code/stage3/embeddings').Path
+python -B execution/arcc/prepare.py grouped_stability --destination '../ARCC Grouped Stability'
+Set-Location '../ARCC Grouped Stability'
+```
+
+Replace `KERNEL_NAME` with the kernel for the active environment. The notebook's comparison panel lists the fit keys. Change `--device cpu` to `--device cuda` when the kernel can use your NVIDIA GPU.
+
+```powershell
+python -B run_grouped_stability.py --purpose local_pilot --device cpu --fit ntv2_native --seed 0 --kernel KERNEL_NAME --cache-root "$cache"
+```
+
+The launcher saves fits and the split under `pilot_outputs/cpu/study/` or `pilot_outputs/cuda/study/`, with the launch records under the corresponding `logs/`. Keep pilot outputs with that workspace. The main notebook reads the returned Newton study by default.
 
 ## Run or resume on Newton
 

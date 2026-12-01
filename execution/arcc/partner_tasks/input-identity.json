@@ -40,6 +40,10 @@
       "input_sha256": "89feb71a1d484ffa849b27f8d3a887f28fe7a150b52f34ab49a82f69d03200f2"
     }
   },
+  "extraction_revisions": {
+    "left": "5e3a682eb856148fe81f12a25301962c9ffaf0ed",
+    "right": "a695f6045e2e32885fa60af20c13cb35398ce30c"
+  },
   "config": {
     "lr": 0.001,
     "weight_decay": 1e-05,
@@ -92,6 +96,26 @@
         "train": "cd9723e8dba2a8195cc609ef2841c39338193f8c402f1ab6bcd5647b6b06bdc6",
         "val": "174116241cd2916221d7d7c252d9300c12a33b1a465acbb4fb1a26b3a4f365ae",
         "test": "e135d880289812e853df2d749592004aed6a5b40762371fb127e6321794d47e8"
+      }
+    },
+    "right": {
+      "held_out": "right",
+      "seed": 42,
+      "ratios": [
+        0.7,
+        0.15,
+        0.15
+      ],
+      "dropped": 0,
+      "rows": {
+        "train": 3079,
+        "val": 712,
+        "test": 688
+      },
+      "indices_sha256": {
+        "train": "89b0b39514516bd2d67faa31a14c604e86a580d91f98931f28c4a1deac2f6786",
+        "val": "833f4af72e408b24ad09ed48b6f52427d28c46251d42cc1159b9e59257ed747e",
+        "test": "7fd23e422fbbb8ea86301676d96de4c8f8f0f1fafc592dd218ea1ee95eaddd53"
       }
     }
   }

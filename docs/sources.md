@@ -359,6 +359,14 @@ The [RNAErnie author update](https://github.com/CatIIIIIIII/RNAErnie#update-log)
 
 **Reading scope and limits, November 18, 2026:** Inspected author documentation, tokenizer/extractor source, checkpoint metadata and the conversion card. This is an implementation review, not a full review of either paper or a verification of model quality. Synthetic tests establish token framing, state selection and failure checks; actual pretrained loading and Newton extraction remain unrun. The longer-context RNAErnie checkpoint is a deliberate version change, not evidence that all released RNAErnie variants are equivalent.
 
+### NucleicBERT checkpoint and tokenizer
+
+The [Zenodo base checkpoint](https://zenodo.org/records/16989562) identifies the pretrained weights and checksum. The authors' [BERT implementation](https://github.com/KIT-MBS/NucleicBERT/blob/main/nucleicbert/models/bert.py), [tokenizer vocabulary](https://github.com/KIT-MBS/NucleicBERT/blob/main/nucleicbert/tokenizers/noncoding_seqs.json), and [pretraining data code](https://github.com/KIT-MBS/NucleicBERT/blob/main/nucleicbert/pretrain/pretrainingdataset.py) define how to load the weights and read their hidden states.
+
+**Use here:** The [E. coli loader](../Code/shared_code/nucleicbert.py) retains the authors' base-token vocabulary, framing, and fixed right-padding. The original E. coli cohort fits the 1,024-position context with room for both framing tokens. The existing codon grid groups the retained nucleotide states in threes for fusion. See the [Newton recipe](../execution/arcc/encoder_swaps/README.md#nucleicbert-on-e-coli) for the matched run.
+
+**Reading scope and limits, November 30, 2026:** Reviewed the release metadata and the tokenizer, pretraining, and model source for input handling and hidden-state extraction. The published weights still need a loading check in the Newton environment before fitting.
+
 ### RNA-FM model card
 
 [multimolecule/rnafm](https://huggingface.co/multimolecule/rnafm) on Hugging Face.

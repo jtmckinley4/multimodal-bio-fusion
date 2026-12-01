@@ -348,11 +348,8 @@ class ARCCExecutionTests(unittest.TestCase):
                 fake_module.NotebookExecution = StubExecution
                 planned = SimpleNamespace(rows=lambda: [], issues=[], runs=[], require_ready=Mock())
                 planner = Mock(return_value=planned)
-                fake_torch = SimpleNamespace(
-                    __version__="fixture", cuda=SimpleNamespace(
-                        is_available=lambda: True, get_device_name=lambda: "H100 fixture"),
-                    backends=SimpleNamespace(mps=SimpleNamespace(is_available=lambda: False)),
-                )
+                # Device checks are handled by the mocked launcher in this test.
+                fake_torch = SimpleNamespace()
                 environment = {
                     "np": np, "pd": pd, "torch": fake_torch, "CODE_DIR": self.root / "Code",
                     "Path": Path, "display": Mock(), "train": train,
@@ -373,6 +370,7 @@ class ARCCExecutionTests(unittest.TestCase):
                 self.assertEqual(events, ["initialize", "observe_kernel", "check_results", "result_paths"])
                 self.assertEqual(environment["READ_SAVED_RESULTS"], mode != "train")
                 self.assertEqual(environment["RUN_SAVED_COMPARISONS"], mode == "report")
+                self.assertEqual(environment["DEVICE"], config["device"])
                 self.assertIs(environment["CACHE_REUSE_ONLY"], True)
                 self.assertIs(environment["RUN_SINGLE_SEED_INTERVALS"], False)
                 self.assertIs(environment["RUN_BOOTSTRAP"], False)

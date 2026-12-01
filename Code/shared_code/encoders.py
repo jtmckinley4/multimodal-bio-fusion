@@ -28,6 +28,7 @@ class Encoder:
     "remote_esm" for Nucleotide Transformer v2, "remote_dnabert2" for DNABERT-2, and
     "bert" for ProtBERT, whose checkpoint does not name its model type, or "rnaernie"
     for the authors' 2048-position RNAErnie checkpoint and character tokenizer.
+    "nucleicbert" loads the staged Zenodo release with its own character tokenizer.
     attention: False when the model does not return attention weights (DNABERT-2's
     model code, and HyenaDNA, which has no attention layers). codon: True when the
     tokenizer reads one codon per token, so the encoder needs an in-frame coding sequence
@@ -100,6 +101,10 @@ ENCODERS = {
                 loader="rnaernie", revision="df26681ed44bb671b61536c5e2a196d6058a44f7"),
         Encoder("ernierna", "ERNIE-RNA", "RNA", "multimolecule/ernierna", "rna", 1026,
                 revision="9f6099b85d61f7567d4e1ed1e92e1de85fdfd292"),
+        Encoder("nucleicbert", "NucleicBERT", "RNA",
+                "https://zenodo.org/records/16989562/files/pretrained.pt", "rna", 1024,
+                loader="nucleicbert", revision="md5:170a248d9e82dc9707c00ee7b4e0ac8d",
+                attention=False),
     ]
 }
 
@@ -348,6 +353,10 @@ def load_tokenizer(encoder):
     """Return an encoder's tokenizer without loading its model, for counting input tokens."""
     if encoder.loader == "rnaernie":
         return _load_rnaernie_tokenizer(encoder)
+    if encoder.loader == "nucleicbert":
+        from .nucleicbert import load_tokenizer as load_nucleicbert_tokenizer
+
+        return load_nucleicbert_tokenizer()
 
     import multimolecule  # noqa: F401  (registers the multimolecule tokenizers with Transformers)
     from transformers import AutoTokenizer, BertTokenizer
@@ -363,6 +372,10 @@ def load_encoder(encoder, device, eager_attention=False):
         tokenizer = _load_rnaernie_tokenizer(encoder)
         model = _load_rnaernie_model(encoder, eager_attention=eager_attention)
         return tokenizer, model.to(device).eval()
+    if encoder.loader == "nucleicbert":
+        from .nucleicbert import load_encoder as load_nucleicbert
+
+        return load_nucleicbert(encoder, device)
 
     import multimolecule  # noqa: F401  (registers the RNA-FM, mRNA-FM, RiNALMo, CaLM, and HyenaDNA classes with Transformers)
     from transformers import AutoModel, AutoTokenizer

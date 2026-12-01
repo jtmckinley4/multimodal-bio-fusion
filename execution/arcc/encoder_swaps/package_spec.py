@@ -14,6 +14,8 @@ import subprocess
 SCHEMA = "biological-fusion.arcc-package"
 SCHEMA_VERSION = 2
 NOTEBOOK = "Code/stage4/encoder_swaps.ipynb"
+ECOLI_EXPERIMENTS = ("ecoli_ernie", "ecoli_nucleicbert")
+EXPERIMENTS = ("full", *ECOLI_EXPERIMENTS)
 REQUIRED_SHARED = (
     "Code/shared_code/__init__.py", "Code/shared_code/fusion/swap_plan.py",
     "Code/shared_code/fusion/result_sets.py",
@@ -33,7 +35,7 @@ RUNTIME_FILES = (
     "README.md", "batches.tsv", "encoder_swaps_preflight.sbatch",
     "newton_report.sbatch.example", "newton_swaps.sbatch.example", "package_spec.py",
     "run_encoder_swaps.py", "newton_ernie.sbatch.example",
-    "ecoli_ernie_batches.tsv",
+    "ecoli_ernie_batches.tsv", "ecoli_ernie_singles_batches.tsv",
 )
 RUNTIME_TESTS = (
     "test_arcc_swap_selection.py", "test_arcc_execution.py",
@@ -200,8 +202,8 @@ def _selection_entries(workspace, *, archived):
 def build_plan(source_root, selection_workspace=None, cache_root=None, *, experiment="full"):
     """Return a deterministic inventory without creating any directory or artifact."""
     source_root = _root(source_root)
-    if experiment not in {"full", "ecoli_ernie"}:
-        raise ValueError("Choose the full panel or the focused ecoli_ernie extension.")
+    if experiment not in EXPERIMENTS:
+        raise ValueError(f"Choose one encoder-swap experiment from {EXPERIMENTS}.")
     archived = selection_workspace is None
     selection_workspace = source_root if archived else _root(selection_workspace)
     if not archived and _overlap(source_root, selection_workspace):
@@ -224,13 +226,17 @@ def build_plan(source_root, selection_workspace=None, cache_root=None, *, experi
     for filename in RUNTIME_FILES:
         files.append(_entry(source_root, "execution/arcc/encoder_swaps/" + filename, filename,
                             "maintained_repository", "execution_runtime"))
+    if experiment == "ecoli_nucleicbert":
+        filename = "newton_nucleicbert.sbatch.example"
+        files.append(_entry(source_root, "execution/arcc/encoder_swaps/" + filename, filename,
+                            "maintained_repository", "execution_runtime"))
     files.append(_entry(source_root, "execution/arcc/requirements.txt", "requirements.txt",
                         "maintained_repository", "execution_runtime"))
     for filename in RUNTIME_TESTS:
         relative = "tests/" + filename
         files.append(_entry(source_root, relative, relative, "maintained_repository", "synthetic_test"))
     selection_files, selection_identity = _selection_entries(selection_workspace, archived=archived)
-    if experiment == "ecoli_ernie":
+    if experiment in ECOLI_EXPERIMENTS:
         # Keep the original manifest, copying only this task's data and original
         # MIL tuning evidence. New RNA encoders have no historical single fits.
         selection_files = [item for item in selection_files if (
@@ -244,6 +250,33 @@ def build_plan(source_root, selection_workspace=None, cache_root=None, *, experi
     if len({item["destination"].casefold() for item in files}) != len(files):
         raise ValueError("Package destination paths collide.")
     declared_cache = None if cache_root is None else str(Path(cache_root).expanduser().resolve())
+    directories = ["outputs/logs", "outputs/notebooks"]
+    workload = None
+    if experiment == "ecoli_ernie":
+        directories = ["outputs/logs", "outputs/ecoli_ernie/logs", "outputs/ecoli_ernie/notebooks",
+                       "outputs/ecoli_ernie_singles/logs", "outputs/ecoli_ernie_singles/notebooks"]
+        workload = {
+            "benchmark": "ecoli_proteins", "encoders": ["rnaernie", "ernierna"],
+            "heads": ["mil", "concat"], "fits_per_seed": 4,
+            "default_training_seed": 0, "available_training_seeds": [0, 1, 2],
+            "new_rna_extractions": 2, "single_baseline_selection": "not available",
+            "rna_only_followup": {"flag": "--rna-singles", "head": "unimodal:rna",
+                                  "fits_per_seed": 2, "training_seeds": [0, 1, 2],
+                                  "total_fits": 6, "reuse_rna_caches": True,
+                                  "output": "outputs/ecoli_ernie_singles"},
+        }
+    elif experiment == "ecoli_nucleicbert":
+        directories = ["outputs/logs", "outputs/ecoli_nucleicbert/logs",
+                       "outputs/ecoli_nucleicbert/notebooks"]
+        workload = {
+            "benchmark": "ecoli_proteins", "encoders": ["nucleicbert"],
+            "training_seeds": [0, 1, 2], "new_rna_extractions": 1,
+            "training_stages": [
+                {"stage": "gated", "heads": ["mil"], "fits": 3},
+                {"stage": "remaining", "heads": ["concat", "unimodal:rna"], "fits": 6},
+            ],
+            "total_fits": 9, "output": "outputs/ecoli_nucleicbert",
+        }
     return {
         "schema": SCHEMA, "schema_version": SCHEMA_VERSION, "experiment": experiment,
         "purpose": "New isolated execution snapshot; no transfer, launch or research execution",
@@ -254,13 +287,8 @@ def build_plan(source_root, selection_workspace=None, cache_root=None, *, experi
             "verification": "Explicit runtime preflight must verify required frozen caches at --cache-root.",
         },
         "files": files, "total_bytes": sum(item["bytes"] for item in files),
-        "directories": (["outputs/logs", "outputs/ecoli_ernie/logs", "outputs/ecoli_ernie/notebooks"]
-                        if experiment == "ecoli_ernie" else ["outputs/logs", "outputs/notebooks"]),
-        "declared_workload": ({"benchmark": "ecoli_proteins", "encoders": ["rnaernie", "ernierna"],
-                               "heads": ["mil", "concat"], "fits_per_seed": 4,
-                               "default_training_seed": 0, "available_training_seeds": [0, 1, 2],
-                               "new_rna_extractions": 2, "single_baseline_selection": "not available"}
-                              if experiment == "ecoli_ernie" else None),
+        "directories": directories,
+        "declared_workload": workload,
         "excluded": ["embedding payloads and cache recovery metadata", "model weights",
                      "recovery checkpoints", "fresh outputs", ".git"],
         "research_executed": False, "newton_validated": False,

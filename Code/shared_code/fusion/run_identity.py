@@ -162,7 +162,7 @@ def validate_identity(identity, *, config=None, variant=None, benchmark=None):
     return made
 
 
-def recorded_blf_inputs(record):
+def recorded_blf_inputs(record, *, modalities=MODALITIES):
     """Validate a saved BLF input signature without opening data or requiring predictions.
 
     Equality binds the recorded row order, targets, partitions and encoder choices.
@@ -184,10 +184,10 @@ def recorded_blf_inputs(record):
     except (TypeError, ValueError) as error:
         raise ValueError(f"Recorded BLF inputs: invalid result identity: {error}") from error
     require(made["loader"]["kind"] == "blf", "a BLF loader identity is required.")
-    return _validated_blf_inputs(made["inputs"])
+    return _validated_blf_inputs(made["inputs"], modalities=modalities)
 
 
-def _validated_blf_inputs(inputs):
+def _validated_blf_inputs(inputs, *, modalities=MODALITIES):
     """Check comparison metadata without assigning it a producer identity."""
     def require(condition, detail):
         if not condition:
@@ -210,9 +210,11 @@ def _validated_blf_inputs(inputs):
 
     require(isinstance(inputs, dict), "inputs must be an object.")
     encoders = inputs.get("encoders")
-    require(isinstance(encoders, dict) and set(encoders) == set(MODALITIES)
+    require(isinstance(encoders, dict) and set(encoders) == set(modalities)
             and all(isinstance(value, str) and value.strip() for value in encoders.values()),
-            "encoders must identify DNA, RNA and protein encoder IDs.")
+            ("encoders must identify DNA, RNA and protein encoder IDs."
+             if tuple(modalities) == MODALITIES
+             else f"encoders must identify exactly the declared slots {tuple(modalities)}."))
 
     rows = inputs.get("rows")
     require(isinstance(rows, dict), "ordered rows metadata is required.")

@@ -1,0 +1,700 @@
+{
+  "identity": {
+    "schema": "ecoli.mrnafm-paired-report.v1",
+    "benchmark": "ecoli_proteins",
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "reference": "mrnafm/unimodal:rna",
+    "reference_policy": "retrospective-highest-observed-three-seed-test-single",
+    "config": {
+      "lr": 3e-05,
+      "weight_decay": 1e-05,
+      "batch_size": 32,
+      "max_epochs": 500,
+      "early_stopping_patience": 20,
+      "plateau_patience": 5,
+      "entropy_lambda": 0.0,
+      "channels": 100,
+      "tconv": "equation",
+      "seed": 0
+    },
+    "mil_lambda": 0.01,
+    "draws": 2000,
+    "bootstrap_seed": 0,
+    "comparisons": [
+      {
+        "encoder": "rnaernie",
+        "kind": "fixed-single",
+        "comparison": "mil vs native mRNA-FM",
+        "first": "rnaernie/mil",
+        "second": "mrnafm/unimodal:rna"
+      },
+      {
+        "encoder": "rnaernie",
+        "kind": "fixed-single",
+        "comparison": "concat vs native mRNA-FM",
+        "first": "rnaernie/concat",
+        "second": "mrnafm/unimodal:rna"
+      },
+      {
+        "encoder": "ernierna",
+        "kind": "fixed-single",
+        "comparison": "mil vs native mRNA-FM",
+        "first": "ernierna/mil",
+        "second": "mrnafm/unimodal:rna"
+      },
+      {
+        "encoder": "ernierna",
+        "kind": "fixed-single",
+        "comparison": "concat vs native mRNA-FM",
+        "first": "ernierna/concat",
+        "second": "mrnafm/unimodal:rna"
+      },
+      {
+        "encoder": "nucleicbert",
+        "kind": "fixed-single",
+        "comparison": "mil vs native mRNA-FM",
+        "first": "nucleicbert/mil",
+        "second": "mrnafm/unimodal:rna"
+      },
+      {
+        "encoder": "nucleicbert",
+        "kind": "fixed-single",
+        "comparison": "concat vs native mRNA-FM",
+        "first": "nucleicbert/concat",
+        "second": "mrnafm/unimodal:rna"
+      }
+    ],
+    "sources": {
+      "reference": {
+        "ecoli_proteins/mrnafm/ecoli_proteins__unimodal-rna__lambda0.0__ch100__equation__seed0.json": "788959e7d04082f3a6ceccabc2b48848742529b2b54b4286376e5a35610a6d86",
+        "ecoli_proteins/mrnafm/ecoli_proteins__unimodal-rna__lambda0.0__ch100__equation__seed1.json": "923f29e26a8cfbd8e113949c04bfb47e382075d8515add35172ac695dc5e332f",
+        "ecoli_proteins/mrnafm/ecoli_proteins__unimodal-rna__lambda0.0__ch100__equation__seed2.json": "fb105c0649aa72289f8c37605cb793340a370da952915bf9b6d358f16523a5ad"
+      },
+      "ernie": {
+        "ecoli_proteins/rnaernie/ecoli_proteins__mil__lambda0.01__ch100__equation__seed0.json": "d42eefc4269321a7ef4a767bb0fc708d38f75475de1493c58beff4154ffe5e3d",
+        "ecoli_proteins/rnaernie/ecoli_proteins__mil__lambda0.01__ch100__equation__seed1.json": "e4f93f686ab8720227a8b8c99f68212fbe05900a865eeb45201601854e510b6a",
+        "ecoli_proteins/rnaernie/ecoli_proteins__mil__lambda0.01__ch100__equation__seed2.json": "5a2716fa181ae3d8f5440d3e82d31828ca2faf74db2b038ed585e4643d4c0eac",
+        "ecoli_proteins/rnaernie/ecoli_proteins__concat__lambda0.0__ch100__equation__seed0.json": "525dd7140743feb14d4008b047121aec4bd1407b494c06dd1b8dc00308b2a4ed",
+        "ecoli_proteins/rnaernie/ecoli_proteins__concat__lambda0.0__ch100__equation__seed1.json": "bc238d2049f56349ca47bf98536a2f53a7c7af42f071a008d59ed58dc804b792",
+        "ecoli_proteins/rnaernie/ecoli_proteins__concat__lambda0.0__ch100__equation__seed2.json": "1e21bfd681418c5936530fa0ff41f51b36b936136c6208a7c1a0d3067f02c96a",
+        "ecoli_proteins/ernierna/ecoli_proteins__mil__lambda0.01__ch100__equation__seed0.json": "bdcb5f9c5ac6e19751f72b860bb895dfd223d9a1fe56507cbd0863d1ca6c3a96",
+        "ecoli_proteins/ernierna/ecoli_proteins__mil__lambda0.01__ch100__equation__seed1.json": "8939ab335470e47e842f340809a969837c1eb4e390eb6a320d19f6f52f1c40b4",
+        "ecoli_proteins/ernierna/ecoli_proteins__mil__lambda0.01__ch100__equation__seed2.json": "5840810dc4b15e4592c8005cbe60e092556e22f60183504eb9a263fe920639b2",
+        "ecoli_proteins/ernierna/ecoli_proteins__concat__lambda0.0__ch100__equation__seed0.json": "a01f7b165ebe9d49c9a6db9ef87c6cd6f176389408d78d673305fa4e647716d7",
+        "ecoli_proteins/ernierna/ecoli_proteins__concat__lambda0.0__ch100__equation__seed1.json": "92492acdb68cc43db94f5733a53d165ea6c4f0b3c727c2ba6d779910bbb9fbc3",
+        "ecoli_proteins/ernierna/ecoli_proteins__concat__lambda0.0__ch100__equation__seed2.json": "6fe0ad0ff07e8d962e469e655119cb588c39f7e23c597ae9b48c0267c85ee8ca"
+      },
+      "nucleicbert": {
+        "ecoli_proteins/nucleicbert/ecoli_proteins__mil__lambda0.01__ch100__equation__seed0.json": "0021cdb9bd07ea28b586bb36b712bc7221b8e17b7b5515615f6fff2c762954a5",
+        "ecoli_proteins/nucleicbert/ecoli_proteins__mil__lambda0.01__ch100__equation__seed1.json": "3cf47665918e471cd25f3eaef220ed6f0879250268ea9b235d1063b44ac8f35f",
+        "ecoli_proteins/nucleicbert/ecoli_proteins__mil__lambda0.01__ch100__equation__seed2.json": "81926456343faab94053b48e999e79c1b3004e78caa1f7d92de8e4189ac23045",
+        "ecoli_proteins/nucleicbert/ecoli_proteins__concat__lambda0.0__ch100__equation__seed0.json": "77444795b2d0b694a8295b0a34418050d79642d3851a15502feb293aecbf58b8",
+        "ecoli_proteins/nucleicbert/ecoli_proteins__concat__lambda0.0__ch100__equation__seed1.json": "5911d5e29f8eae9782f34f171930357150bb16d17f8344b04295a60e09cbdc08",
+        "ecoli_proteins/nucleicbert/ecoli_proteins__concat__lambda0.0__ch100__equation__seed2.json": "7d66b68f29410b66a6e5e88af093f02a0a76f07907e60963d3581c310395b639"
+      }
+    },
+    "context": {
+      "rows": {
+        "columns": [
+          "sequence",
+          "length"
+        ],
+        "count": 4450,
+        "sha256": "fac98f7ef01c899514884b8031668b9cb3d5385ee52a1d61894b2a7a577ba14e"
+      },
+      "targets": {
+        "shape": [
+          4450
+        ],
+        "dtype": "<i8",
+        "sha256": "2d028cd1057036ab0a677d995c6da4a6024f41e48ee2c3d5e9ad58fda9be6d27",
+        "columns": [
+          "Value"
+        ],
+        "task": "classification",
+        "transform": "as_supplied"
+      },
+      "splits": {
+        "train": {
+          "shape": [
+            3010
+          ],
+          "dtype": "<i8",
+          "sha256": "5c2672fb083cb77b731db7b56dad303ec301c13efd6cde8d787e764cda04df3f"
+        },
+        "val": {
+          "shape": [
+            728
+          ],
+          "dtype": "<i8",
+          "sha256": "c33c007b3291882dd2aca30bf76411ce9fdb060de17de55ae136688f4f11f627"
+        },
+        "test": {
+          "shape": [
+            712
+          ],
+          "dtype": "<i8",
+          "sha256": "13a13d2746e26d11daeaaf8b1ecc57d25b1006f12ce075d4b19243c28e5cc6f3"
+        }
+      },
+      "split_targets": {
+        "train": {
+          "shape": [
+            3010
+          ],
+          "dtype": "<i8",
+          "sha256": "7135601ee37f9b3fe4a8144cb09c57143c8209aab176fc4b82b6863aa0cf29dd"
+        },
+        "val": {
+          "shape": [
+            728
+          ],
+          "dtype": "<i8",
+          "sha256": "e04003cc6f315f5d0c15bd1535e7a852d277d95744d275fa35e8ba9006bdd17f"
+        },
+        "test": {
+          "shape": [
+            712
+          ],
+          "dtype": "<i8",
+          "sha256": "e410ed2cec7c38293df2d378cfaacbcfa04589e9e66a447384b8e5afe544ae93"
+        }
+      }
+    },
+    "truth": {
+      "shape": [
+        712
+      ],
+      "dtype": "<i8",
+      "sha256": "e410ed2cec7c38293df2d378cfaacbcfa04589e9e66a447384b8e5afe544ae93"
+    },
+    "groups_sha256": "81cd6db64648362d2d3b64be478d30e58a7ee7d0ec0e941bff849a3db099c837",
+    "task": "classification",
+    "n_classes": 3,
+    "source_sha256": {
+      "ecoli_mrnafm_report.py": "608fb58353d78ec369c6c863de2aa3a5bad2aeac7fe039076bf064dccc36015e",
+      "datasets.py": "9dc3d7471e3aecd75e8232d69b0c833cf83c6911f8f6bd240754b3929c44811c",
+      "run_identity.py": "5db5441e17d46dd10f4f9bf5451eadfd20467ef38ede21646008e6f4aabf374a",
+      "swap_plan.py": "3024aa212c2e45d2654176c8191ede002b19f75b2b4942aac645356f914bc60f",
+      "swap_reporting.py": "cdff58718c3525252211953ee5dc6b8d72697548dec294e8e372ebdc1c7dd50b",
+      "swap_results.py": "3228dd650b68b50bad900dcbec2816948c49f5dbdd76f4c56f12659d34ff6a7d"
+    }
+  },
+  "analysis": {
+    "per_seed": [
+      {
+        "encoder": "rnaernie",
+        "kind": "fixed-single",
+        "comparison": "mil vs native mRNA-FM",
+        "first": "rnaernie/mil",
+        "second": "mrnafm/unimodal:rna",
+        "seed": 0,
+        "first_score": 56.17977528089888,
+        "second_score": 59.12921348314607,
+        "difference": -2.94943820224719,
+        "seed_sd": null,
+        "ci_low": -7.162921348314599,
+        "ci_high": 0.98314606741573,
+        "first_wins": 0.063,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      },
+      {
+        "encoder": "rnaernie",
+        "kind": "fixed-single",
+        "comparison": "mil vs native mRNA-FM",
+        "first": "rnaernie/mil",
+        "second": "mrnafm/unimodal:rna",
+        "seed": 1,
+        "first_score": 59.269662921348306,
+        "second_score": 59.97191011235955,
+        "difference": -0.7022471910112404,
+        "seed_sd": null,
+        "ci_low": -4.63483146067415,
+        "ci_high": 3.2303370786516794,
+        "first_wins": 0.36,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      },
+      {
+        "encoder": "rnaernie",
+        "kind": "fixed-single",
+        "comparison": "mil vs native mRNA-FM",
+        "first": "rnaernie/mil",
+        "second": "mrnafm/unimodal:rna",
+        "seed": 2,
+        "first_score": 56.32022471910112,
+        "second_score": 55.61797752808989,
+        "difference": 0.7022471910112293,
+        "seed_sd": null,
+        "ci_low": -3.3707865168539297,
+        "ci_high": 4.497893258426947,
+        "first_wins": 0.633,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      },
+      {
+        "encoder": "rnaernie",
+        "kind": "fixed-single",
+        "comparison": "concat vs native mRNA-FM",
+        "first": "rnaernie/concat",
+        "second": "mrnafm/unimodal:rna",
+        "seed": 0,
+        "first_score": 57.7247191011236,
+        "second_score": 59.12921348314607,
+        "difference": -1.4044943820224698,
+        "seed_sd": null,
+        "ci_low": -5.056179775280889,
+        "ci_high": 2.1067415730337102,
+        "first_wins": 0.198,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      },
+      {
+        "encoder": "rnaernie",
+        "kind": "fixed-single",
+        "comparison": "concat vs native mRNA-FM",
+        "first": "rnaernie/concat",
+        "second": "mrnafm/unimodal:rna",
+        "seed": 1,
+        "first_score": 57.7247191011236,
+        "second_score": 59.97191011235955,
+        "difference": -2.2471910112359494,
+        "seed_sd": null,
+        "ci_low": -5.758426966292141,
+        "ci_high": 1.5449438202247094,
+        "first_wins": 0.1025,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      },
+      {
+        "encoder": "rnaernie",
+        "kind": "fixed-single",
+        "comparison": "concat vs native mRNA-FM",
+        "first": "rnaernie/concat",
+        "second": "mrnafm/unimodal:rna",
+        "seed": 2,
+        "first_score": 56.17977528089888,
+        "second_score": 55.61797752808989,
+        "difference": 0.5617977528089901,
+        "seed_sd": null,
+        "ci_low": -3.6516853932584192,
+        "ci_high": 4.7752808988763995,
+        "first_wins": 0.5895,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      },
+      {
+        "encoder": "ernierna",
+        "kind": "fixed-single",
+        "comparison": "mil vs native mRNA-FM",
+        "first": "ernierna/mil",
+        "second": "mrnafm/unimodal:rna",
+        "seed": 0,
+        "first_score": 54.91573033707865,
+        "second_score": 59.12921348314607,
+        "difference": -4.2134831460674205,
+        "seed_sd": null,
+        "ci_low": -8.42696629213483,
+        "ci_high": -0.1404494382022503,
+        "first_wins": 0.0225,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      },
+      {
+        "encoder": "ernierna",
+        "kind": "fixed-single",
+        "comparison": "mil vs native mRNA-FM",
+        "first": "ernierna/mil",
+        "second": "mrnafm/unimodal:rna",
+        "seed": 1,
+        "first_score": 54.91573033707865,
+        "second_score": 59.97191011235955,
+        "difference": -5.0561797752809,
+        "seed_sd": null,
+        "ci_low": -9.12921348314607,
+        "ci_high": -0.8426966292134797,
+        "first_wins": 0.008,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      },
+      {
+        "encoder": "ernierna",
+        "kind": "fixed-single",
+        "comparison": "mil vs native mRNA-FM",
+        "first": "ernierna/mil",
+        "second": "mrnafm/unimodal:rna",
+        "seed": 2,
+        "first_score": 56.46067415730337,
+        "second_score": 55.61797752808989,
+        "difference": 0.8426966292134797,
+        "seed_sd": null,
+        "ci_low": -3.2303370786516905,
+        "ci_high": 4.77528089887641,
+        "first_wins": 0.6455,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      },
+      {
+        "encoder": "ernierna",
+        "kind": "fixed-single",
+        "comparison": "concat vs native mRNA-FM",
+        "first": "ernierna/concat",
+        "second": "mrnafm/unimodal:rna",
+        "seed": 0,
+        "first_score": 58.00561797752809,
+        "second_score": 59.12921348314607,
+        "difference": -1.1235955056179803,
+        "seed_sd": null,
+        "ci_low": -4.63483146067416,
+        "ci_high": 2.387640449438211,
+        "first_wins": 0.265,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      },
+      {
+        "encoder": "ernierna",
+        "kind": "fixed-single",
+        "comparison": "concat vs native mRNA-FM",
+        "first": "ernierna/concat",
+        "second": "mrnafm/unimodal:rna",
+        "seed": 1,
+        "first_score": 56.17977528089888,
+        "second_score": 59.97191011235955,
+        "difference": -3.7921348314606695,
+        "seed_sd": null,
+        "ci_low": -7.4438202247191,
+        "ci_high": 0.0,
+        "first_wins": 0.0225,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      },
+      {
+        "encoder": "ernierna",
+        "kind": "fixed-single",
+        "comparison": "concat vs native mRNA-FM",
+        "first": "ernierna/concat",
+        "second": "mrnafm/unimodal:rna",
+        "seed": 2,
+        "first_score": 58.42696629213483,
+        "second_score": 55.61797752808989,
+        "difference": 2.8089887640449396,
+        "seed_sd": null,
+        "ci_low": -0.98314606741573,
+        "ci_high": 6.60112359550562,
+        "first_wins": 0.913,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      },
+      {
+        "encoder": "nucleicbert",
+        "kind": "fixed-single",
+        "comparison": "mil vs native mRNA-FM",
+        "first": "nucleicbert/mil",
+        "second": "mrnafm/unimodal:rna",
+        "seed": 0,
+        "first_score": 53.93258426966292,
+        "second_score": 59.12921348314607,
+        "difference": -5.196629213483151,
+        "seed_sd": null,
+        "ci_low": -8.98876404494382,
+        "ci_high": -1.54494382022472,
+        "first_wins": 0.0045,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      },
+      {
+        "encoder": "nucleicbert",
+        "kind": "fixed-single",
+        "comparison": "mil vs native mRNA-FM",
+        "first": "nucleicbert/mil",
+        "second": "mrnafm/unimodal:rna",
+        "seed": 1,
+        "first_score": 55.61797752808989,
+        "second_score": 59.97191011235955,
+        "difference": -4.35393258426966,
+        "seed_sd": null,
+        "ci_low": -8.42696629213483,
+        "ci_high": -0.2808988764045006,
+        "first_wins": 0.0135,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      },
+      {
+        "encoder": "nucleicbert",
+        "kind": "fixed-single",
+        "comparison": "mil vs native mRNA-FM",
+        "first": "nucleicbert/mil",
+        "second": "mrnafm/unimodal:rna",
+        "seed": 2,
+        "first_score": 54.91573033707865,
+        "second_score": 55.61797752808989,
+        "difference": -0.7022471910112404,
+        "seed_sd": null,
+        "ci_low": -4.915730337078649,
+        "ci_high": 3.2303370786516905,
+        "first_wins": 0.3615,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      },
+      {
+        "encoder": "nucleicbert",
+        "kind": "fixed-single",
+        "comparison": "concat vs native mRNA-FM",
+        "first": "nucleicbert/concat",
+        "second": "mrnafm/unimodal:rna",
+        "seed": 0,
+        "first_score": 58.00561797752809,
+        "second_score": 59.12921348314607,
+        "difference": -1.1235955056179803,
+        "seed_sd": null,
+        "ci_low": -5.0561797752809,
+        "ci_high": 2.6685393258427004,
+        "first_wins": 0.2675,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      },
+      {
+        "encoder": "nucleicbert",
+        "kind": "fixed-single",
+        "comparison": "concat vs native mRNA-FM",
+        "first": "nucleicbert/concat",
+        "second": "mrnafm/unimodal:rna",
+        "seed": 1,
+        "first_score": 57.30337078651685,
+        "second_score": 59.97191011235955,
+        "difference": -2.6685393258427004,
+        "seed_sd": null,
+        "ci_low": -6.323735955056186,
+        "ci_high": 1.1235955056179692,
+        "first_wins": 0.076,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      },
+      {
+        "encoder": "nucleicbert",
+        "kind": "fixed-single",
+        "comparison": "concat vs native mRNA-FM",
+        "first": "nucleicbert/concat",
+        "second": "mrnafm/unimodal:rna",
+        "seed": 2,
+        "first_score": 57.16292134831461,
+        "second_score": 55.61797752808989,
+        "difference": 1.54494382022472,
+        "seed_sd": null,
+        "ci_low": -2.387640449438211,
+        "ci_high": 5.3405898876404265,
+        "first_wins": 0.763,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      }
+    ],
+    "seed_summary": [
+      {
+        "encoder": "rnaernie",
+        "kind": "fixed-single",
+        "comparison": "mil vs native mRNA-FM",
+        "first": "rnaernie/mil",
+        "second": "mrnafm/unimodal:rna",
+        "available_seeds": [
+          0,
+          1,
+          2
+        ],
+        "missing_seeds": [],
+        "status": "complete",
+        "first_score": 57.256554307116104,
+        "second_score": 58.23970037453184,
+        "difference": -0.9831460674157336,
+        "seed_sd": 1.841977113567974,
+        "ci_low": -4.074204119850188,
+        "ci_high": 2.200374531835199,
+        "first_wins": 0.2755,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      },
+      {
+        "encoder": "rnaernie",
+        "kind": "fixed-single",
+        "comparison": "concat vs native mRNA-FM",
+        "first": "rnaernie/concat",
+        "second": "mrnafm/unimodal:rna",
+        "available_seeds": [
+          0,
+          1,
+          2
+        ],
+        "missing_seeds": [],
+        "status": "complete",
+        "first_score": 57.20973782771536,
+        "second_score": 58.23970037453184,
+        "difference": -1.0299625468164764,
+        "seed_sd": 1.441461078496314,
+        "ci_low": -4.121020599250938,
+        "ci_high": 1.967462546816476,
+        "first_wins": 0.254,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      },
+      {
+        "encoder": "ernierna",
+        "kind": "fixed-single",
+        "comparison": "mil vs native mRNA-FM",
+        "first": "ernierna/mil",
+        "second": "mrnafm/unimodal:rna",
+        "available_seeds": [
+          0,
+          1,
+          2
+        ],
+        "missing_seeds": [],
+        "status": "complete",
+        "first_score": 55.430711610486895,
+        "second_score": 58.23970037453184,
+        "difference": -2.8089887640449467,
+        "seed_sd": 3.1903979470788046,
+        "ci_low": -6.320224719101124,
+        "ci_high": 0.7022471910112331,
+        "first_wins": 0.0555,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      },
+      {
+        "encoder": "ernierna",
+        "kind": "fixed-single",
+        "comparison": "concat vs native mRNA-FM",
+        "first": "ernierna/concat",
+        "second": "mrnafm/unimodal:rna",
+        "available_seeds": [
+          0,
+          1,
+          2
+        ],
+        "missing_seeds": [],
+        "status": "complete",
+        "first_score": 57.537453183520604,
+        "second_score": 58.23970037453184,
+        "difference": -0.7022471910112367,
+        "seed_sd": 3.320671465600246,
+        "ci_low": -3.792134831460673,
+        "ci_high": 2.3408239700374494,
+        "first_wins": 0.323,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      },
+      {
+        "encoder": "nucleicbert",
+        "kind": "fixed-single",
+        "comparison": "mil vs native mRNA-FM",
+        "first": "nucleicbert/mil",
+        "second": "mrnafm/unimodal:rna",
+        "available_seeds": [
+          0,
+          1,
+          2
+        ],
+        "missing_seeds": [],
+        "status": "complete",
+        "first_score": 54.82209737827715,
+        "second_score": 58.23970037453184,
+        "difference": -3.4176029962546837,
+        "seed_sd": 2.389017007897578,
+        "ci_low": -6.742743445692885,
+        "ci_high": -0.09246254681648423,
+        "first_wins": 0.024,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      },
+      {
+        "encoder": "nucleicbert",
+        "kind": "fixed-single",
+        "comparison": "concat vs native mRNA-FM",
+        "first": "nucleicbert/concat",
+        "second": "mrnafm/unimodal:rna",
+        "available_seeds": [
+          0,
+          1,
+          2
+        ],
+        "missing_seeds": [],
+        "status": "complete",
+        "first_score": 57.49063670411986,
+        "second_score": 58.23970037453184,
+        "difference": -0.7490636704119868,
+        "seed_sd": 2.1315641269348733,
+        "ci_low": -3.9325842696629234,
+        "ci_high": 2.3876404494382037,
+        "first_wins": 0.3145,
+        "valid_draws": 2000,
+        "requested_draws": 2000,
+        "interval_issue": ""
+      }
+    ],
+    "issues": [],
+    "rows": 712,
+    "groups": 712,
+    "units": "accuracy percentage points",
+    "interval_scope": "test-sequence groups conditional on fitted seeds; unadjusted",
+    "row_provenance": "Current targets/order and recorded identities checked where present; matching labels do not establish unrecorded historical input identity."
+  },
+  "analysis_sha256": "a1675077be1db131b306e0e60d9d6d3510872faa80a4ad5248bdbe6c59fcbd8f",
+  "created_utc": "2026-12-01T11:21:47.261853+00:00",
+  "producer": {
+    "host": "cDesktopLab",
+    "started_utc": "2026-12-01T11:21:47.543642+00:00",
+    "python": "3.13.9",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "device": "cpu",
+    "packages": {
+      "numpy": "2.3.5",
+      "scipy": "1.16.3",
+      "pandas": "2.3.3"
+    },
+    "git": {
+      "commit": "6362e3f568d41d4c2dc503ee57d16d1815b8aef0",
+      "dirty": true
+    },
+    "source_sha256": {
+      "Code/shared_code/fusion/train.py": "d0ebeecefedb746c82e6ea00fcc25077e49e633d99f0a5a47c394bdf0bff5baa",
+      "Code/shared_code/fusion/blf.py": "8b6f1857719392025b72a3850d5f269f3cc082bbfbc04eda23a8d9adb24dd9e2",
+      "Code/shared_code/fusion/isoformer.py": "09f47cc1427c81e3fce7b348f71e44b37931c96342576143b8fabb5e0012409e",
+      "Code/shared_code/fusion/heads.py": "1ebc464f3df3b2a6227fdee2230d50e90a7fc4b990659e67899075dae77d7c53",
+      "Code/shared_code/fusion/codon_grid.py": "53ac6facbcd06a60516eb1aa43dde781d0bc62674aa40a82fe2c287c2cfeddb0",
+      "Code/shared_code/fusion/textcnn.py": "2a04da2b5fb0fc93be612d35c208f557ca2f68df392d81d199131427ea0cfce1",
+      "Code/shared_code/fusion/run_identity.py": "5db5441e17d46dd10f4f9bf5451eadfd20467ef38ede21646008e6f4aabf374a",
+      "Code/shared_code/fusion/pair_tasks.py": "18ff647e3a71441748d5a617994c05292d9a5684b82d40c5227c7441c4273ed2",
+      "Code/shared_code/fusion/pair_models.py": "a24fe02d1c35849671869f3b332df541edd834beafd972f2045ec049005e7f33",
+      "Code/shared_code/fusion/pair_training.py": "07c39f2d847d9fb887954c269f24b8635fb72d0a55d8a78cc238d58915d5686f",
+      "Code/shared_code/fusion/pair_sources.py": "594e8e6f80d32867784448ca1faf2fb10cb26daf56981061aec2debcb65406aa",
+      "Code/shared_code/fusion/pair_dna.py": "645ea4c85a456bdecfc4d8119109af70b995d6316780d8def3d648699bf219fa",
+      "Code/shared_code/fusion/entity_embeddings.py": "8d03b7e8736eee8622bdf7798c929b3fcd418a6b4d2fc59a83ac003deed7dc0a"
+    }
+  }
+}

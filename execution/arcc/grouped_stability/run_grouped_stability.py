@@ -1,7 +1,7 @@
-"""Verify or execute one seed of the declared 12-fit grouped-stability panel.
+"""Verify the workspace, run one local fit, or execute one full seed on Newton.
 
-Run only inside a separately prepared workspace. Verification starts no kernel;
-training requires an explicit seed, kernel, external cache root and Slurm GPU.
+Use a separately prepared workspace with existing embeddings. Newton training
+requires a Slurm GPU. A local pilot requires one fit key and an explicit device.
 """
 from contextlib import ExitStack
 from datetime import datetime, timezone
@@ -79,6 +79,12 @@ def verify_package(workspace=None):
     return snapshot, files
 
 
+def validate_destinations(root, output, cache, files, purpose):
+    support.validate_destinations(root, output, cache, files, purpose)
+    if purpose == "local_pilot" and not output.is_relative_to(root / "pilot_outputs"):
+        raise ValueError("Local pilot outputs must stay inside the workspace's pilot_outputs directory.")
+
+
 class NotebookExecution:
     """Execution evidence and reuse guards, separate from scientific configuration."""
 
@@ -86,26 +92,31 @@ class NotebookExecution:
         self.config = config
         self.root = Path(config["workspace"]).resolve()
         self.output = Path(config["output_root"]).resolve()
+        self.purpose = config.get("purpose", "newton")
+        self.device = config.get("device", "cuda")
         self.snapshot, self.files = verify_package(self.root)
-        support.validate_destinations(self.root, self.output, config["cache_root"],
-                                      self.files, "newton")
+        validate_destinations(self.root, self.output, config["cache_root"], self.files, self.purpose)
         self.snapshot_sha = support.sha256(self.root / "source-snapshot.json")
 
     def observe_kernel(self, torch):
-        if not os.environ.get("SLURM_JOB_ID"):
+        if self.purpose == "newton" and not os.environ.get("SLURM_JOB_ID"):
             raise RuntimeError("Newton training requires an allocated Slurm job.")
-        if not torch.cuda.is_available():
-            raise RuntimeError("CUDA unavailable; refusing CPU fallback.")
-        actual = torch.cuda.get_device_name(0)
-        expected = self.config["expected_gpu"]
-        if not expected.strip() or expected.casefold() not in actual.casefold():
-            raise RuntimeError(f"Observed GPU {actual!r} differs from requested {expected!r}.")
+        if self.purpose == "newton" and self.device != "cuda":
+            raise RuntimeError("Newton training requires CUDA.")
+        gpu = cuda = cudnn = None
+        if self.device == "cuda":
+            if not torch.cuda.is_available():
+                raise RuntimeError("CUDA unavailable; refusing CPU fallback.")
+            gpu = torch.cuda.get_device_name(0)
+            expected = self.config["expected_gpu"].strip()
+            if (self.purpose == "newton" and not expected) or (expected and expected.casefold() not in gpu.casefold()):
+                raise RuntimeError(f"Observed GPU {gpu!r} differs from requested {expected!r}.")
+            cuda, cudnn = torch.version.cuda, torch.backends.cudnn.version()
         import importlib.metadata as metadata
         names = ("numpy", "pandas", "scipy", "scikit-learn", "torch", "nbconvert", "nbclient")
         self.environment = {
             "host": platform.node(), "python": sys.version, "platform": platform.platform(),
-            "device": "cuda", "gpu": actual, "cuda": torch.version.cuda,
-            "cudnn": torch.backends.cudnn.version(),
+            "device": self.device, "gpu": gpu, "cuda": cuda, "cudnn": cudnn,
             "packages": {name: metadata.version(name) for name in names},
         }
         path = Path(self.config["launch_record"])
@@ -116,11 +127,12 @@ class NotebookExecution:
 
     def producer(self, *unused):
         from shared_code.fusion import run_identity
-        record = run_identity.producer_record(device="cuda", repository=self.root)
+        record = run_identity.producer_record(device=self.device, repository=self.root)
         record["grouped_stability_execution"] = {
             "source_snapshot_sha256": self.snapshot_sha,
             "output_root": str(self.output), "launch_record": Path(self.config["launch_record"]).name,
             "training_seed": self.config["seed"], "kernel_environment": self.environment,
+            "purpose": self.purpose, "fit": self.config.get("fit"),
         }
         return record
 
@@ -131,7 +143,9 @@ class NotebookExecution:
             raise ValueError("Result/checkpoint lacks grouped-stability execution evidence.")
         expected = {"source_snapshot_sha256": self.snapshot_sha,
                     "output_root": str(self.output), "training_seed": self.config["seed"]}
-        if any(context.get(key) != value for key, value in expected.items()):
+        if (any(context.get(key) != value for key, value in expected.items())
+                or context.get("purpose", "newton") != self.purpose
+                or context.get("fit") != self.config.get("fit")):
             raise ValueError("Result/checkpoint belongs to another execution cohort; preserve it.")
         name = context.get("launch_record")
         if not isinstance(name, str) or Path(name).name != name or "/" in name or "\\" in name:
@@ -147,14 +161,19 @@ class NotebookExecution:
                 or settings.get("workspace") != str(self.root)
                 or settings.get("output_root") != str(self.output)
                 or settings.get("seed") != self.config["seed"]
+                or settings.get("purpose", "newton") != self.purpose
+                or settings.get("fit") != self.config.get("fit")
+                or settings.get("device", "cuda") != self.device
                 or launch.get("status") not in {"running", "completed", "failed_or_interrupted"}
                 or not isinstance(environment, dict)
                 or environment != launch.get("kernel_environment")):
             raise ValueError("Result/checkpoint launch or kernel evidence does not match.")
-        gpu = environment.get("gpu")
-        if (environment.get("device") != "cuda" or not isinstance(gpu, str)
-                or self.config["expected_gpu"].casefold() not in gpu.casefold()):
-            raise ValueError("Result/checkpoint lacks the matching observed GPU.")
+        if environment.get("device") != self.device:
+            raise ValueError("Result/checkpoint device differs from the requested device.")
+        if self.device == "cuda":
+            gpu = environment.get("gpu")
+            if not isinstance(gpu, str) or self.config["expected_gpu"].strip().casefold() not in gpu.casefold():
+                raise ValueError("Result/checkpoint lacks the matching observed GPU.")
         seed = record.get("config", {}).get("seed")
         if seed is not None and seed != self.config["seed"]:
             raise ValueError("Fit seed differs from its execution evidence.")
@@ -188,19 +207,25 @@ def prepare_notebook(notebook, config):
         "    raise ValueError('The prepared launcher requires the agreed split and seed policy.')",
         "if len(PANEL) != 12 or len({spec.key for spec in PANEL}) != 12:",
         "    raise ValueError('The prepared launcher requires twelve unique fits per seed.')",
+        "LOCAL_PILOT = _execution_config.get('purpose') == 'local_pilot'",
+        "if LOCAL_PILOT:",
+        "    PANEL = tuple(spec for spec in PANEL if spec.key == _execution_config['fit'])",
+        "    if len(PANEL) != 1:",
+        "        raise ValueError(f\"Unknown grouped-stability fit: {_execution_config['fit']!r}. See the notebook's panel.\")",
         "sys.path.insert(0, _execution_config['workspace'])",
         "from run_grouped_stability import NotebookExecution",
         "EXECUTION = NotebookExecution(_execution_config)",
         "EXECUTION.observe_kernel(torch)",
         "READ_SAVED_RESULTS = False", "RUN_TRAINING = True", "RUN_COMPARISONS = False",
-        "SEED = _execution_config['seed']", "DEVICE = 'cuda'",
+        "SEED = _execution_config['seed']", "DEVICE = _execution_config.get('device', 'cuda')",
         "CACHE_ROOT = Path(_execution_config['cache_root'])",
         "RESULTS_ROOT = Path(_execution_config['output_root']) / 'study'",
         "DATA_DIR = Path(_execution_config['workspace']) / 'datasets'",
         "FIT_PRODUCER = EXECUTION.producer",
         "RESULT_VALIDATOR = EXECUTION.require_producer",
         "CHECKPOINT_VALIDATOR = EXECUTION.checkpoint_preflight",
-        "print('Grouped stability:', 'seed', SEED, '12 fits;', RESULTS_ROOT, flush=True)",
+        "print('Grouped stability:', 'local pilot' if LOCAL_PILOT else 'Newton',",
+        "      'seed', SEED, f'{len(PANEL)} fit(s);', RESULTS_ROOT, flush=True)",
     ])
     notebook.cells.insert(settings[0] + 1, nbformat.v4.new_code_cell(source, id="arcc-grouped-execution"))
     return notebook
@@ -209,6 +234,9 @@ def prepare_notebook(notebook, config):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify-only", action="store_true")
+    parser.add_argument("--purpose", choices=("newton", "local_pilot"), default="newton")
+    parser.add_argument("--device", choices=("cpu", "cuda"))
+    parser.add_argument("--fit", help="One fit key from the notebook panel for a local pilot.")
     parser.add_argument("--seed", type=int, choices=(0, 1, 2))
     parser.add_argument("--kernel")
     parser.add_argument("--cache-root", type=Path)
@@ -223,18 +251,31 @@ def main(argv=None):
         return
     if args.seed is None or not args.kernel or args.cache_root is None:
         parser.error("Training requires --seed, --kernel and --cache-root.")
-    if not os.environ.get("SLURM_JOB_ID") or not args.expected_gpu.strip():
-        parser.error("Training requires an allocated Slurm job and an explicit --expected-gpu.")
-    output = (args.output_root or WORKSPACE / "outputs").expanduser().resolve()
+    local_pilot = args.purpose == "local_pilot"
+    if local_pilot:
+        if not args.fit or not args.device:
+            parser.error("A local pilot requires one --fit and an explicit --device.")
+        verify_kernel(args.kernel)
+    else:
+        if args.fit is not None or args.device == "cpu":
+            parser.error("Newton trains the full panel on CUDA. Use --purpose local_pilot for one fit.")
+        if not os.environ.get("SLURM_JOB_ID") or not args.expected_gpu.strip():
+            parser.error("Training requires an allocated Slurm job and an explicit --expected-gpu.")
+    default_output = WORKSPACE / "outputs"
+    if local_pilot:
+        default_output = WORKSPACE / "pilot_outputs" / args.device
+    output = (args.output_root or default_output).expanduser().resolve()
     cache = args.cache_root.expanduser().resolve()
-    support.validate_destinations(WORKSPACE, output, cache, files, "newton")
-    config = {"workspace": str(WORKSPACE), "output_root": str(output), "cache_root": str(cache),
-              "seed": args.seed, "expected_gpu": args.expected_gpu}
+    validate_destinations(WORKSPACE, output, cache, files, args.purpose)
+    config = {"workspace": str(WORKSPACE.resolve()), "output_root": str(output), "cache_root": str(cache),
+              "seed": args.seed, "expected_gpu": args.expected_gpu, "purpose": args.purpose,
+              "device": args.device or "cuda", "fit": args.fit}
     import nbformat
     with ExitStack() as stack:
         support.acquire_locks(stack, output / ".locks", ("grouped_stability",), (args.seed,))
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        name = f"grouped-stability-seed{args.seed}-{stamp}-{uuid.uuid4().hex[:8]}"
+        prefix = "grouped-stability-pilot" if local_pilot else "grouped-stability"
+        name = f"{prefix}-seed{args.seed}-{stamp}-{uuid.uuid4().hex[:8]}"
         logs, notebooks = output / "logs", output / "notebooks"
         logs.mkdir(parents=True, exist_ok=True)
         notebooks.mkdir(parents=True, exist_ok=True)

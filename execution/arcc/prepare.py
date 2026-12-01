@@ -58,7 +58,7 @@ def read_command_line_options(argv):
                 help="protect an embedding cache path on creation (updates keep the original path)",
             )
         if name == "encoder_swaps":
-            recipe.add_argument("--experiment", choices=("full", "ecoli_ernie"), default="full")
+            recipe.add_argument("--experiment", choices=encoder_swaps.EXPERIMENTS, default="full")
             recipe.add_argument(
                 "--selection-workspace", type=Path,
                 help="read historical selection records from this workspace",

@@ -1,0 +1,122 @@
+{
+  "schema": "rpi2241-newton.run.v1",
+  "source_snapshot_sha256": "552cde8dfff2b1fcb4654863340ee48f53839a3c9edab5427a90cec0e99b1e96",
+  "input_sha256": {
+    "inputs/rpi2241/dataset.json": "7bbf0aca7636912e7030e6d1e704d50157917ffd802516fd5a91313a287cd726",
+    "inputs/rpi2241/pairs.csv": "2a3ce0f1dc86f9619eef838fcc03eb9dcd72c4d2ef8d551c4b873b812a83e6fe",
+    "inputs/rpi2241/rna.fasta": "4ac437eae54e1fa9d5dec3016c7f524d70d73da2f1325177649ba73a7334c73f",
+    "inputs/rpi2241/protein.fasta": "3acd468601e0c3e7139ee75b79896991fcd8ff66f2ea3ce020984d53587c05ae",
+    "inputs/rpi2241/groups.json": "b25a84aab03b9290da251435b2235c2dd82df86a29ee80ba6e8e0ddbd7935d4f",
+    "inputs/pair_entities/rpi2241/extraction.json": "f5d294c21dd35345fe05aaeb23215c22b00c1a383974b04b54561e4ffdfb8432",
+    "inputs/pair_entities/rpi2241/left__rna__rinalmo/entities.json": "50a5a5e9edd409d1268f86ff0ad9b74bc6b0035d39d5d2d9f3a5dab6153dd2e2",
+    "inputs/pair_entities/rpi2241/left__rna__rinalmo/shard-00000.npz": "913bc0cd05fd2dc0669f99f6192945c19965bcd931705c07d5bff6497602eef1",
+    "inputs/pair_entities/rpi2241/left__rna__rinalmo/shard-00001.npz": "a633beb2bf35a831705c24002010aae1d30f5a302371b1e4935f38ba1afbc4f3",
+    "inputs/pair_entities/rpi2241/left__rna__rinalmo/shard-00002.npz": "f1b134ebe0b5ba1174479a120aaf02c13a71477516f6c87877b6f7d1761907a6",
+    "inputs/pair_entities/rpi2241/left__rna__rinalmo/shard-00003.npz": "0957d92073696e8f074551096247d6e8dd27b7f4e762a52ebae35b7467e17564",
+    "inputs/pair_entities/rpi2241/left__rna__rinalmo/shard-00004.npz": "17df659f8ff5fc564c15490e8c6dbf8e98537242ef61db6b737335a264f675a8",
+    "inputs/pair_entities/rpi2241/left__rna__rinalmo/shard-00005.npz": "90356b054d3d6887d6c086405047455f5ebace6f042e10e9ed517aaf605f1b9b",
+    "inputs/pair_entities/rpi2241/left__rna__rinalmo/shard-00006.npz": "ec9f85e02f1ac71559c681d5ed6dc78bbd9d00f1c335d926c434c123a46bfa0c",
+    "inputs/pair_entities/rpi2241/left__rna__rinalmo/shard-00007.npz": "0015e4e32e866154c67a795d5e1d9c27ec8d68f2c3f6dae91524bd46b9718b02",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/entities.json": "5276a0c5bd3d8b6f3257845ac7201945f6933c39d126133c1d929872b11cc8ef",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00000.npz": "f2f47c797d2648025d8bc41af0eeab8fa7b76acb9b1c56a154499f908309e2cd",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00001.npz": "102ffff5661e90a9a5cbc0d2adb97111aa1f1ddf326b5b81d8c226511da85320",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00002.npz": "1c5f06150dbc9d0bad9a697648b4591945f4724654c96f917840a59b4588f0da",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00003.npz": "75bf8fa2ddef550a54f0a1bd3d159d1b3f8328a2b1625d0bc5ab3d8cd7b0bc9c",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00004.npz": "d8c82cad7b6bbf1b4eebb24f099bf72309f72602c2a94aa31a901812c974df43",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00005.npz": "91091872b1d99c42e19c40f4e0ba0d1245c47f002f4f358471ab35287072d553",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00006.npz": "fe116271c5842765d1d05905403e968e9d5ab2df7d8b4fbab47445e02d0137a9",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00007.npz": "b72b80aa8a5b8603a079240f792b1705c01e09721175d6c2166930dba58687bd",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00008.npz": "4839e15df21deb94236bcd323ff564ea0d6f3e13aec16378cff42f89926c428b",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00009.npz": "a5d9efe764e0d01c1630da3cdcbc761b33ced9292bb5fe3d33d799af393bfd17",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00010.npz": "6edfd2bfe6f32bfdc9d49ad63d6ed869704d213e009b5d034d2d78024ecc478e",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00011.npz": "e88a85f041ececa98eb78ddba8d648a52135029ef394e432612dea7257ab4fdd",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00012.npz": "0f1f5f9a5433495005e37b8d65b767ce27f9fd583f1a75e817129cd149b2801a",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00013.npz": "366a5cfd9c34c093d79bfecd97b9bf24b923536326abf22e97151a7a5c64c068",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00014.npz": "fcda31e7acae1c6cda62ba2153ef437c65596dd93a1d01a382129359fc04c8c1",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00015.npz": "4b51405cda05ecb4288f682be1122ead88651c96385b7370ab35b06f7b70d33a",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00016.npz": "5f0b480762d436c24f0c2fe35259500567b4fba8f351c4fbe6d9178a6ff3ec85",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00017.npz": "59d0fe7add9e0dd4d95f0660512ed6ca9fdd8c52aefb3d03f2f8306496ecf975",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00018.npz": "3fcd0fad215d1a3a2c5436881ed3e1e707b17f48efe5a36df6b6bf4a92f77316",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00019.npz": "a96efc75bb6eab4dfadda37c7924fa6d29e9995009f1ada310d5a5b6eae8d5d1",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00020.npz": "8a1134c6a9b97a4d0b7478ee163b74df899543ba4c7c3af4076fbf29932083a6",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00021.npz": "92a70ca0cd06e9485e4546ea6b5a00b6e30620cf0696eea4649ab4662aa02606",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00022.npz": "9891f2e20db91cfe72e3b3391a04d3c5ae685e4e79549f45ce82548fa801f36c",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00023.npz": "7d2042a8dbb00991751af7065930df85e704b73de24bcda3289cf6867d9bbbc3",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00024.npz": "b05085b992069fc1571ef04f7fa38dc7cf6b76378f9714cc560725fdbe7b66cf",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00025.npz": "b76579c7f66e8c25d2f03d26bfbbb6b800f8aa58c6c76300cb1418a126a9c490",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00026.npz": "adb69237bcb35492666286fe9ca549dcab91c969e3d2ad626ada8247bac15434",
+    "inputs/pair_entities/rpi2241/right__protein__esm2_150m/shard-00027.npz": "9e9f05fa42cdd5fd02572b2a3b60d711e8637b511e81389cb9fcd6e4747f488b"
+  },
+  "splits": {
+    "left": {
+      "held_out": "left",
+      "seed": 42,
+      "ratios": [
+        0.7,
+        0.15,
+        0.15
+      ],
+      "dropped": 0,
+      "rows": {
+        "train": 2891,
+        "val": 694,
+        "test": 894
+      },
+      "indices_sha256": {
+        "train": "cd9723e8dba2a8195cc609ef2841c39338193f8c402f1ab6bcd5647b6b06bdc6",
+        "val": "174116241cd2916221d7d7c252d9300c12a33b1a465acbb4fb1a26b3a4f365ae",
+        "test": "e135d880289812e853df2d749592004aed6a5b40762371fb127e6321794d47e8"
+      }
+    },
+    "right": {
+      "held_out": "right",
+      "seed": 42,
+      "ratios": [
+        0.7,
+        0.15,
+        0.15
+      ],
+      "dropped": 0,
+      "rows": {
+        "train": 3079,
+        "val": 712,
+        "test": 688
+      },
+      "indices_sha256": {
+        "train": "89b0b39514516bd2d67faa31a14c604e86a580d91f98931f28c4a1deac2f6786",
+        "val": "833f4af72e408b24ad09ed48b6f52427d28c46251d42cc1159b9e59257ed747e",
+        "test": "7fd23e422fbbb8ea86301676d96de4c8f8f0f1fafc592dd218ea1ee95eaddd53"
+      }
+    },
+    "both": {
+      "held_out": "both",
+      "seed": 42,
+      "ratios": [
+        0.7,
+        0.15,
+        0.15
+      ],
+      "dropped": 2201,
+      "rows": {
+        "train": 2026,
+        "val": 120,
+        "test": 132
+      },
+      "indices_sha256": {
+        "train": "747f9eac58a13c5281c08beefdba4d1d6571ef224975f0cb777fe9c13f6e0852",
+        "val": "06cde8a32f7665465a32f411578f2c8a6fa57acd4952b6e686533e34ccaf7896",
+        "test": "4170afd189dfc55ae1c4a6ae99fde1aff6fa0caa2902a497a5de695139f34228"
+      }
+    }
+  },
+  "gpu": "NVIDIA H100 PCIe",
+  "cuda": "12.6",
+  "python": "3.11.18",
+  "packages": {
+    "numpy": "2.3.5",
+    "pandas": "3.1.1",
+    "scipy": "1.16.3",
+    "scikit-learn": "1.9.1",
+    "torch": "2.10.0+cu126"
+  }
+}

@@ -353,6 +353,15 @@ class SavedResultTests(unittest.TestCase):
         self.assertEqual(issues, [])
         self.assertEqual({path: path.read_bytes() for path in before}, before)
 
+    def test_one_fit_pilot_reads_only_its_declared_fit(self):
+        spec = grouped.fit_panel()[0]
+        self.write(spec)
+        records, issues = grouped.read_results(self.root, self.record, recipe(), seeds=(0,), panel=(spec,))
+        self.assertEqual(set(records), {(spec.key, 0)})
+        self.assertEqual(issues, [])
+        _, full_panel_issues = grouped.read_results(self.root, self.record, recipe(), seeds=(0,))
+        self.assertEqual(len(full_panel_issues), 11)
+
     def test_reader_rejects_legacy_wrong_split_config_and_misaligned_targets(self):
         spec = grouped.fit_panel()[0]
         original = saved_result(self.rows, self.record, spec)
@@ -683,7 +692,14 @@ class NotebookBoundaryTests(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(json.dumps(saved_result(rows, record, spec, seed)), encoding="utf-8")
         before = {path: path.read_bytes() for path in self.results.rglob("*.json")}
-        namespace = self.run_reading_flow()
+        read_results = grouped.read_results
+
+        def read_full_panel(root, split_record, base_config, *, seeds, validator):
+            # Model a kernel with the previous full-panel reader still loaded.
+            return read_results(root, split_record, base_config, seeds=seeds, validator=validator)
+
+        with patch.object(grouped, "read_results", side_effect=read_full_panel):
+            namespace = self.run_reading_flow()
         self.assertEqual(len(namespace["records"]), 36)
         self.assertEqual(namespace["issues"], [])
         self.assertIsNone(namespace["saved_report"])
@@ -692,7 +708,8 @@ class NotebookBoundaryTests(unittest.TestCase):
 
     def test_mode_guard_refuses_mixed_modes_and_training_without_launcher(self):
         namespace = self.namespace()
-        exec(self.cells["execution-settings"], namespace)
+        for name in ("run-mode", "training-recipe", "execution-settings"):
+            exec(self.cells[name], namespace)
         namespace["RUN_TRAINING"] = True
         with self.assertRaises(ValueError):
             exec(self.cells["mode-guard"], namespace)

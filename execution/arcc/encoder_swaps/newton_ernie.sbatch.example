@@ -30,7 +30,18 @@ source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate "$ARCC_CONDA_ENV"
 printf 'Using Python: %s on %s\n' "$(command -v python)" "$(hostname)"
 python -B run_encoder_swaps.py --verify-only
-ARCC_OUTPUT_ROOT="${ARCC_OUTPUT_ROOT:-$ARCC_PROJECT_ROOT/outputs/ecoli_ernie}"
+RNA_SINGLES="${ARCC_RNA_SINGLES:-0}"
+[[ "$RNA_SINGLES" == 0 || "$RNA_SINGLES" == 1 ]] || {
+    echo "ARCC_RNA_SINGLES must be 0 or 1" >&2; exit 2;
+}
+if [[ "$RNA_SINGLES" == 1 ]]; then
+    [[ "$ARCC_OPERATION" == train ]] || {
+        echo "RNA-only fitting reuses the existing caches" >&2; exit 2;
+    }
+    ARCC_OUTPUT_ROOT="${ARCC_OUTPUT_ROOT:-$ARCC_PROJECT_ROOT/outputs/ecoli_ernie_singles}"
+else
+    ARCC_OUTPUT_ROOT="${ARCC_OUTPUT_ROOT:-$ARCC_PROJECT_ROOT/outputs/ecoli_ernie}"
+fi
 [[ -d "$ARCC_OUTPUT_ROOT/logs" ]] || {
     echo "Create the selected output logs directory before submission" >&2; exit 2;
 }
@@ -42,6 +53,12 @@ arguments=(--experiment ecoli_ernie --mode "$ARCC_OPERATION"
     --new-cache-root "${ARCC_NEW_CACHE_ROOT:-$ARCC_PROJECT_ROOT/extension_embeddings}"
     --output-root "$ARCC_OUTPUT_ROOT")
 if [[ "$ARCC_OPERATION" == train ]]; then
-    arguments+=(--seed "${ARCC_SEED:-0}")
+    if [[ "$RNA_SINGLES" == 1 ]]; then
+        # The array index is the training seed, one independent task per seed.
+        seed="${SLURM_ARRAY_TASK_ID:-${ARCC_SEED:?Set a seed or use array indexes 0 through 2}}"
+        arguments+=(--rna-singles --seed "$seed")
+    else
+        arguments+=(--seed "${ARCC_SEED:-0}")
+    fi
 fi
 python -u run_encoder_swaps.py "${arguments[@]}"

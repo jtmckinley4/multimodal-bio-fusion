@@ -1,10 +1,11 @@
 """
-Verify a prepared RPI2241 workspace or train one split and seed on Newton.
+Verify a prepared RPI2241 workspace, build entity caches, or train on Newton.
 Each training job runs the six declared arms through the shared pair-study code.
 """
 
 import argparse
 from contextlib import ExitStack, contextmanager
+import csv
 import hashlib
 import json
 import os
@@ -18,6 +19,8 @@ SPLITS = ("left", "right", "both")
 SEEDS = (0, 1, 2)
 EXPECTED_GPU = "NVIDIA H100 PCIe"
 OUTPUTS = "outputs/rpi2241-newton"
+CACHES = "inputs/pair_entities/rpi2241"
+EXTRACTION_RECORD = f"{CACHES}/extraction.json"
 
 
 def sha256(path):
@@ -63,7 +66,7 @@ def verify_package(root):
 
 def check_gpu(torch, expected_gpu):
     if not os.environ.get("SLURM_JOB_ID"):
-        raise RuntimeError("Training requires an allocated Slurm job.")
+        raise RuntimeError("Extraction and training require an allocated Slurm job.")
     if not torch.cuda.is_available() or torch.cuda.device_count() != 1:
         raise RuntimeError("Expose one allocated CUDA GPU to the RPI2241 job.")
     name = torch.cuda.get_device_name(0)
@@ -72,11 +75,20 @@ def check_gpu(torch, expected_gpu):
     return name
 
 
-def read_inputs(root, reference, stack):
-    """Match the built table, recorded splits and frozen caches before training."""
+def read_table(root, reference):
+    """Verify the staged table and the expected split and encoder input identities."""
     from shared_code.fusion import entity_embeddings, pair_sources, pair_study, pair_tasks
 
-    table_dir = root / "inputs/rpi2241"
+    table_dir = workspace_path(root, "inputs/rpi2241")
+    dataset_metadata = json.loads(workspace_path(root, "inputs/rpi2241/dataset.json").read_bytes())
+    if dataset_metadata["schema"] == "pair-dataset.v2" and {
+        side: (item["modality"], item["file"]) for side, item in dataset_metadata["sides"].items()
+    } != {"left": ("rna", "rna.fasta"), "right": ("protein", "protein.fasta")}:
+        raise ValueError("The staged table must use the declared RNA and protein FASTA files.")
+    names = ["dataset.json", "pairs.csv", "rna.fasta", "protein.fasta"]
+    if dataset_metadata["schema"] == "pair-dataset.v2" or (table_dir / "groups.json").exists():
+        names.append("groups.json")
+    input_files = [workspace_path(root, f"inputs/rpi2241/{name}") for name in names]
     frame = pair_sources.read_pair_dataset(table_dir)
     if pair_study.table_record(frame) != reference["table"]:
         raise ValueError("Staged RPI2241 table differs from Julian's recorded table.")
@@ -87,32 +99,85 @@ def read_inputs(root, reference, stack):
         if split_records[name] != expected:
             raise ValueError(f"Staged groups or split differ for {name} held out.")
 
-    dataset_metadata = json.loads((table_dir / "dataset.json").read_text(encoding="utf-8"))
-    input_files = [table_dir / name for name in ("dataset.json", "pairs.csv", "rna.fasta", "protein.fasta")]
-    groups = table_dir / "groups.json"
-    if dataset_metadata["schema"] == "pair-dataset.v2" or groups.exists():
-        input_files.append(groups)
-
-    embeddings, summaries = {}, {}
-    for side in pair_tasks.SIDES:
-        expected = reference["caches"][side]
+    for side, expected in reference["caches"].items():
         encoder = entity_embeddings.encoder_for(frame.modality(side), expected["encoder"])
-        directory = entity_embeddings.cache_dir_for(root / "inputs/pair_entities", frame, side, encoder.key)
+        names, texts = entity_embeddings.inputs_for(encoder, frame.sequences(side))
+        if entity_embeddings.identity_fingerprint(names, texts) != expected["input_sha256"]:
+            raise ValueError(f"The staged {side} entities differ from the declared ordered inputs.")
+    return frame, splits, split_records, file_hashes(root, input_files)
+
+
+def file_hashes(root, paths):
+    return {path.relative_to(root).as_posix(): sha256(path) for path in paths}
+
+
+def cache_directory(root, frame, side, encoder):
+    from shared_code.fusion import entity_embeddings
+
+    directory = entity_embeddings.cache_dir_for(root / "inputs/pair_entities", frame, side, encoder)
+    relative = directory.relative_to(root).as_posix()
+    workspace_path(root, relative)
+    if directory.exists():
+        for entry in directory.iterdir():
+            workspace_path(root, f"{relative}/{entry.name}")
+    return directory
+
+
+def read_caches(root, frame, expected_caches, stack):
+    """Open both complete caches and hash the payload used by every Newton fit."""
+    from shared_code.fusion import entity_embeddings, pair_study
+
+    input_files = []
+    embeddings, summaries = {}, {}
+    for side, expected in expected_caches.items():
+        directory = cache_directory(root, frame, side, expected["encoder"])
         cache = entity_embeddings.load(directory)
         stack.callback(cache.close)
-        names, texts = entity_embeddings.inputs_for(encoder, frame.sequences(side))
-        fingerprint = entity_embeddings.identity_fingerprint(names, texts)
-        if cache.names != names or cache.meta["input_sha256"] != fingerprint:
-            raise ValueError(f"{side} cache does not match the staged entity IDs and sequences.")
+        if cache.names != sorted(frame.sequences(side)):
+            raise ValueError(f"{side} cache is not ordered by the staged entity IDs.")
         embeddings[side] = cache
         summaries[side] = entity_embeddings.summarize(directory)
         input_files.append(directory / "entities.json")
         input_files.extend(directory / f"shard-{index:05d}.npz"
                            for index in range(int(cache.shard_of[-1]) + 1))
-    if pair_study.cache_record(summaries) != reference["caches"]:
-        raise ValueError("Staged encoder caches differ from Julian's recorded input metadata.")
+    if pair_study.cache_record(summaries) != expected_caches:
+        raise ValueError("Encoder caches differ from the declared input metadata.")
+    return embeddings, summaries, file_hashes(root, input_files)
 
-    hashes = {path.relative_to(root).as_posix(): sha256(path) for path in input_files}
+
+def extraction_models(reference):
+    from shared_code.encoders import ENCODERS
+
+    return {
+        side: {"checkpoint": ENCODERS[expected["encoder"]].checkpoint,
+               "revision": reference["extraction_revisions"][side]}
+        for side, expected in reference["caches"].items()
+    }
+
+
+def generated_cache_identity(reference, models):
+    return {side: {**expected, "revision": models[side]["revision"]}
+            for side, expected in reference["caches"].items()}
+
+
+def read_inputs(root, reference, stack):
+    frame, splits, split_records, hashes = read_table(root, reference)
+    record_path = workspace_path(root, EXTRACTION_RECORD)
+    record = None
+    expected = reference["caches"]
+    if record_path.exists():
+        record = json.loads(record_path.read_bytes())
+        models = extraction_models(reference)
+        if (record["schema"] != "rpi2241-newton.extraction.v1" or record["state"] != "complete"
+                or record["models"] != models or record["table_sha256"] != hashes):
+            raise ValueError("Newton extraction is incomplete or does not match the declared inputs.")
+        expected = generated_cache_identity(reference, models)
+    embeddings, summaries, cache_hashes = read_caches(root, frame, expected, stack)
+    if record is not None:
+        if record["cache_sha256"] != cache_hashes:
+            raise ValueError("Extracted cache files changed after completion.")
+        hashes.update(file_hashes(root, [record_path]))
+    hashes.update(cache_hashes)
     print(f"Verified RPI2241 table, three splits and both frozen entity caches ({len(hashes)} files).")
     return frame, splits, split_records, embeddings, summaries, hashes
 
@@ -130,6 +195,69 @@ def output_lock(path):
         yield
 
 
+def write_json_atomically(path, record):
+    pending = NamedTemporaryFile("w", encoding="utf-8", dir=path.parent,
+                                 suffix=".partial", delete=False)
+    try:
+        with pending:
+            json.dump(record, pending, indent=2)
+            pending.write("\n")
+        os.replace(pending.name, path)
+    finally:
+        Path(pending.name).unlink(missing_ok=True)
+
+
+def extract_job(root, reference, snapshot, gpu, torch):
+    """Resume only a matching Newton extraction and publish its verified cache hashes."""
+    from shared_code.fusion import entity_embeddings, run_identity
+
+    frame, _, _, table_hashes = read_table(root, reference)
+    record_path = workspace_path(root, EXTRACTION_RECORD)
+    record_path.parent.mkdir(parents=True, exist_ok=True)
+    lock = workspace_path(root, f"{CACHES}/.extraction.lock")
+    with output_lock(lock), ExitStack() as stack:
+        stored = json.loads(record_path.read_bytes()) if record_path.exists() else None
+        if stored is not None and stored["state"] == "complete":
+            read_inputs(root, reference, stack)
+            print("Both Newton entity caches are already complete.")
+            return
+        directories = {side: cache_directory(root, frame, side, expected["encoder"])
+                       for side, expected in reference["caches"].items()}
+        if stored is None and any(d.is_dir() and any(d.iterdir()) for d in directories.values()):
+            read_inputs(root, reference, stack)
+            print("Both prebuilt entity caches are already complete.")
+            return
+        if workspace_path(root, f"{OUTPUTS}/run-inputs.json").exists():
+            raise ValueError("Cache extraction cannot replace the inputs of an existing Newton run.")
+
+        models = extraction_models(reference)
+        producer = run_identity.producer_record(
+            device="cuda:0", repository=root,
+            packages=("numpy", "torch", "transformers", "multimolecule", "huggingface_hub"),
+        )
+        plan = {"schema": "rpi2241-newton.extraction.v1", "source_snapshot_sha256": snapshot,
+                "models": models, "table_sha256": table_hashes, "gpu": gpu,
+                "cuda": torch.version.cuda, "python": producer["python"], "packages": producer["packages"]}
+        if stored is None:
+            stored = {**plan, "state": "building", "initial_job": os.environ["SLURM_JOB_ID"]}
+            write_json_atomically(record_path, stored)
+        elif stored["state"] != "building" or any(stored[key] != value for key, value in plan.items()):
+            raise ValueError("Existing extraction used different sources, inputs, models or runtime.")
+
+        for side, expected in reference["caches"].items():
+            entity_embeddings.extract(
+                frame.sequences(side), directories[side], "cuda:0", modality=expected["modality"],
+                encoder=expected["encoder"], max_tokens=reference["config"]["max_tokens"],
+                revision=models[side]["revision"],
+            )
+        _, _, hashes = read_caches(root, frame, generated_cache_identity(reference, models), stack)
+        write_json_atomically(record_path, {
+            **stored, "state": "complete", "completion_job": os.environ["SLURM_JOB_ID"],
+            "cache_sha256": hashes,
+        })
+    print("Extracted and verified both RPI2241 entity caches. No fits started.")
+
+
 def pin_run(root, output, evidence):
     """Bind the nine jobs to one set of sources, inputs and runtime versions."""
     import fcntl
@@ -144,14 +272,7 @@ def pin_run(root, output, evidence):
             return
         if any(output.glob("rpi2241/held_out_*/*.json")):
             raise ValueError("The output folder already contains fits without a Newton run record.")
-        pending = NamedTemporaryFile("w", encoding="utf-8", dir=output, suffix=".partial", delete=False)
-        try:
-            with pending:
-                json.dump(evidence, pending, indent=2)
-                pending.write("\n")
-            os.replace(pending.name, record)
-        finally:
-            Path(pending.name).unlink(missing_ok=True)
+        write_json_atomically(record, evidence)
 
 
 def train_job(root, args, snapshot_sha256, gpu, torch, reference, inputs):
@@ -201,15 +322,19 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--verify-only", action="store_true", help="verify package sources")
+    mode.add_argument("--verify-table", action="store_true", help="verify the staged pair table and splits")
     mode.add_argument("--verify-inputs", action="store_true", help="verify staged table and caches")
+    mode.add_argument("--extract", action="store_true", help="build and verify entity caches once")
+    mode.add_argument("--batch", type=int, choices=range(9), help="train the indexed row of batches.tsv")
     parser.add_argument("--split", choices=SPLITS)
     parser.add_argument("--seed", choices=SEEDS, type=int)
     parser.add_argument("--expected-gpu", default=EXPECTED_GPU)
     args = parser.parse_args(argv)
-    verify = args.verify_only or args.verify_inputs
-    if verify and (args.split is not None or args.seed is not None):
-        parser.error("Verification takes no split or training seed.")
-    if not verify and (args.split is None or args.seed is None):
+    verify = args.verify_only or args.verify_table or args.verify_inputs
+    whole_run = verify or args.extract or args.batch is not None
+    if whole_run and (args.split is not None or args.seed is not None):
+        parser.error("Verification, extraction and --batch take no separate split or training seed.")
+    if not whole_run and (args.split is None or args.seed is None):
         parser.error("Training requires both --split and --seed.")
 
     root = WORKSPACE.resolve()
@@ -217,13 +342,26 @@ def main(argv=None):
     if args.verify_only:
         return
     if not verify and not os.environ.get("SLURM_JOB_ID"):
-        raise RuntimeError("Training requires an allocated Slurm job.")
+        raise RuntimeError("Extraction and training require an allocated Slurm job.")
 
+    if args.batch is not None:
+        with workspace_path(root, "batches.tsv").open(encoding="utf-8", newline="") as handle:
+            row = list(csv.DictReader(handle, delimiter="\t"))[args.batch]
+        args.split, args.seed = row["held_out"], int(row["seed"])
+    if args.extract:
+        os.environ["HF_HUB_OFFLINE"] = "1"
     sys.path.insert(0, str(root / "Code"))
     import torch
 
     gpu = check_gpu(torch, args.expected_gpu) if not verify else None
     reference = json.loads((root / "input-identity.json").read_bytes())
+    if args.verify_table:
+        read_table(root, reference)
+        print("Verified RPI2241 table, splits and entity identities. No caches opened.")
+        return
+    if args.extract:
+        extract_job(root, reference, snapshot, gpu, torch)
+        return
     with ExitStack() as stack:
         inputs = read_inputs(root, reference, stack)
         if verify:

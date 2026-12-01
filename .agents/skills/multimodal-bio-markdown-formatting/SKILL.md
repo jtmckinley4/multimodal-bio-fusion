@@ -52,7 +52,7 @@ An opening YAML frontmatter block in a skill can also use `---`. Preserve its de
 
 ## Place citations beside their claims
 
-Place a descriptive source link immediately after the supported sentence. A paragraph-end citation is suitable when it clearly supports the whole paragraph. When sentences use different sources or include our interpretation, attach the references to their particular claims and distinguish the interpretation.
+Make each source link part of the sentence that explains what the source supplies, such as evidence for a claim, the origin of a method, or instructions for the reader’s next step. Use descriptive link text and keep each reference beside the claim it supports. When a paragraph draws on several sources or includes our interpretation, make each source’s contribution explicit.
 
 For a sourced equation, identify the reference in the introducing or immediately following prose, including a page, section, figure, or equation number when available. Do not invent missing locators. Label learning links as further reading when they do not support the adjacent claim. Use the shared-documentation workflow to decide what belongs in the reusable source index; do not repeat its whole entry at each citation.
 

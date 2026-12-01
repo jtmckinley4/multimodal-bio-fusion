@@ -250,7 +250,7 @@ def _extraction_identity(encoder, texts, chunk_size, dtype):
         raise ValueError("Token extraction requires at least one input sequence.")
     if type(chunk_size) is not int or chunk_size < 1:
         raise ValueError("chunk_size must be a positive integer.")
-    return {
+    identity = {
         "shard_version": SHARD_VERSION,
         "encoder": encoder.key,
         "checkpoint": encoder.checkpoint,
@@ -262,6 +262,10 @@ def _extraction_identity(encoder, texts, chunk_size, dtype):
         "n_shards": (len(texts) + chunk_size - 1) // chunk_size,
         "input_sha256": input_fingerprint(texts),
     }
+    if encoder.key == "nucleicbert":
+        # The local adapter is part of the pretrained computation, including padding.
+        identity["loader_code_sha256"] = file_fingerprint(Path(__file__).parents[1] / "nucleicbert.py")
+    return identity
 
 
 def _shard_arrays(path):
@@ -636,7 +640,7 @@ def summarize(cache_dir):
 # vocabulary such as DNABERT-2's has no fixed rate and is deliberately absent.
 NUCLEOTIDES_PER_TOKEN = {
     "rnafm": 1, "rinalmo": 1, "hyenadna": 1,     # one token per nucleotide
-    "rnaernie": 1, "ernierna": 1,
+    "rnaernie": 1, "ernierna": 1, "nucleicbert": 1,
     "mrnafm": 3, "calm": 3,                      # one token per codon
 }
 
@@ -673,7 +677,8 @@ def grid_resolution(encoder_key):
 
     kmer: one token per six nucleotides, upsampled by the learned transposed convolution
     (Nucleotide Transformer v2 and 500M). nucleotide: one token per nucleotide, averaged in
-    threes (RNA-FM, RiNALMo, RNAErnie, ERNIE-RNA, HyenaDNA). codon: one token per codon or residue, used as it is
+    threes (RNA-FM, RiNALMo, RNAErnie, ERNIE-RNA, NucleicBERT, HyenaDNA).
+    codon: one token per codon or residue, used as it is
     (mRNA-FM, CaLM, and every protein encoder). An encoder with no fixed rate, DNABERT-2's
     byte-pair vocabulary, raises: placing it on the grid needs an adapter of its own.
     """

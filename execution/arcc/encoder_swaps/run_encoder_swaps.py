@@ -19,7 +19,9 @@ from nbconvert.preprocessors import ExecutePreprocessor
 WORKSPACE = Path(__file__).resolve().parent
 BENCHMARKS = ("cov_vac_degradation", "fungal_expression", "ecoli_proteins", "mrna_stability")
 NOTEBOOK = "Code/stage4/encoder_swaps.ipynb"
-EXPERIMENTS = ("full", "ecoli_ernie")
+ECOLI_EXPERIMENTS = ("ecoli_ernie", "ecoli_nucleicbert")
+EXPERIMENTS = ("full", *ECOLI_EXPERIMENTS)
+NUCLEICBERT_FIT_VARIANTS = {"gated": ("mil",), "remaining": ("concat", "unimodal:rna")}
 
 
 class LiveOutputPreprocessor(ExecutePreprocessor):
@@ -111,7 +113,7 @@ def validate_destinations(workspace, output_root, cache_root, files, purpose):
         raise ValueError("Newton results must stay separate from local pilot outputs.")
 
 
-def validate_extension(workspace, output_root, cache_root, new_cache_root, files):
+def validate_extension(workspace, output_root, cache_root, new_cache_root, files, *, rna_singles=False):
     """An extension may write new RNA caches, never the previously used cache tree."""
     workspace = Path(workspace).resolve()
     output_root, new_cache_root = Path(output_root).resolve(), Path(new_cache_root).resolve()
@@ -126,6 +128,9 @@ def validate_extension(workspace, output_root, cache_root, new_cache_root, files
         raise ValueError("New RNA caches overlap a prepared file.")
     if output_root in {workspace / "outputs", workspace / "pilot_outputs"}:
         raise ValueError("The E. coli extension needs its own output subdirectory.")
+    if rna_singles and any(overlaps(output_root, workspace / parent / "ecoli_ernie")
+                           for parent in ("outputs", "pilot_outputs")):
+        raise ValueError("RNA-only fits require a destination separate from existing fusion results.")
 
 
 def acquire_locks(stack, directory, benchmarks, seeds):
@@ -169,11 +174,14 @@ class NotebookExecution:
         self.experiment = config.get("experiment", "full")
         if self.experiment != self.snapshot.get("experiment", "full"):
             raise ValueError("Requested experiment differs from the prepared snapshot.")
-        if self.experiment == "ecoli_ernie":
+        self.rna_singles = config.get("rna_singles", False)
+        if self.rna_singles and (self.experiment != "ecoli_ernie" or config["mode"] != "train"):
+            raise ValueError("RNA-only follow-up requires E. coli extension training.")
+        if self.experiment in ECOLI_EXPERIMENTS:
             if config["benchmarks"] != ["ecoli_proteins"]:
                 raise ValueError("The E. coli extension cannot run another benchmark.")
             validate_extension(self.root, self.output, config["cache_root"],
-                               config["new_cache_root"], self.files)
+                               config["new_cache_root"], self.files, rna_singles=self.rna_singles)
             if any(overlaps(config["reference_root"], path)
                    for path in (self.root, self.output, config["new_cache_root"])):
                 raise ValueError("The completed reference workspace must remain separate and read-only.")
@@ -237,6 +245,8 @@ class NotebookExecution:
             raise ValueError("Result/checkpoint belongs to another execution cohort; preserve it.")
         if context.get("experiment", "full") != self.experiment:
             raise ValueError("Result/checkpoint belongs to another experiment.")
+        if context.get("rna_singles", False) != self.rna_singles:
+            raise ValueError("Result/checkpoint belongs to another fit panel.")
         if not context.get("launch_record") or not context.get("selection_source_sha256"):
             raise ValueError("Result/checkpoint lacks launch or fixed-selection evidence.")
         if context.get("selection_seed") != 0:
@@ -270,9 +280,15 @@ class NotebookExecution:
                 or settings.get("output_root") != str(self.output)
                 or settings.get("workspace") != str(self.root)
                 or settings.get("experiment", "full") != self.experiment
+                or settings.get("rna_singles", False) != self.rna_singles
                 or settings.get("mode") != "train"
                 or launch.get("status") not in {"running", "completed", "failed_or_interrupted"}):
             raise ValueError("Launch evidence does not describe this training cohort.")
+        if self.experiment == "ecoli_nucleicbert":
+            variants = NUCLEICBERT_FIT_VARIANTS.get(settings.get("nucleicbert_stage"))
+            variant = record.get("variant")
+            if variants is None or (variant is not None and variant not in variants):
+                raise ValueError("Launch evidence does not cover this NucleicBERT fit variant.")
         environment = context.get("kernel_environment")
         if not isinstance(environment, dict) or environment != launch.get("kernel_environment"):
             raise ValueError("Observed kernel environment is missing or differs from its launch.")
@@ -326,7 +342,16 @@ class NotebookExecution:
             },
             "kernel_environment": self.environment,
         }
+        if self.rna_singles:
+            producer["arcc_execution"]["rna_singles"] = True
         return producer
+
+
+def _code_cell_index(notebook, cell_id):
+    matches = [index for index, cell in enumerate(notebook.cells) if cell.get("id") == cell_id]
+    if len(matches) != 1 or notebook.cells[matches[0]].cell_type != "code":
+        raise ValueError(f"Expected one maintained {cell_id} code cell.")
+    return matches[0]
 
 
 def prepare_notebook(notebook, config):
@@ -337,12 +362,7 @@ def prepare_notebook(notebook, config):
     split_settings = any(cell.get("id") == "swaps-run-mode" for cell in notebook.cells)
     settings_ids = (("swaps-run-mode", "swaps-settings", "swaps-locations")
                     if split_settings else ("swaps-settings",))
-    settings_indices = []
-    for cell_id in settings_ids:
-        matches = [i for i, cell in enumerate(notebook.cells) if cell.get("id") == cell_id]
-        if len(matches) != 1 or notebook.cells[matches[0]].cell_type != "code":
-            raise ValueError(f"Expected one maintained {cell_id} code cell.")
-        settings_indices.append(matches[0])
+    settings_indices = [_code_cell_index(notebook, cell_id) for cell_id in settings_ids]
     if settings_indices != sorted(settings_indices):
         raise ValueError("Expected settings order: " + ", ".join(settings_ids))
     # Snapshot/producer identities retain 'full'; only the new notebook uses this label.
@@ -354,6 +374,21 @@ def prepare_notebook(notebook, config):
             cell.outputs = []
             cell.execution_count = None
             cell.metadata.pop("execution", None)
+    nucleicbert_settings = []
+    if notebook_experiment == "ecoli_nucleicbert":
+        stage = config.get("nucleicbert_stage")
+        # Extraction plans one gated fit to discover its cache dependencies only.
+        variants = NUCLEICBERT_FIT_VARIANTS[stage or "gated"]
+        nucleicbert_settings = [
+            "SWAPS = [('rna', 'nucleicbert')]",
+            f"FOCUSED_FIT_VARIANTS = {variants!r}",
+        ]
+        storage_cell = notebook.cells[_code_cell_index(notebook, "swaps-storage-estimate")]
+        storage_cell.source += (
+            "\n\n# Supply the released checkpoint's feature width for the disk estimate.\n"
+            "from shared_code.nucleicbert import HIDDEN_SIZE as NUCLEICBERT_WIDTH\n"
+            "WIDTHS['nucleicbert'] = NUCLEICBERT_WIDTH"
+        )
     source = "\n".join([
         "# Launcher-supplied execution boundary; scientific settings remain above.",
         "import sys", "from pathlib import Path",
@@ -365,16 +400,20 @@ def prepare_notebook(notebook, config):
         f"EXPERIMENT = {notebook_experiment!r}",
         "READ_SAVED_RESULTS = _execution_config['mode'] not in ('train', 'extract')",
         "RUN_TRAINING = _execution_config['mode'] == 'train'",
+        "RUN_ERNIE_RNA_SINGLES = _execution_config.get('rna_singles', False)",
         "RUN_SAVED_COMPARISONS = _execution_config['mode'] == 'report'",
+        "RUN_ECOLI_MRNAFM_COMPARISON = False",
         # Older packaged notebooks use RUN_BOOTSTRAP for the interval switch.
         "RUN_BOOTSTRAP = RUN_SINGLE_SEED_INTERVALS = False", "CACHE_REUSE_ONLY = True",
         "if _execution_config['mode'] == 'extract': CACHE_REUSE_ONLY = False",
         "SEED = _execution_config['seed']", "BENCHMARKS = tuple(_execution_config['benchmarks'])",
         "DEVICE = EXECUTION.device", "CACHE_ROOT = Path(_execution_config['cache_root'])",
-        "NEW_CACHE_ROOT = (Path(_execution_config['new_cache_root']) if EXPERIMENT == 'ecoli_ernie' else None)",
+        f"NEW_CACHE_ROOT = (Path(_execution_config['new_cache_root']) if EXPERIMENT in {ECOLI_EXPERIMENTS!r} else None)",
         "if EXPERIMENT == 'ecoli_ernie':",
         "    SWAPS = [('rna', 'rnaernie'), ('rna', 'ernierna')]",
         "    STABILITY_SWAPS = []",
+        *nucleicbert_settings,
+        f"if EXPERIMENT in {ECOLI_EXPERIMENTS!r}:",
         "    REFERENCE_SWAP_ROOT = Path(_execution_config['reference_root']) / 'outputs/phaseB'",
         "RESULT_PATHS = EXECUTION.result_paths()", "RESULTS_ROOT = RESULT_PATHS.swaps",
         "ORIGINAL_RESULTS = RESULT_PATHS.originals", "COMPARISON_DIR = RESULT_PATHS.analysis_dir",
@@ -391,6 +430,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify-only", action="store_true")
     parser.add_argument("--mode", choices=("train", "report", "extract"))
+    parser.add_argument("--rna-singles", action="store_true",
+                        help="Fit only the two E. coli RNA-only baselines using the existing RNA caches")
+    parser.add_argument("--nucleicbert-stage", choices=tuple(NUCLEICBERT_FIT_VARIANTS),
+                        help="Fit MIL first, then concatenation and RNA-only in the remaining stage")
     parser.add_argument("--experiment", choices=EXPERIMENTS,
                         help="Must match the separately prepared snapshot; defaults to its experiment")
     parser.add_argument("--benchmark", choices=(*BENCHMARKS, "all"))
@@ -413,19 +456,26 @@ def main(argv=None):
     experiment = args.experiment or snapshot.get("experiment", "full")
     if experiment not in EXPERIMENTS or experiment != snapshot.get("experiment", "full"):
         parser.error("Experiment must match the prepared snapshot.")
-    if experiment == "ecoli_ernie" and args.benchmark is None:
+    focused = experiment in ECOLI_EXPERIMENTS
+    if focused and args.benchmark is None:
         args.benchmark = "ecoli_proteins"
-    if experiment == "ecoli_ernie" and args.benchmark != "ecoli_proteins":
+    if focused and args.benchmark != "ecoli_proteins":
         parser.error("The E. coli extension only supports ecoli_proteins.")
-    if experiment == "ecoli_ernie" and args.mode == "report":
+    if args.rna_singles and (experiment != "ecoli_ernie" or args.mode != "train" or args.seed is None):
+        parser.error("--rna-singles requires the E. coli extension, training mode and an explicit seed.")
+    if args.nucleicbert_stage and (experiment != "ecoli_nucleicbert" or args.mode != "train"):
+        parser.error("--nucleicbert-stage is only for NucleicBERT training.")
+    if experiment == "ecoli_nucleicbert" and args.mode == "train" and not args.nucleicbert_stage:
+        parser.error("Choose --nucleicbert-stage gated or remaining for NucleicBERT training.")
+    if focused and args.mode == "report":
         parser.error("The extension has no selected-single/three-seed report; read its saved fit table.")
-    if args.mode == "extract" and experiment != "ecoli_ernie":
+    if args.mode == "extract" and not focused:
         parser.error("Extraction is limited to the explicitly prepared E. coli extension.")
     if args.mode == "extract" and args.seed is not None:
         parser.error("RNA extraction is shared across training seeds; omit --seed.")
     if experiment == "ecoli_ernie" and args.mode == "train" and args.seed is None:
         args.seed = 0
-    if experiment == "ecoli_ernie" and args.reference_root is None:
+    if focused and args.reference_root is None:
         parser.error("The extension requires --reference-root for completed Newton comparison evidence.")
     if not args.mode or not args.benchmark or not args.kernel:
         parser.error("Execution requires --mode, --benchmark and --kernel.")
@@ -446,14 +496,14 @@ def main(argv=None):
             parser.error("Reporting uses CPU and all three seeds; omit --seed and --device cuda.")
         device = "cpu"
     default_output = WORKSPACE / ("outputs" if args.purpose == "newton" else "pilot_outputs")
-    if experiment == "ecoli_ernie":
-        default_output /= "ecoli_ernie"
+    if focused:
+        default_output /= "ecoli_ernie_singles" if args.rna_singles else experiment
     output = (args.output_root or default_output).expanduser().resolve()
     cache = args.cache_root.expanduser().resolve()
     validate_destinations(WORKSPACE, output, cache, files, args.purpose)
     new_cache = (args.new_cache_root or WORKSPACE / "extension_embeddings").expanduser().resolve()
-    if experiment == "ecoli_ernie":
-        validate_extension(WORKSPACE, output, cache, new_cache, files)
+    if focused:
+        validate_extension(WORKSPACE, output, cache, new_cache, files, rna_singles=args.rna_singles)
         reference = args.reference_root.expanduser().resolve()
         if not (reference / "outputs/phaseB/ecoli_proteins/rinalmo").is_dir():
             parser.error("--reference-root lacks the completed Newton E. coli/RiNALMo directory.")
@@ -466,9 +516,12 @@ def main(argv=None):
     benchmarks = BENCHMARKS if args.benchmark == "all" else (args.benchmark,)
     config = {"workspace": str(WORKSPACE), "output_root": str(output), "cache_root": str(cache),
               "mode": args.mode, "purpose": args.purpose, "device": device,
-              "experiment": experiment, "new_cache_root": str(new_cache) if experiment == "ecoli_ernie" else None,
+              "experiment": experiment, "rna_singles": args.rna_singles,
+              "new_cache_root": str(new_cache) if focused else None,
               "reference_root": str(reference) if reference is not None else None,
               "benchmarks": list(benchmarks), "seed": args.seed or 0, "expected_gpu": args.expected_gpu}
+    if experiment == "ecoli_nucleicbert":
+        config["nucleicbert_stage"] = args.nucleicbert_stage
     import nbformat
     with ExitStack() as stack:
         seeds = (args.seed,) if args.mode == "train" else (0, 1, 2)
@@ -485,8 +538,9 @@ def main(argv=None):
         record = {"status": "running", "started_utc": datetime.now(timezone.utc).isoformat(),
                   "configuration": config, "snapshot_sha256": sha256(WORKSPACE / "source-snapshot.json"),
                   "source_commit": snapshot.get("source_commit"), "execution_source_sha256": files,
-                  "selection": ("historical seed-0 MIL penalty only; new single baseline not selected"
-                                if experiment == "ecoli_ernie" else "preserved historical seed-0 validation choices"),
+                  "selection": ("fixed RNA-only controls, no selection across singles" if args.rna_singles else
+                                "historical seed-0 MIL penalty only; new single baseline not selected"
+                                if focused else "preserved historical seed-0 validation choices"),
                   "host": platform.node(), "launcher_python": sys.version,
                   "slurm_job_id": os.environ.get("SLURM_JOB_ID"),
                   "executed_notebook": str(executed_path.relative_to(WORKSPACE))}

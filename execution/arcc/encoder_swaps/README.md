@@ -1,8 +1,8 @@
 # Encoder swaps on Newton
 
-The encoder-swap notebook compares what changes when we replace one DNA, RNA or protein encoder at a time. It already contains the saved [four-benchmark findings](../../../Code/stage4/encoder_swaps.ipynb#Newton-three-seed-findings) and [E. coli RNA comparison](../../../Code/stage4/encoder_swaps.ipynb#Replacing-RiNALMo-with-RNAErnie-and-ERNIE-RNA). For account access, file transfers, Conda and job monitoring, follow the [shared Newton guide](../README.md).
+The encoder-swap notebook compares what changes when we replace one DNA, RNA or protein encoder at a time. It already contains the saved [four-benchmark findings](../../../Code/stage4/encoder_swaps.ipynb#Newton-three-seed-findings) and [E. coli RNA comparison](../../../Code/stage4/encoder_swaps.ipynb#E.-coli-RNA-follow-up). For account access, file transfers, Conda and job monitoring, follow the [shared Newton guide](../README.md).
 
-[Prepare the original panel](#prepare-the-original-panel) · [Prepare the E. coli RNA extension](#prepare-the-e-coli-rna-extension) · [Update an existing workspace](#update-an-existing-workspace)
+[Prepare the original panel](#prepare-the-original-panel) · [Prepare the E. coli RNA extension](#prepare-the-e-coli-rna-extension) · [Fit the E. coli RNA-only controls](#fit-the-e-coli-rna-only-controls) · [Update an existing workspace](#update-an-existing-workspace)
 
 ## Prepare the original panel
 
@@ -122,6 +122,117 @@ sbatch --job-name="ecoli-ernie-train-seed${ARCC_SEED}" \
 From `ARCC_OUTPUT_ROOT`, download the fit and prediction JSONs in `phaseB/` and the matching `logs/` records. Put them under `outputs/ecoli_ernie/` in a separate local result folder and keep the source snapshot for those launches. Keep `extension_embeddings/` on Newton. [Download results](../README.md#download-results)
 
 To read a new return, keep `READ_SAVED_RESULTS = True` and set `ECOLI_FOLLOWUP_WORKSPACE` to the extension's local folder containing `outputs/`. `FOUR_BENCHMARK_WORKSPACE` selects the original cohort used as its reference. Either setting can remain `None` to use that study's repository default. The default four-benchmark Newton view can read both returns together; select `EXPERIMENT = "ecoli_ernie"` for a focused view. [Verified extension return](../../../docs/run-records.md#2026-11-19-verified-newton-return-for-e-coli-gates-and-attention)
+
+## Fit the E. coli RNA-only controls
+
+One native RNA-only TextCNN head per encoder and seed gives [six new fits](ecoli_ernie_singles_batches.tsv). Each fit uses the same split, training budget and frozen RNA cache as the completed fusion fits. It needs only the RNA cache, so skip model downloads and extraction when those two caches are already present. The fusion scores and predictions stay in their original return.
+
+[Update the local E. coli extension package](#update-an-existing-workspace), then copy the updated source files into its Newton workspace. Leave the existing `extension_embeddings/` and `outputs/` on Newton. Set the paths to the current locations before checking the upload.
+
+```bash
+export ARCC_PROJECT_ROOT="$HOME/multi-modal-fusion/ecoli-rna-extension"
+export ARCC_REFERENCE_ROOT="$HOME/multi-modal-fusion/encoder-swaps"
+export ARCC_CACHE_ROOT="$ARCC_REFERENCE_ROOT/Code/stage3/embeddings"
+export ARCC_NEW_CACHE_ROOT="$ARCC_PROJECT_ROOT/extension_embeddings"
+export ARCC_OUTPUT_ROOT="$ARCC_PROJECT_ROOT/outputs/ecoli_ernie_singles"
+cd "$ARCC_PROJECT_ROOT"
+python -B run_encoder_swaps.py --verify-only
+(
+  set -e
+  for encoder in rnaernie ernierna; do
+    meta="$ARCC_NEW_CACHE_ROOT/ecoli_proteins/$encoder/meta.json"
+    if [[ ! -r "$meta" ]]; then
+      printf 'Missing or unreadable: %s\n' "$meta" >&2
+      exit 1
+    fi
+    printf 'Readable: %s\n' "$meta"
+  done
+)
+```
+
+Check that both metadata files are readable. The training job verifies the complete caches and stops if they need extraction or repair. Set the resource limits after checking the upload and GPU. The three array tasks can run in parallel because they read the same frozen caches and write separate seeds. Use `--array=0-2%1` to run one at a time when GPU slots are limited.
+
+```bash
+mkdir -p outputs/logs "$ARCC_OUTPUT_ROOT/logs"
+export ARCC_OPERATION=train ARCC_RNA_SINGLES=1
+sbatch --parsable --array=0-2 --job-name=ecoli-ernie-singles \
+  --account="${ARCC_ACCOUNT:?}" --partition=normal --qos=normal \
+  --gres=gpu:nvidia_h100_pcie:1 --cpus-per-task="${ARCC_CPUS:?}" \
+  --mem="${ARCC_MEM:?}" --time="${ARCC_TIME:?}" --dependency="afterok:${PREFLIGHT_JOB:?}" \
+  newton_ernie.sbatch.example
+```
+
+Return `outputs/ecoli_ernie_singles/phaseB/`, its matching launch and scheduler logs, and the updated source snapshot. Place the new output under `outputs/` alongside `ecoli_ernie/` in the same local return. In the encoder-swap notebook's saved-results view, the E. coli section shows each fusion head's gain over the corresponding RNA-only fit in percentage points. The comparison checks matching recorded rows, split, RNA cache and predictions, and fills the mean only after all three paired seeds return. This measures the gain over the same RNA encoder alone. [Gantt and Details, task 24](../../../docs/Research_Project_Plan_Gantt.xlsx)
+
+## NucleicBERT on E. coli
+
+The NucleicBERT follow-up uses the same 4,450 E. coli rows and split, including 712 held-out rows, with the existing NT v2 100M and ESM-2 8M embeddings. It keeps the BLF head recipe and the historical MIL penalty of 0.01. The nine fits are MIL gating, concatenation, and native RNA-only for seeds 0–2. The [pretrained checkpoint and loader notes](../../../docs/sources.md#nucleicbert-checkpoint-and-tokenizer) explain how the 999-base inputs fit the model's context. [Gantt and Details, task 24](../../../docs/Research_Project_Plan_Gantt.xlsx)
+
+Prepare a separate upload from the repository root on your computer.
+
+```powershell
+python -B execution/arcc/prepare.py encoder_swaps --experiment ecoli_nucleicbert --destination "../ARCC Ecoli NucleicBERT"
+```
+
+Sync that folder to `~/multi-modal-fusion/ecoli-nucleicbert`. On Newton, activate the existing environment, locate the completed encoder-swap workspace, and verify the upload. The base checkpoint is 1.6 GB and the RNA cache is about 5.0 GiB before metadata.
+
+```bash
+export ARCC_PROJECT_ROOT="$HOME/multi-modal-fusion/ecoli-nucleicbert"
+export ARCC_REFERENCE_ROOT="$HOME/multi-modal-fusion/encoder-swaps"
+export ARCC_CACHE_ROOT="$ARCC_REFERENCE_ROOT/Code/stage3/embeddings"
+export NUCLEICBERT_CHECKPOINT="$HOME/multi-modal-fusion/model-cache/nucleicbert/pretrained.pt"
+cd "$ARCC_PROJECT_ROOT"
+python -B run_encoder_swaps.py --verify-only
+```
+
+Stage the base weights directly on Newton if the checkpoint path is empty. The loader checks the published checksum again before loading.
+
+```bash
+(
+  set -euo pipefail
+  if [[ ! -f "$NUCLEICBERT_CHECKPOINT" ]]; then
+    mkdir -p "$(dirname "$NUCLEICBERT_CHECKPOINT")"
+    curl --fail --location --retry 3 \
+      https://zenodo.org/records/16989562/files/pretrained.pt \
+      --output "$NUCLEICBERT_CHECKPOINT.part"
+    printf '170a248d9e82dc9707c00ee7b4e0ac8d  %s\n' "$NUCLEICBERT_CHECKPOINT.part" | md5sum -c -
+    mv "$NUCLEICBERT_CHECKPOINT.part" "$NUCLEICBERT_CHECKPOINT"
+  else
+    printf '170a248d9e82dc9707c00ee7b4e0ac8d  %s\n' "$NUCLEICBERT_CHECKPOINT" | md5sum -c -
+  fi
+)
+```
+
+When ready to queue, use the [Newton launcher](newton_nucleicbert.sbatch.example) for the three stages. Set the account, environment, kernel, and observed GPU name as in [Newton setup](../README.md). The first job loads the real checkpoint and validates the token arrays during extraction. The gated array waits for extraction to pass, and the remaining array waits for all three gated fits.
+
+1. Set `ARCC_OPERATION=extract` for one job to build the new RNA embeddings.
+2. Set `ARCC_OPERATION=train` and `ARCC_NUCLEICBERT_STAGE=gated` for array `0-2`, dependent on extraction.
+3. Set `ARCC_NUCLEICBERT_STAGE=remaining` for array `0-2`, dependent on the gated array. Each task fits concatenation and then RNA-only for its seed.
+
+```bash
+(
+  set -euo pipefail
+  cd "$ARCC_PROJECT_ROOT"
+  mkdir -p outputs/logs outputs/ecoli_nucleicbert/{logs,notebooks}
+  flags=(--parsable --export=ALL --account="${ARCC_ACCOUNT:?}"
+    --partition=normal --qos=normal --gres=gpu:nvidia_h100_pcie:1
+    --cpus-per-task=4 --mem=32G)
+  launcher=newton_nucleicbert.sbatch.example
+  extract=$(ARCC_OPERATION=extract sbatch "${flags[@]}" --job-name=nucleicbert-extract \
+    --time=02:00:00 "$launcher")
+  printf 'NucleicBERT extraction %s\n' "$extract"
+  gated=$(ARCC_OPERATION=train ARCC_NUCLEICBERT_STAGE=gated \
+    sbatch "${flags[@]}" --job-name=nucleicbert-gated --array=0-2 \
+    --time=01:00:00 --dependency="afterok:${extract%%;*}" "$launcher")
+  printf 'NucleicBERT gated %s\n' "$gated"
+  remaining=$(ARCC_OPERATION=train ARCC_NUCLEICBERT_STAGE=remaining \
+    sbatch "${flags[@]}" --job-name=nucleicbert-remaining --array=0-2 \
+    --time=02:00:00 --dependency="afterok:${gated%%;*}" "$launcher")
+  printf 'NucleicBERT concatenation and RNA-only %s\n' "$remaining"
+)
+```
+
+Return the nine JSONs with predictions under `outputs/ecoli_nucleicbert/phaseB/`, the launch logs, and the source snapshot. On your computer, place them under `Code/stage4/results/newton_ecoli_nucleicbert/`, preserving the `outputs/` paths. The [E. coli RNA follow-up](../../../Code/stage4/encoder_swaps.ipynb#E.-coli-RNA-follow-up) adds NucleicBERT to the raw accuracy table and the gain plot after verifying all nine fits.
 
 ## Update an existing workspace
 
