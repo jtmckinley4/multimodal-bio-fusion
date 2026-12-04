@@ -240,12 +240,20 @@ class MambaNewtonTests(unittest.TestCase):
         self.assertIn("No fits started", checked.stdout)
         self.assertFalse(output.exists())
 
+        pilot = self.launch(target, *job, "--design", "uncoupled_mamba")
+        self.assertEqual(pilot.returncode, 0, pilot.stderr)
+        self.assertIn("1/1 fit records complete", pilot.stdout)
+        pilot_file, = output.glob("ecoli_proteins__*__seed1.json")
+        self.assertIn("__uncoupled_mamba__", pilot_file.name)
+        pilot_bytes = pilot_file.read_bytes()
+
         # Row 1 of the schedule is E. coli at seed 1, the job named explicitly below.
         first = self.launch(target, "--batch", "1", "--cache-root", str(cache_root))
         self.assertEqual(first.returncode, 0, first.stderr)
         self.assertIn("3/3 fit records complete", first.stdout)
         fits = sorted(output.glob("ecoli_proteins__*__seed1.json"))
         self.assertEqual(len(fits), 3)
+        self.assertEqual(pilot_file.read_bytes(), pilot_bytes)
         pinned = json.loads((output / "run-inputs.json").read_bytes())
         self.assertEqual(pinned["settings"]["tconv"], "equation")
         self.assertEqual(set(pinned["caches"]), {"dna", "rna", "prot"})

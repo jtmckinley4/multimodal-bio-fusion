@@ -81,40 +81,36 @@ ax.grid(axis="x"); ax.set_axisbelow(True)
 ax.tick_params(axis="y", length=0)
 # group separator between row 6 and 7
 ax.axhline(0.5, color=AXIS, lw=0.8, ls=(0, (3, 2)))
-ax.text(0.02, 6.62, "all three encoders read one coding sequence", fontsize=6.3 * F, color=MUTED, va="bottom")
+ax.text(0.02, 6.62, "inputs derived from one supplied sequence", fontsize=6.3 * F, color=MUTED, va="bottom")
 ax.text(0.02, 0.5 - 0.95, "three different molecules, no codon grid", fontsize=6.3 * F, color=MUTED, va="bottom")
 ax.set_ylim(-1.1, n + 0.15)
 # legend, figure level
-h1 = ax.scatter([], [], s=44, facecolor=SURFACE, edgecolor=INK, lw=1.3, label="best single encoder")
-h2 = ax.scatter([], [], s=44, color=INK, label="best fusion head")
-h3 = ax.scatter([], [], s=44, color=WIN, label="best fusion head, gain resolved")
+h1 = ax.scatter([], [], s=44, facecolor=SURFACE, edgecolor=INK, lw=1.3, label="validation-selected single")
+h2 = ax.scatter([], [], s=44, color=INK, label="fusion model")
+h3 = ax.scatter([], [], s=44, color=WIN, label="fusion model, interval above zero")
 fig.legend(handles=[h1, h2, h3], loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3, handletextpad=0.3, columnspacing=1.6, fontsize=6.8 * F)
 # arrow: E. coli phase A -> phase B, drawn on the score panel
 ya, yb = y[4], y[5]
 ax.add_patch(FancyArrowPatch((0.517, ya - 0.28), (0.587, yb + 0.28), arrowstyle="-|>", mutation_scale=8,
                              color=MUTED, lw=0.9, connectionstyle="arc3,rad=-0.3", zorder=4))
-ax.text(0.02, (ya + yb) / 2, ("swap RNA-FM\nfor mRNA-FM:\nsingle +8 pts" if SLIDE else "swap RNA-FM for\nmRNA-FM: the single\nencoder gains 8 points"), ha="left", va="center", fontsize=6.0 * F, color=MUTED, linespacing=1.2)
+ax.text(0.02, (ya + yb) / 2, "Selected single:\nESM-2 to mRNA-FM\n+7.0 pp accuracy", ha="left", va="center", fontsize=6.0 * F, color=MUTED, linespacing=1.2)
 
 # ---------------------------------------------------------------- (b) the difference
-bx.set_title("b   Fusion minus best single encoder, 95% interval")
+bx.set_title("b   Fusion minus selected single, 95% interval")
 bx.axvline(0, color=INK2, lw=0.9)
 for yi, (lab, sn, sv, fn, fv, d, lo, hi, res, met) in zip(y, ROWS):
     bx.plot([lo, hi], [yi, yi], color=WIN if res else INK, lw=1.4, zorder=2)
     bx.scatter([d], [yi], s=44, facecolor=(WIN if res else SURFACE), edgecolor=(WIN if res else INK), lw=1.3, zorder=3)
-    verdict = "fusion wins" if res else "tie"
-    if lab.startswith("E. coli, mRNA-FM"):
-        verdict = "tie: the gain is gone"
-    if lab.endswith("unseen sequences"):
-        verdict = "tie, leans fusion"
+    verdict = "interval above zero" if res else "interval includes zero"
     bx.text(0.125, yi, verdict, ha="left", va="center", fontsize=6.8 * F, color=(WIN if res else INK2),
             fontweight="bold" if res else "normal")
-    dtext = f"{d:+.3f}" if not met else f"{d * 100:+.1f} pts"
+    dtext = f"{d:+.3f}" if not met else f"{d * 100:+.1f} pp"
     bx.text(lo - 0.006, yi, dtext, ha="right", va="center", fontsize=6.4 * F, color=INK2)
 bx.set_yticks(y); bx.set_yticklabels([])
 bx.tick_params(axis="y", length=0)
 bx.set_xlim(-0.09, 0.27)
 bx.set_xticks([-0.05, 0, 0.05, 0.1]); bx.set_xticklabels(["-0.05", "0", "0.05", "0.10"])
-bx.set_xlabel("fusion minus single (interval excludes 0: resolved)", fontsize=7.5 * F)
+bx.set_xlabel("test score difference (pp for E. coli)", fontsize=7.5 * F)
 for side in ("top", "right", "left"):
     bx.spines[side].set_visible(False)
 bx.grid(axis="x"); bx.set_axisbelow(True)
@@ -122,7 +118,7 @@ bx.axhline(0.5, color=AXIS, lw=0.8, ls=(0, (3, 2)))
 bx.set_ylim(-1.1, n + 0.15)
 
 if not SLIDE:
-    fig.text(0.01, -0.03, "Best single encoder and best head chosen on validation, scored on the published test split; paired bootstrap, "
+    fig.text(0.01, -0.03, "Displayed fusion models and validation-selected single-encoder references; paired bootstrap, "
              "4,000 draws, seeds averaged inside each draw, repeated sequences resampled together. GTEx: IsoFormer's aggregator, one seed.",
              fontsize=6.3 * F, color=MUTED, va="top")
 name = "fusion_vs_single_slide" if SLIDE else "fusion_vs_single"

@@ -60,7 +60,7 @@ def verify_package(root):
     }
     if not required <= names:
         raise ValueError(f"Missing package entries: {sorted(required - names)}")
-    print(f"Verified {len(names)} prepared source files.")
+    print(f"Verified {len(names)} files against the prepared source snapshot.")
     return hashlib.sha256(contents).hexdigest()
 
 
@@ -91,7 +91,7 @@ def read_table(root, reference):
     input_files = [workspace_path(root, f"inputs/rpi2241/{name}") for name in names]
     frame = pair_sources.read_pair_dataset(table_dir)
     if pair_study.table_record(frame) != reference["table"]:
-        raise ValueError("Staged RPI2241 table differs from Julian's recorded table.")
+        raise ValueError("Parsed RPI2241 pairs or table metadata differ from the recorded input identity.")
     splits = {name: pair_tasks.disjoint_split(frame, held_out=name, seed=reference["split_seed"])
               for name in SPLITS}
     split_records = {name: pair_study.split_record(split) for name, split in splits.items()}
@@ -315,7 +315,7 @@ def train_job(root, args, snapshot_sha256, gpu, torch, reference, inputs):
                                      device="cuda:0", keys=keys, producer=producer)
         if set(panel["results"]) != set(keys):
             raise RuntimeError("The job ended without all six declared fit records.")
-        print(f"6/6 fit records complete ({len(panel['reused'])} resumed from this Newton run).")
+        print(f"6/6 fit records complete ({len(panel['reused'])} reused from this Newton run).")
 
 
 def main(argv=None):

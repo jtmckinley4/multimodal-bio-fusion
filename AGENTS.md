@@ -29,6 +29,8 @@ For executable Python and notebook design, implementation, debugging, or review,
 
 ## Shared documentation and sources
 
+When explaining or reporting project work in chat, notebooks, guides or slides, use the experiment names, model names and comparison labels from the governing source. For Mina’s protocol, use the step number and name from the [Stage 4 protocol map](Code/stage4/README.md#organize-the-preparation-notebooks-around-questions), and use her A–E labels when discussing Step 6. Define unfamiliar terms once in plain language and reuse the same term. Identify team choices and adaptations explicitly. Keep code keys, paths, job names and historical result labels when readers need to locate the implementation or evidence. Name the reference when reporting a gain.
+
 For shared documentation and source retention, read and apply the repository's [shared-documentation workflow](.agents/skills/multimodal-bio-shared-documentation/SKILL.md). It owns purpose, tone, attribution, and source context.
 
 For shared Markdown or notebook Markdown presentation, read and apply the repository's [Markdown-formatting workflow](.agents/skills/multimodal-bio-markdown-formatting/SKILL.md). It owns headings, layout, citation placement, and notebook conventions. Read only the relevant guidance and keep its rules in the maintained workflow.

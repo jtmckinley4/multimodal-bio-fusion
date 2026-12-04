@@ -1,4 +1,4 @@
-"""Inventory or copy a new source-only A2-A6 workspace; no datasets or caches."""
+"""List or copy the source files for a Newton workspace covering Steps 2–6."""
 
 from datetime import datetime, timezone
 import hashlib

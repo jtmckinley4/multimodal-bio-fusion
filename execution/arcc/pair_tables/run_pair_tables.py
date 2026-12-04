@@ -65,7 +65,7 @@ def verify_package(root):
     }
     if not required <= names:
         raise ValueError(f"Missing package entries: {sorted(required - names)}")
-    print(f"Verified {len(names)} prepared source files.")
+    print(f"Verified {len(names)} files against the prepared source snapshot.")
     return hashlib.sha256(contents).hexdigest()
 
 
@@ -93,7 +93,7 @@ def check_gpu(torch, expected_gpu):
 
 
 def read_table(root, table, reference):
-    """Match the staged table, its three splits and its entity strings to the built table.
+    """Match parsed pairs and labels, the three splits and the ordered encoder inputs.
 
     The comparison is on content the readers return, not file bytes, so a checkout that
     rewrote line endings still passes while a changed pair, label, group or sequence fails.
@@ -106,7 +106,7 @@ def read_table(root, table, reference):
     expected = reference["tables"][table]
     frame = pair_sources.read_pair_dataset(table_dir)
     if pair_study.table_record(frame) != expected["table"]:
-        raise ValueError(f"Staged {table} table differs from the recorded built table.")
+        raise ValueError(f"Parsed {table} pairs or table metadata differ from the recorded input identity.")
     splits = {name: pair_tasks.disjoint_split(frame, held_out=name, seed=reference["split_seed"])
               for name in SPLITS}
     split_records = {name: pair_study.split_record(split) for name, split in splits.items()}
@@ -330,7 +330,7 @@ def train_job(root, args, snapshot_sha256, gpu, torch, table, expected, config, 
                                      device=DEVICE, keys=keys, producer=producer)
         if set(panel["results"]) != set(keys):
             raise RuntimeError("The job ended without all six declared fit records.")
-        print(f"6/6 fit records complete ({len(panel['reused'])} resumed from this Newton run).")
+        print(f"6/6 fit records complete ({len(panel['reused'])} reused from this Newton run).")
 
 
 def main(argv=None):
@@ -338,7 +338,7 @@ def main(argv=None):
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--verify-only", action="store_true", help="verify package sources")
     mode.add_argument("--verify-table", action="store_true",
-                      help="verify staged tables, splits and entity strings")
+                      help="verify parsed pair tables, splits and ordered encoder inputs")
     mode.add_argument("--verify-inputs", action="store_true",
                       help="verify staged tables and their completed entity caches")
     mode.add_argument("--extract", action="store_true", help="embed one table's entities")

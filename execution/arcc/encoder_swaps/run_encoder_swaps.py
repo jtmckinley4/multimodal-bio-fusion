@@ -20,8 +20,13 @@ WORKSPACE = Path(__file__).resolve().parent
 BENCHMARKS = ("cov_vac_degradation", "fungal_expression", "ecoli_proteins", "mrna_stability")
 NOTEBOOK = "Code/stage4/encoder_swaps.ipynb"
 ECOLI_EXPERIMENTS = ("ecoli_ernie", "ecoli_nucleicbert")
-EXPERIMENTS = ("full", *ECOLI_EXPERIMENTS)
+RNA_SWAP_EXPERIMENT = "rna_encoder_swaps"
+RNA_SWAP_BENCHMARKS = ("cov_vac_degradation", "fungal_expression", "mrna_stability")
+RNA_SWAP_ENCODERS = ("rnaernie", "ernierna", "nucleicbert")
+RNA_EXPERIMENTS = (*ECOLI_EXPERIMENTS, RNA_SWAP_EXPERIMENT)
+EXPERIMENTS = ("full", *RNA_EXPERIMENTS)
 NUCLEICBERT_FIT_VARIANTS = {"gated": ("mil",), "remaining": ("concat", "unimodal:rna")}
+RNA_SWAP_FIT_VARIANTS = ("mil", "concat", "unimodal:rna")
 
 
 class LiveOutputPreprocessor(ExecutePreprocessor):
@@ -127,7 +132,7 @@ def validate_extension(workspace, output_root, cache_root, new_cache_root, files
     if any(overlaps(new_cache_root, package_path(workspace, name)) for name in files):
         raise ValueError("New RNA caches overlap a prepared file.")
     if output_root in {workspace / "outputs", workspace / "pilot_outputs"}:
-        raise ValueError("The E. coli extension needs its own output subdirectory.")
+        raise ValueError("An RNA extension needs its own output subdirectory.")
     if rna_singles and any(overlaps(output_root, workspace / parent / "ecoli_ernie")
                            for parent in ("outputs", "pilot_outputs")):
         raise ValueError("RNA-only fits require a destination separate from existing fusion results.")
@@ -161,6 +166,49 @@ def save_record(path, record):
     os.replace(temporary, path)
 
 
+def verify_rinalmo_reference(reference_root, benchmark, rows, old_caches, verification):
+    """Bind the extension to the original RiNALMo cohort and both unchanged caches."""
+    from shared_code.fusion import run_identity
+
+    if set(old_caches) != {"dna", "prot"}:
+        raise ValueError("RNA Encoder Swaps requires the original DNA and protein caches.")
+    reference = (Path(reference_root) / "outputs/phaseB" / benchmark / "rinalmo" /
+                 f"{benchmark}__concat__lambda0.0__ch100__equation__seed0.json")
+    saved = json.loads(reference.read_text(encoding="utf-8"))
+    recorded = run_identity.recorded_blf_inputs(saved)
+    if (saved["benchmark"], saved["variant"], saved["config"]["seed"], recorded["encoders"]) != (
+            benchmark, "concat", 0, {"dna": "ntv2_100m", "rna": "rinalmo", "prot": "esm2_8m"}):
+        raise ValueError(f"{benchmark}: unexpected reference benchmark, model or encoder mapping.")
+    caches = saved["identity"]["inputs"]["caches"]
+    for modality, directory in old_caches.items():
+        actual = run_identity.cache_record(directory, verification=verification)
+        if actual != caches[modality]:
+            raise ValueError(f"{benchmark}: {modality} cache differs from the saved RiNALMo reference.")
+    expected = run_identity.blf_identity(
+        rows=rows, benchmark=benchmark, variant="concat", config=saved["config"],
+        encoders=recorded["encoders"], caches=caches, task="regression",
+    )
+    if expected != saved["identity"]:
+        raise ValueError(f"{benchmark}: rows, targets, partitions or recipe differ from the reference.")
+    return sha256(reference)
+
+
+def verify_rna_swap_tokenizer(encoder, texts):
+    """Refuse inputs that alter positional correspondence before loading weights."""
+    from shared_code.encoders import load_tokenizer
+    from shared_code.fusion.token_embeddings import structural_token_ids
+
+    tokenizer = load_tokenizer(encoder)
+    framing = structural_token_ids(tokenizer)
+    limit = min(encoder.max_len, getattr(tokenizer, "model_max_length", encoder.max_len))
+    for text in dict.fromkeys(texts):
+        ids = tokenizer(text)["input_ids"]
+        if (len(ids) > limit
+                or sum(token not in framing for token in ids) != len(text)
+                or getattr(tokenizer, "unk_token_id", None) in ids):
+            raise ValueError(f"{encoder.key}: an input of length {len(text)} does not preserve all bases.")
+
+
 class NotebookExecution:
     """Execution paths and producer checks; no scientific model configuration."""
 
@@ -180,6 +228,11 @@ class NotebookExecution:
         if self.experiment in ECOLI_EXPERIMENTS:
             if config["benchmarks"] != ["ecoli_proteins"]:
                 raise ValueError("The E. coli extension cannot run another benchmark.")
+        if self.experiment == RNA_SWAP_EXPERIMENT:
+            if (len(config["benchmarks"]) != 1 or config["benchmarks"][0] not in RNA_SWAP_BENCHMARKS
+                    or config.get("rna_encoder") not in RNA_SWAP_ENCODERS):
+                raise ValueError("Choose one benchmark from the three-benchmark panel and RNA encoder.")
+        if self.experiment in RNA_EXPERIMENTS:
             validate_extension(self.root, self.output, config["cache_root"],
                                config["new_cache_root"], self.files, rna_singles=self.rna_singles)
             if any(overlaps(config["reference_root"], path)
@@ -289,6 +342,12 @@ class NotebookExecution:
             variant = record.get("variant")
             if variants is None or (variant is not None and variant not in variants):
                 raise ValueError("Launch evidence does not cover this NucleicBERT fit variant.")
+        if self.experiment == RNA_SWAP_EXPERIMENT and (
+                settings.get("rna_encoder") != self.config["rna_encoder"]
+                or record.get("variant") not in (None, *RNA_SWAP_FIT_VARIANTS)
+                or not context.get("rinalmo_reference_sha256")
+                or context["rinalmo_reference_sha256"] != launch.get("rinalmo_reference_sha256")):
+            raise ValueError("Launch evidence does not cover this RNA encoder or fit variant.")
         environment = context.get("kernel_environment")
         if not isinstance(environment, dict) or environment != launch.get("kernel_environment"):
             raise ValueError("Observed kernel environment is missing or differs from its launch.")
@@ -313,6 +372,8 @@ class NotebookExecution:
             paths = list((self.output / "phaseA" / key).glob("*.json"))
             paths += list((self.output / "phaseB" / key).glob("*/*.json"))
             for path in paths:
+                if self.experiment == RNA_SWAP_EXPERIMENT and path.parent.name != self.config["rna_encoder"]:
+                    continue
                 try:
                     self.require_producer(json.loads(path.read_text(encoding="utf-8")))
                 except (ValueError, TypeError, AttributeError) as error:
@@ -326,6 +387,21 @@ class NotebookExecution:
         self.require_producer(payload)
         del payload
         train.checkpoint_preflight(path, requested)
+
+    def check_rna_swap_inputs(self, benchmark, rows, old_caches, verification):
+        """Check the exact comparison cohort before extraction or fitting."""
+        from shared_code.encoders import ENCODERS
+        from shared_code.fusion.token_embeddings import inputs_for_rows
+
+        if self.config["mode"] == "extract":
+            encoder = ENCODERS[self.config["rna_encoder"]]
+            verify_rna_swap_tokenizer(encoder, inputs_for_rows(encoder, rows["sequence"].tolist()))
+        self.rinalmo_reference_sha256 = verify_rinalmo_reference(
+            self.config["reference_root"], benchmark, rows, old_caches, verification)
+        launch = Path(self.config["launch_record"])
+        record = json.loads(launch.read_text(encoding="utf-8"))
+        record["rinalmo_reference_sha256"] = self.rinalmo_reference_sha256
+        save_record(launch, record)
 
     def producer(self, plan):
         from shared_code.fusion import run_identity
@@ -344,6 +420,8 @@ class NotebookExecution:
         }
         if self.rna_singles:
             producer["arcc_execution"]["rna_singles"] = True
+        if self.experiment == RNA_SWAP_EXPERIMENT:
+            producer["arcc_execution"]["rinalmo_reference_sha256"] = self.rinalmo_reference_sha256
         return producer
 
 
@@ -374,15 +452,22 @@ def prepare_notebook(notebook, config):
             cell.outputs = []
             cell.execution_count = None
             cell.metadata.pop("execution", None)
-    nucleicbert_settings = []
+    focused_settings = []
     if notebook_experiment == "ecoli_nucleicbert":
         stage = config.get("nucleicbert_stage")
         # Extraction plans one gated fit to discover its cache dependencies only.
         variants = NUCLEICBERT_FIT_VARIANTS[stage or "gated"]
-        nucleicbert_settings = [
+        focused_settings = [
             "SWAPS = [('rna', 'nucleicbert')]",
             f"FOCUSED_FIT_VARIANTS = {variants!r}",
         ]
+    if notebook_experiment == RNA_SWAP_EXPERIMENT:
+        focused_settings = [
+            f"SWAPS = [('rna', {config['rna_encoder']!r})]",
+            f"FOCUSED_FIT_VARIANTS = {RNA_SWAP_FIT_VARIANTS!r}",
+        ]
+    if notebook_experiment == "ecoli_nucleicbert" or (
+            notebook_experiment == RNA_SWAP_EXPERIMENT and config["rna_encoder"] == "nucleicbert"):
         storage_cell = notebook.cells[_code_cell_index(notebook, "swaps-storage-estimate")]
         storage_cell.source += (
             "\n\n# Supply the released checkpoint's feature width for the disk estimate.\n"
@@ -408,12 +493,12 @@ def prepare_notebook(notebook, config):
         "if _execution_config['mode'] == 'extract': CACHE_REUSE_ONLY = False",
         "SEED = _execution_config['seed']", "BENCHMARKS = tuple(_execution_config['benchmarks'])",
         "DEVICE = EXECUTION.device", "CACHE_ROOT = Path(_execution_config['cache_root'])",
-        f"NEW_CACHE_ROOT = (Path(_execution_config['new_cache_root']) if EXPERIMENT in {ECOLI_EXPERIMENTS!r} else None)",
+        f"NEW_CACHE_ROOT = (Path(_execution_config['new_cache_root']) if EXPERIMENT in {RNA_EXPERIMENTS!r} else None)",
         "if EXPERIMENT == 'ecoli_ernie':",
         "    SWAPS = [('rna', 'rnaernie'), ('rna', 'ernierna')]",
         "    STABILITY_SWAPS = []",
-        *nucleicbert_settings,
-        f"if EXPERIMENT in {ECOLI_EXPERIMENTS!r}:",
+        *focused_settings,
+        f"if EXPERIMENT in {RNA_EXPERIMENTS!r}:",
         "    REFERENCE_SWAP_ROOT = Path(_execution_config['reference_root']) / 'outputs/phaseB'",
         "RESULT_PATHS = EXECUTION.result_paths()", "RESULTS_ROOT = RESULT_PATHS.swaps",
         "ORIGINAL_RESULTS = RESULT_PATHS.originals", "COMPARISON_DIR = RESULT_PATHS.analysis_dir",
@@ -432,6 +517,8 @@ def main(argv=None):
     parser.add_argument("--mode", choices=("train", "report", "extract"))
     parser.add_argument("--rna-singles", action="store_true",
                         help="Fit only the two E. coli RNA-only baselines using the existing RNA caches")
+    parser.add_argument("--rna-encoder", choices=RNA_SWAP_ENCODERS,
+                        help="Choose one RNA replacement for the three-benchmark RNA encoder swap panel")
     parser.add_argument("--nucleicbert-stage", choices=tuple(NUCLEICBERT_FIT_VARIANTS),
                         help="Fit MIL first, then concatenation and RNA-only in the remaining stage")
     parser.add_argument("--experiment", choices=EXPERIMENTS,
@@ -451,16 +538,21 @@ def main(argv=None):
     args = parser.parse_args(argv)
     snapshot, files = verify_preserved_inputs()
     if args.verify_only:
-        print(f"Verified {len(files)} prepared files; no kernel, cache arrays or computation started.")
+        print(f"Verified {len(files)} files against the prepared source snapshot.")
         return
     experiment = args.experiment or snapshot.get("experiment", "full")
     if experiment not in EXPERIMENTS or experiment != snapshot.get("experiment", "full"):
         parser.error("Experiment must match the prepared snapshot.")
-    focused = experiment in ECOLI_EXPERIMENTS
-    if focused and args.benchmark is None:
+    focused = experiment in RNA_EXPERIMENTS
+    if experiment in ECOLI_EXPERIMENTS and args.benchmark is None:
         args.benchmark = "ecoli_proteins"
-    if focused and args.benchmark != "ecoli_proteins":
+    if experiment in ECOLI_EXPERIMENTS and args.benchmark != "ecoli_proteins":
         parser.error("The E. coli extension only supports ecoli_proteins.")
+    if experiment == RNA_SWAP_EXPERIMENT:
+        if args.benchmark not in RNA_SWAP_BENCHMARKS or args.rna_encoder is None:
+            parser.error("RNA Encoder Swaps requires one declared benchmark and --rna-encoder.")
+    elif args.rna_encoder is not None:
+        parser.error("--rna-encoder is only for the three-benchmark RNA encoder swap panel.")
     if args.rna_singles and (experiment != "ecoli_ernie" or args.mode != "train" or args.seed is None):
         parser.error("--rna-singles requires the E. coli extension, training mode and an explicit seed.")
     if args.nucleicbert_stage and (experiment != "ecoli_nucleicbert" or args.mode != "train"):
@@ -470,7 +562,7 @@ def main(argv=None):
     if focused and args.mode == "report":
         parser.error("The extension has no selected-single/three-seed report; read its saved fit table.")
     if args.mode == "extract" and not focused:
-        parser.error("Extraction is limited to the explicitly prepared E. coli extension.")
+        parser.error("Extraction is limited to a separately prepared RNA extension.")
     if args.mode == "extract" and args.seed is not None:
         parser.error("RNA extraction is shared across training seeds; omit --seed.")
     if experiment == "ecoli_ernie" and args.mode == "train" and args.seed is None:
@@ -505,12 +597,12 @@ def main(argv=None):
     if focused:
         validate_extension(WORKSPACE, output, cache, new_cache, files, rna_singles=args.rna_singles)
         reference = args.reference_root.expanduser().resolve()
-        if not (reference / "outputs/phaseB/ecoli_proteins/rinalmo").is_dir():
-            parser.error("--reference-root lacks the completed Newton E. coli/RiNALMo directory.")
+        if not (reference / "outputs/phaseB" / args.benchmark / "rinalmo").is_dir():
+            parser.error("--reference-root lacks the completed Newton RiNALMo benchmark directory.")
         if overlaps(reference, WORKSPACE):
             parser.error("Use a separate extension workspace; preserve the completed Newton reference workspace.")
     elif args.new_cache_root is not None:
-        parser.error("--new-cache-root belongs only to the E. coli extension.")
+        parser.error("--new-cache-root belongs only to a separately prepared RNA extension.")
     else:
         reference = None
     benchmarks = BENCHMARKS if args.benchmark == "all" else (args.benchmark,)
@@ -522,14 +614,18 @@ def main(argv=None):
               "benchmarks": list(benchmarks), "seed": args.seed or 0, "expected_gpu": args.expected_gpu}
     if experiment == "ecoli_nucleicbert":
         config["nucleicbert_stage"] = args.nucleicbert_stage
+    if experiment == RNA_SWAP_EXPERIMENT:
+        config["rna_encoder"] = args.rna_encoder
     import nbformat
     with ExitStack() as stack:
         seeds = (args.seed,) if args.mode == "train" else (0, 1, 2)
-        acquire_locks(stack, output / ".locks", benchmarks, seeds)
+        lock_suffix = args.rna_encoder or ""
+        acquire_locks(stack, output / ".locks" / lock_suffix, benchmarks, seeds)
         if args.mode == "extract":
-            acquire_locks(stack, new_cache / ".locks", benchmarks, (0,))
+            acquire_locks(stack, new_cache / ".locks" / lock_suffix, benchmarks, (0,))
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        name = f"{args.mode}-{args.benchmark}-seed{args.seed}-{stamp}-{uuid.uuid4().hex[:8]}"
+        label = args.benchmark if args.rna_encoder is None else f"{args.benchmark}-{args.rna_encoder}"
+        name = f"{args.mode}-{label}-seed{args.seed}-{stamp}-{uuid.uuid4().hex[:8]}"
         logs, notebooks = output / "logs", output / "notebooks"
         logs.mkdir(parents=True, exist_ok=True)
         notebooks.mkdir(parents=True, exist_ok=True)

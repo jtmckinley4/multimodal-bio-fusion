@@ -2,7 +2,7 @@
 
 The encoder-swap notebook compares what changes when we replace one DNA, RNA or protein encoder at a time. It already contains the saved [four-benchmark findings](../../../Code/stage4/encoder_swaps.ipynb#Newton-three-seed-findings) and [E. coli RNA comparison](../../../Code/stage4/encoder_swaps.ipynb#E.-coli-RNA-follow-up). For account access, file transfers, Conda and job monitoring, follow the [shared Newton guide](../README.md).
 
-[Prepare the original panel](#prepare-the-original-panel) · [Prepare the E. coli RNA extension](#prepare-the-e-coli-rna-extension) · [Fit the E. coli RNA-only controls](#fit-the-e-coli-rna-only-controls) · [Update an existing workspace](#update-an-existing-workspace)
+[Prepare the original panel](#prepare-the-original-panel) · [Prepare the E. coli RNA extension](#prepare-the-e-coli-rna-extension) · [Fit the E. coli RNA-only controls](#fit-the-e-coli-rna-only-controls) · [RNA Encoder Swaps on three benchmarks](#rna-encoder-swaps-on-three-benchmarks) · [Update an existing workspace](#update-an-existing-workspace)
 
 ## Prepare the original panel
 
@@ -233,6 +233,48 @@ When ready to queue, use the [Newton launcher](newton_nucleicbert.sbatch.example
 ```
 
 Return the nine JSONs with predictions under `outputs/ecoli_nucleicbert/phaseB/`, the launch logs, and the source snapshot. On your computer, place them under `Code/stage4/results/newton_ecoli_nucleicbert/`, preserving the `outputs/` paths. The [E. coli RNA follow-up](../../../Code/stage4/encoder_swaps.ipynb#E.-coli-RNA-follow-up) adds NucleicBERT to the raw accuracy table and the gain plot after verifying all nine fits.
+
+## RNA Encoder Swaps on three benchmarks
+
+The `rna_encoder_swaps` profile extends Gantt and Details task 24 to CoV-Vac, fungal expression, and mRNA stability with RNAErnie, ERNIE-RNA, and NucleicBERT. Each benchmark and RNA encoder has one extraction and three training seeds. Each training seed fits MIL with the benchmark’s historical validation-selected entropy penalty, concatenation, and the native RNA-only baseline. The launcher reads the published-split BLF cohort already selected by the project’s 999-nt filter. It compares the ordered cohort and original DNA and protein caches with the retained RiNALMo seed-0 concatenation fit, and checks that the RNA tokenizer preserves one token per base before extraction. [Research project plan](../../../docs/Research_Project_Plan_Gantt.xlsx)
+
+| Benchmark key | Retained train / validation / test rows | Maximum sequence length |
+| --- | ---: | ---: |
+| `cov_vac_degradation` | 1,600 / 400 / 400 | 81 nt |
+| `fungal_expression` | 2,153 / 555 / 430 | 999 nt |
+| `mrna_stability` | 16,742 / 3,608 / 3,579 | 999 nt |
+
+The full matrix has nine RNA caches and 81 fits. The stability runs use the published overlapping split for comparison to the original sweep. Use the grouped-stability experiment for claims about unseen sequences. Estimate disk space and measure resource use on one benchmark and encoder before launching the full matrix, especially stability.
+
+Prepare an isolated folder on your computer and transfer its contents in binary mode using the usual WinSCP route. The package contains the three CSVs and historical MIL selection records. Point `ARCC_REFERENCE_ROOT` to the completed encoder-swap workspace and `ARCC_CACHE_ROOT` to its benchmark embeddings. Reuse the same pinned [RNAErnie and ERNIE-RNA snapshots](#prepare-the-e-coli-rna-extension) and [NucleicBERT checkpoint](#nucleicbert-on-e-coli) already used for E. coli.
+
+```powershell
+python -B execution/arcc/prepare.py encoder_swaps --experiment rna_encoder_swaps --destination "../ARCC RNA Encoder Swaps"
+```
+
+On Newton, set the approved account, partition, GPU, environment, kernel and resource variables using the [shared Newton guide](../README.md). Set separate time and memory limits appropriate to extraction and training. Verify the transfer and start with one benchmark and encoder.
+
+```bash
+export ARCC_PROJECT_ROOT="$HOME/multi-modal-fusion/rna-encoder-swaps"
+export ARCC_REFERENCE_ROOT="$HOME/multi-modal-fusion/encoder-swaps"
+export ARCC_CACHE_ROOT="$ARCC_REFERENCE_ROOT/Code/stage3/embeddings"
+cd "$ARCC_PROJECT_ROOT"
+mkdir -p outputs/logs outputs/rna_encoder_swaps/logs
+python -B run_encoder_swaps.py --verify-only
+
+BENCHMARK=cov_vac_degradation
+RNA_ENCODER=rnaernie
+extract_job=$(sbatch --parsable --account="$ARCC_ACCOUNT" --partition="$ARCC_PARTITION" \
+  --gres="$ARCC_GPU" --cpus-per-task="$ARCC_CPUS" --mem="$ARCC_EXTRACT_MEM" \
+  --time="$ARCC_EXTRACT_TIME" newton_rna_encoder_swaps.sbatch.example extract "$BENCHMARK" "$RNA_ENCODER")
+extract_job=${extract_job%%;*}
+sbatch --account="$ARCC_ACCOUNT" --partition="$ARCC_PARTITION" \
+  --gres="$ARCC_GPU" --cpus-per-task="$ARCC_CPUS" --mem="$ARCC_TRAIN_MEM" \
+  --time="$ARCC_TRAIN_TIME" --dependency="afterok:$extract_job" --array=0-2%1 \
+  newton_rna_encoder_swaps.sbatch.example train "$BENCHMARK" "$RNA_ENCODER"
+```
+
+Use `rnaernie`, `ernierna`, or `nucleicbert`. For NucleicBERT extraction, export `NUCLEICBERT_CHECKPOINT` as the absolute path to the existing verified `pretrained.pt`. Each job keeps the original caches read-only and uses `extension_embeddings/<benchmark>/<encoder>/` for the new RNA cache. Return the fit JSONs under `outputs/rna_encoder_swaps/phaseB/`, launch and scheduler logs, and `source-snapshot.json` together. The existing E. coli notebook tables continue to read their original result sets.
 
 ## Update an existing workspace
 

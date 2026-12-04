@@ -49,6 +49,6 @@ print(json.dumps({"python": sys.version, "platform": platform.platform(),
     "host": platform.node(), "slurm_job_id": os.environ.get("SLURM_JOB_ID"),
     "gpu": gpu, "cuda": torch.version.cuda, "cudnn": torch.backends.cudnn.version(),
     "packages": {name: metadata.version(name) for name in names}}, indent=2))
-print("Environment observed only; no notebook, split generation, cache arrays or training ran.")
+print("GPU preflight passed: CUDA is available and the allocated GPU matches the expected model.")
 PY
 python -m pip freeze > "$ARCC_OUTPUT_ROOT/logs/environment-preflight-${SLURM_JOB_ID}.txt"

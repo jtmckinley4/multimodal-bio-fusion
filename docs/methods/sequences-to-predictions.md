@@ -207,29 +207,11 @@ corpora are recorded here.
 | mRNA-FM | ~240M | coding sequences, codon tokens | coding |
 | CaLM | 86M | European Nucleotide Archive cDNA | coding |
 
-**Which RiNALMo.** RiNALMo ships in three sizes: micro at 33M parameters (12 layers, width
-480), mega at 148M (30 layers, width 640) and giga at 651M (33 layers, width 1280). This
-project uses `multimolecule/rinalmo-mega`, the middle size, pinned at revision
-`5e3a682eb856148fe81f12a25301962c9ffaf0ed`. The RiNALMo paper's headline results are the
-giga model, so every RiNALMo number here is a floor on what RiNALMo can reach rather than
-the published ceiling. Width 640 in the cached arrays confirms the variant independently of
-the registry's label.
+**Which RiNALMo.** RiNALMo ships in three sizes. Micro has 33M parameters, Mega has 148M, and Giga has 651M. This project uses `multimolecule/rinalmo-mega` pinned at revision `5e3a682eb856148fe81f12a25301962c9ffaf0ed`. The registry rounds its display name to RiNALMo 150M. The cached embedding width of 640 matches Mega. The paper's headline results use Giga.
 
-**What the pattern looks like against the swap results.** In the Phase B table where each
-encoder is read alone, the two coding-pretrained encoders lead both benchmarks that resolve:
-on fungal expression mRNA-FM and CaLM gain +0.133 each, against RiNALMo's +0.127 and
-negative gains for both DNA swaps; on E. coli mRNA-FM gains 8.2 accuracy points, CaLM 6.6
-and RiNALMo 5.6. RiNALMo is non-coding-pretrained and still third, so the split is not
-clean, and a swap changes corpus, tokenization, capacity and input width at once. This is a
-pattern worth testing, not an established effect: nothing here held the corpus fixed while
-varying everything else, which is what would be needed to attribute the difference to
-coding content.
+**Native single-encoder comparisons.** In the three-seed Encoder Swaps results, the fungal expression differences versus native RNA-FM are +0.133 test Spearman each for mRNA-FM and CaLM and +0.127 for RiNALMo. Both DNA swaps score below the native DNA encoder they replace. On E. coli, the differences versus native RNA-FM are +8.2 percentage points of test accuracy for mRNA-FM, +6.6 for CaLM and +5.6 for RiNALMo. The swaps change pretraining data, tokenization, model size and embedding width together. The [Encoder Swaps findings](../../Code/stage4/README.md#rna-fm-and-mrna-fm-connecting-pretraining-to-the-fusion-question) trace those comparisons to their references.
 
-**Why it matters for the fusion question.** If a coding-pretrained RNA encoder is what the
-coding benchmarks need, then the fusion heads on these benchmarks have been asked to repair
-a modality mismatch rather than to combine complementary views. That would explain why the
-measured fusion gain collapses once a strong RNA encoder is in the slot, and it predicts
-that fusion should survive better where no single encoder already covers the target.
+**Why it matters for the fusion question.** A stronger RNA-only predictor changes the reference that fusion must improve on. For example, on fungal expression, mRNA-FM concatenation scores higher than the original RNA-FM concatenation, while its paired interval against native mRNA-FM includes zero. This leaves the direction of the additional fusion difference unresolved for that comparison.
 
 ## Linear probing
 
@@ -340,6 +322,10 @@ In this notation:
 These are the [ridge regression objective](https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.Ridge.html) and its mathematical minimization, performed inside scikit-learn. They are not a literal `argmin` call in `probe_scores`. `RidgeCV` also chooses the penalty from the code's 20 candidates, evenly spaced on a logarithmic scale from $10^{-3}$ to $10^5$. ISLR calls this tuning parameter $\lambda$ ("lambda"); scikit-learn calls it `alpha`. ISLR, Sections 6.2.1 and 6.2.3, discuss scaling and selecting the penalty.
 
 ### Evaluation and interpretation
+
+In a fixed downstream split, training rows fit the predictor, validation rows can select settings or a reference, and the held-out test rows score the selected model. Say which operation held out the data and which unit was kept together. For example, an exact-sequence-grouped split assigns all copies of a normalized sequence to one partition. Unseen exact test sequences describe that downstream split. Related sequences and the pretraining corpus require separate checks.
+
+Keep the **training seed**, **split seed** and **bootstrap seed** distinct. Training seeds vary fits on the same split. Split seeds vary group assignment. A paired bootstrap uses the same resampled test groups for each predictor and computes their score difference with the fitted models fixed. Report the metric and reference, such as **test accuracy difference versus RNA-only (percentage points)**, and label whether the 95% paired interval is entirely above zero, includes zero or is entirely below zero. Training-seed variation describes a separate quantity from the paired interval.
 
 [DOME's recommendations for biological machine-learning validation](../sources.md#dome-biological-machine-learning-validation), especially Box 1 and Table 1, provide questions to ask about data independence, preprocessing, model selection, and evaluation. Use them to examine the procedure below and its [remaining limitation](#current-evaluation-limitation); retaining the guidance does not establish that this analysis satisfies all of its recommendations.
 

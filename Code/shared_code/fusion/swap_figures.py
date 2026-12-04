@@ -69,7 +69,7 @@ def plot_head_comparisons(reports, encoder_labels):
     for ax, benchmark in zip(axes, NEWTON_BENCHMARKS):
         comparisons = _summary_rows(reports, benchmark, "method")
         ax.axvline(0, color="#6B7280", linewidth=1)
-        count_lines = ["Ahead / includes zero / behind"]
+        count_lines = ["Intervals above / including / below zero"]
         for comparison, _, short_label, color, offset in _HEAD_COMPARISONS:
             counts = Counter()
             for index, encoder in enumerate(encoder_labels):
@@ -139,7 +139,7 @@ def plot_ecoli_paired_accuracy(accuracy_table):
     numbers.xaxis.tick_top()
     numbers.set_xticks(range(len(columns)), labels=["Seed 0", "Seed 1", "Seed 2", "Mean"])
     numbers.set_xlim(-0.5, len(columns) - 0.5)
-    numbers.set_title("Accuracy gain over RNA-only (pp)", fontsize=10, pad=15)
+    numbers.set_title("Accuracy gain over RNA-only (percentage points)", fontsize=10, pad=15)
     numbers.tick_params(length=0, labelleft=False, labelsize=9)
     numbers.spines[:].set_visible(False)
 
@@ -248,9 +248,12 @@ def _benchmark_panels(encoder_labels, title, *, bottom):
 
 def _units(reports, benchmark):
     report = reports.get(benchmark)
-    if report is not None and report["analysis"].get("units"):
-        return report["analysis"]["units"].capitalize()
-    return "Accuracy percentage points" if benchmark == "ecoli_proteins" else "Spearman"
+    units = report["analysis"].get("units") if report is not None else None
+    if not units:
+        units = "accuracy percentage points" if benchmark == "ecoli_proteins" else "Spearman"
+    if units == "accuracy percentage points":
+        return "Accuracy difference (percentage points)"
+    return units.capitalize()
 
 
 def _summary_rows(reports, benchmark, kind):
@@ -310,7 +313,7 @@ def _plot_gain_grid(reports, encoder_labels, *, kind, columns, title, show_count
 
         caption = _units(reports, benchmark)
         if show_counts:
-            caption += (f"\n{counts['Above zero']} ahead · {counts['Below zero']} behind"
+            caption += (f"\n{counts['Above zero']} above zero · {counts['Below zero']} below zero"
                         f"\n{counts['Includes zero']} include zero")
             for status in ("No interval", "Missing pair"):
                 if counts[status]:

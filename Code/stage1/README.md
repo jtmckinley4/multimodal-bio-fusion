@@ -69,7 +69,7 @@ The [recorded analysis](../../docs/run-records.md#2026-10-19-stage4-mrfp-control
 
 #### Stability findings and the GTEx limit
 
-The [recorded comparison](../../docs/run-records.md#2026-10-22-stage4-human-probes-completed-half-life-translation-efficiency-and-lucaone-results) reports **0.483 Spearman** for the two LucaOne vectors together versus **0.390** for concatenated BLF encoder vectors. It does not isolate joint pretraining as the cause. The historical best-single reference is selected by test performance, and supplied training/test sequence overlap limits unseen-sequence claims.
+The [recorded comparison](../../docs/run-records.md#2026-10-22-stage4-human-probes-completed-half-life-translation-efficiency-and-lucaone-results) reports **0.483 test Spearman** for the two LucaOne vectors together versus **0.390** for concatenated BLF encoder vectors. This compares complete encoder combinations. The historical single-encoder reference is the highest observed single-encoder test scorer. The supplied split includes test rows that share exact sequences with training, so the aggregate score covers both seen and unseen sequences.
 
 LucaOne's GTEx comparison is excluded under the selected 1,280-token whole-input scope. That limits this experiment, not every possible LucaOne approach. The [constituent follow-up](lucaone_representation_comparison.ipynb#Focused-follow-up:-do-the-two-LucaOne-streams-complement-each-other?) separately asks whether joining LucaOne's vectors improves on its own individual streams.
 

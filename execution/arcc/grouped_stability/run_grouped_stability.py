@@ -247,7 +247,7 @@ def main(argv=None):
     if args.verify_only:
         if args.kernel:
             print(json.dumps(verify_kernel(args.kernel)))
-        print(f"Verified {len(files)} files; no kernel, split generation or cache reads started.")
+        print(f"Verified {len(files)} files against the prepared source snapshot.")
         return
     if args.seed is None or not args.kernel or args.cache_root is None:
         parser.error("Training requires --seed, --kernel and --cache-root.")

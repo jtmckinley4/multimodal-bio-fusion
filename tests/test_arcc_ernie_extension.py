@@ -279,6 +279,38 @@ class ErnieExecutionTests(unittest.TestCase):
         self.assertIn("~2 GB", output.getvalue())
         self.assertEqual(notebook, original)
 
+    def test_rna_encoder_swaps_keeps_each_benchmark_encoder_job_separate(self):
+        self.manifest["experiment"] = "rna_encoder_swaps"
+        self.put("source-snapshot.json", json.dumps(self.manifest))
+        benchmark = "fungal_expression"
+        (self.reference / "outputs/phaseB" / benchmark / "rinalmo").mkdir(parents=True)
+        common = ["--kernel", "fixture", "--expected-gpu", "H100", "--reference-root",
+                  str(self.reference), "--cache-root", str(self.cache)]
+        with patch.object(runtime, "WORKSPACE", self.root), \
+                patch.object(runtime, "LiveOutputPreprocessor") as processor, \
+                patch.dict(os.environ, {"SLURM_JOB_ID": "fixture"}), \
+                redirect_stderr(StringIO()), redirect_stdout(StringIO()):
+            for invalid in (
+                ["--benchmark", "ecoli_proteins", "--rna-encoder", "rnaernie"],
+                ["--benchmark", benchmark],
+            ):
+                with self.assertRaises(SystemExit):
+                    runtime.main([*common, "--mode", "extract", *invalid])
+            processor.assert_not_called()
+            runtime.main([*common, "--mode", "extract", "--benchmark", benchmark,
+                          "--rna-encoder", "rnaernie"])
+            runtime.main([*common, "--mode", "train", "--benchmark", benchmark,
+                          "--rna-encoder", "ernierna", "--seed", "2"])
+        calls = processor.return_value.preprocess.call_args_list
+        for call, encoder in zip(calls, ("rnaernie", "ernierna"), strict=True):
+            source = next(c.source for c in call.args[0].cells if c.id == "execution-settings")
+            compile(source, "rna-encoder-swaps-settings", "exec")
+            self.assertIn(f"SWAPS = [('rna', '{encoder}')]", source)
+            self.assertIn("FOCUSED_FIT_VARIANTS = ('mil', 'concat', 'unimodal:rna')", source)
+        logs = self.root / "outputs/rna_encoder_swaps/logs"
+        self.assertEqual(len(list(logs.glob("*.json"))), 2)
+        self.assertFalse(self.output.exists())
+
 
 class ErniePackageTests(unittest.TestCase):
     def test_focused_inventory_copies_only_ecoli_data_and_original_selection(self):

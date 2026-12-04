@@ -165,8 +165,7 @@ def preflight_notebook(configuration):
         "if answer.sum().item() != 32768:",
         "    raise RuntimeError('The synthetic CUDA arithmetic check failed.')",
         "del answer, x",
-        "print('Preflight passed: imports and synthetic GPU arithmetic only; '",
-        "      'no research data, caches, encoder weights or training were opened.', flush=True)",
+        "print('GPU preflight passed: notebook imports and synthetic GPU arithmetic.', flush=True)",
     ]
     return nbformat.v4.new_notebook(cells=[
         nbformat.v4.new_code_cell("\n".join(setup), id="preflight-environment"),
@@ -181,17 +180,17 @@ def validate_configuration(configuration, files):
     if action not in ("prepare", "train", "extract", "diagnostics"):
         raise ValueError("Unknown execution action.")
     if action in ("prepare", "extract") and study != "regions":
-        raise ValueError("Existing-benchmark studies reuse frozen caches; extraction is A6 only.")
+        raise ValueError("Preparation and extraction are available for Step 6. Steps 2–5 reuse frozen embedding caches.")
     if type(configuration["seed"]) is not int or configuration["seed"] not in (0, 1, 2):
         raise ValueError("Select one training seed from 0, 1, 2.")
     if study == "correction" and action != "train":
         raise ValueError("Correction reports are separate local analyses, not diagnostic jobs.")
     if action in ("prepare", "extract") and configuration["seed"] != 0:
-        raise ValueError("Frozen A6 cache extraction is seed-independent; prepare it once with seed 0.")
+        raise ValueError("Use --seed 0 for Step 6 preparation and extraction. All training seeds use those inputs.")
     keys = configuration.get("fit_keys")
     if keys is not None and (study != "regions" or action not in ("train", "diagnostics")
                             or not keys or len(set(keys)) != len(keys)):
-        raise ValueError("An explicit unique fit subset is supported only for A6 fits/diagnostics.")
+        raise ValueError("Choose distinct fit keys for Step 6 training or diagnostics.")
     region_panel = configuration.get("region_panel")
     slice_size = configuration.get("slice_size")
     if region_panel is not None and (
@@ -222,17 +221,17 @@ def validate_configuration(configuration, files):
         if support.overlaps(output, configuration[name]):
             raise ValueError(f"Outputs overlap {name}; preserve inputs and completed results.")
     if support.overlaps(configuration["region_cache_root"], configuration["cache_root"]):
-        raise ValueError("A6 token caches must be separate from existing BLF caches.")
+        raise ValueError("Use a separate Step 6 token cache directory from the existing BioLangFusion caches.")
     if study == "regions":
         cache = configuration["region_cache_root"]
         for name in ("data_root", "reference_root", "grouped_split", "region_data_root"):
             if support.overlaps(cache, configuration[name]):
-                raise ValueError(f"A6 cache destination overlaps protected {name}.")
+                raise ValueError(f"Step 6 token cache directory overlaps protected {name}.")
         source_root = Path(configuration["workspace"]) / "Code"
         if support.overlaps(cache, source_root) or any(
                 support.overlaps(cache, support.package_path(Path(configuration["workspace"]), name))
                 for name in files):
-            raise ValueError("A6 cache destination overlaps prepared scientific source.")
+            raise ValueError("Step 6 token cache directory overlaps files in the prepared source snapshot.")
 
 
 def main(argv=None):
@@ -247,7 +246,7 @@ def main(argv=None):
     parser.add_argument("--action", choices=("prepare", "train", "extract", "diagnostics"), default="train")
     parser.add_argument("--kernel")
     parser.add_argument("--fit-key", action="append", dest="fit_keys",
-                        help="One declared A6 core fit key; repeat for a bounded subset.")
+                        help="One Step 6 fit key. Repeat to select several fits.")
     parser.add_argument("--slice-size", type=int, choices=(4,),
                         help="GPU slice size for the native RNA-FM attention retry at half-life seed 0.")
     parser.add_argument("--region-panel", choices=("focused", "expanded"),
@@ -263,7 +262,7 @@ def main(argv=None):
         parser.error("--region-panel requires a training job.")
     snapshot, files = verify_package()
     if args.verify_only:
-        print(f"Verified {len(files)} source files; no kernel, data, cache or model was opened.")
+        print(f"Verified {len(files)} files against the prepared source snapshot.")
         return
     if args.preflight:
         scientific_options = (args.study, args.benchmark, args.seed, args.fit_keys, args.slice_size, args.region_panel,
@@ -328,7 +327,7 @@ def main(argv=None):
             else:
                 notebook = prepare_notebook(nbformat.read(
                     WORKSPACE / "Code/stage4" / f"{STUDIES[args.study]}.ipynb", as_version=4), configuration)
-            # Training always stays offline. A6 extraction may read already staged
+            # Training stays offline. Step 6 extraction may read already staged
             # encoder weights; acquisition is a separate reviewed preparation step.
             os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", TOKENIZERS_PARALLELISM="false")
             processor = support.LiveOutputPreprocessor(timeout=None, kernel_name=args.kernel,

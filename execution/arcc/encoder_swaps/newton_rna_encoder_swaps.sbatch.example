@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# One benchmark and one RNA encoder per job. Pass approved resources to sbatch.
+#SBATCH --job-name=rna-encoder-swaps
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --output=outputs/logs/rna-encoder-swaps-%j.out
+#SBATCH --error=outputs/logs/rna-encoder-swaps-%j.err
+
+set -euo pipefail
+: "${SLURM_JOB_ID:?An allocated Newton Slurm job is required}"
+: "${ARCC_PROJECT_ROOT:?Absolute path to the prepared RNA Encoder Swaps workspace}"
+: "${ARCC_REFERENCE_ROOT:?Completed Newton encoder-swap workspace}"
+: "${ARCC_CACHE_ROOT:?Original Newton embedding cache root}"
+: "${ARCC_ANACONDA_MODULE:?Available Newton module}"
+: "${ARCC_CONDA_ENV:?Prepared Conda environment}"
+: "${ARCC_KERNEL:?Registered notebook kernel}"
+: "${ARCC_EXPECTED_GPU:?GPU name confirmed in preflight}"
+
+if (( $# != 3 )); then
+    echo "Usage: $0 extract|train BENCHMARK RNA_ENCODER" >&2
+    exit 2
+fi
+operation="$1"
+benchmark="$2"
+encoder="$3"
+arguments=(--experiment rna_encoder_swaps --mode "$operation" --benchmark "$benchmark"
+    --rna-encoder "$encoder" --purpose newton --device cuda --kernel "$ARCC_KERNEL"
+    --expected-gpu "$ARCC_EXPECTED_GPU" --cache-root "$ARCC_CACHE_ROOT"
+    --reference-root "$ARCC_REFERENCE_ROOT")
+case "$operation" in
+    extract)
+        if [[ "$encoder" == nucleicbert ]]; then
+            : "${NUCLEICBERT_CHECKPOINT:?Set the staged NucleicBERT checkpoint path}"
+            [[ "$NUCLEICBERT_CHECKPOINT" == /* && -f "$NUCLEICBERT_CHECKPOINT" ]] || {
+                echo "NUCLEICBERT_CHECKPOINT must be an absolute path to staged weights." >&2
+                exit 2
+            }
+        fi
+        ;;
+    train)
+        arguments+=(--seed "${SLURM_ARRAY_TASK_ID:-${ARCC_SEED:?Choose a seed from 0 through 2}}")
+        ;;
+    *) echo "Choose extract or train." >&2; exit 2 ;;
+esac
+
+cd "$ARCC_PROJECT_ROOT"
+if (( ${CONDA_SHLVL:-0} > 0 )); then
+    source "$(conda info --base)/etc/profile.d/conda.sh"
+fi
+module load "$ARCC_ANACONDA_MODULE"
+source "$(conda info --base)/etc/profile.d/conda.sh"
+conda activate "$ARCC_CONDA_ENV"
+python -B run_encoder_swaps.py --verify-only
+python -m pip freeze > "outputs/rna_encoder_swaps/logs/environment-${SLURM_JOB_ID}.txt"
+exec python -u -B run_encoder_swaps.py "${arguments[@]}"

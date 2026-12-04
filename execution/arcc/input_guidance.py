@@ -25,8 +25,8 @@ def describe_inputs(recipe, experiment="full"):
             ],
             "newton_needs": [
                 "Copy the tracked Code/stage4/data/pairs/rpi2241/ folder to inputs/rpi2241/. "
-                "Check the table before submitting extraction.",
-                "Build the RiNALMo and ESM-2 150M entity caches once with the GPU "
+                "Verify the parsed pairs, split row order and encoder inputs before submitting extraction.",
+                "Build the RiNALMo Mega and ESM-2 150M entity embedding caches once with the GPU "
                 "extraction job, or verify compatible prebuilt caches in inputs/pair_entities/.",
                 "All nine training jobs reuse the same verified caches.",
                 "New fit evidence belongs under outputs/rpi2241-newton/ and logs under "
@@ -51,7 +51,7 @@ def describe_inputs(recipe, experiment="full"):
                 "inputs/davis/, inputs/kiba/ and inputs/npinter-matched/, each with "
                 "dataset.json, pairs.csv, groups.json and both entity files. One table is "
                 "enough to start.",
-                "Stage the pinned HyenaDNA large, ESM-2 150M, ChemBERTa 77M and RiNALMo "
+                "Stage the pinned HyenaDNA large, ESM-2 150M, ChemBERTa 77M and RiNALMo Mega "
                 "weights in the Hugging Face hub cache with the guide's hf download "
                 "commands. Extraction runs offline, embeds each table's entities once into "
                 "inputs/pair_entities/ and records the result in extraction.json.",
@@ -123,10 +123,11 @@ def describe_inputs(recipe, experiment="full"):
                 "workspace with the completed encoder swaps.",
                 "Correction and gates also use saved weights for the prediction heads. "
                 "For stability correction, supply the grouped split and its matching fits.",
-                "For region-aware fusion (A.6), point REGION_DATA_ROOT at the two human "
+                "For Step 6, biological region alignment and position-wise gating, point "
+                "REGION_DATA_ROOT at the two human "
                 "Parquet tables and the homology map. Use the recorded versions of "
                 "RNA-FM, RiNALMo-mega and ESM-2 8M.",
-                "For a new A.6 cohort, prepare the split and extract the token embeddings "
+                "For a new Step 6 cohort, prepare the split and extract the token embeddings "
                 "once. For the focused human half-life panel, reuse the saved split and "
                 "RNA-FM and ESM-2 8M caches.",
             ],
@@ -142,6 +143,21 @@ def describe_inputs(recipe, experiment="full"):
         raise ValueError(f"Unknown ARCC recipe: {recipe}")
 
     package_check = "python -B run_encoder_swaps.py --verify-only"
+    if experiment == "rna_encoder_swaps":
+        return {
+            "packaged": [
+                "The three retained benchmark CSVs, fixed Phase A selection records, "
+                "encoder-swap notebook and source, and the RNA Encoder Swaps Slurm launcher.",
+            ],
+            "newton_needs": [
+                "Set ARCC_REFERENCE_ROOT to the completed encoder-swap workspace. "
+                "The new workspace checks its original RiNALMo seed-0 concatenation records.",
+                "Set ARCC_CACHE_ROOT to the original NT v2 100M and ESM-2 8M caches. "
+                "Stage the same pinned RNAErnie, ERNIE-RNA and NucleicBERT weights used for E. coli.",
+                "Build one new RNA cache per benchmark and encoder, then train seeds 0, 1 and 2.",
+            ],
+            "verify": ["python -B run_encoder_swaps.py --verify-only"],
+        }
     if experiment == "ecoli_nucleicbert":
         return {
             "packaged": [

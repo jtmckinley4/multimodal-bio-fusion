@@ -17,11 +17,11 @@ A stronger replacement can improve a fused model without establishing complement
 | Investigation | Question and current role |
 | --- | --- |
 | [Encoder swaps](encoder_swaps.ipynb) | Does replacing one encoder improve the representation, the combination, or the value of a fusion method? Completed Newton three-seed comparisons, with historical results kept separate. |
-| [Grouped stability](grouped_stability.ipynb) | Do the original and mRNA-FM comparisons survive testing on unseen exact nucleotide sequences? The notebook reads the completed 36-fit Newton panel and its paired report. |
+| [Grouped Stability](grouped_stability.ipynb) | Do the original and mRNA-FM comparisons hold on test sequences absent from downstream training and validation? The notebook reads 36 Newton fits on the exact-sequence-grouped split and their paired report. |
 | [Half-life and translation efficiency](halflife_translation_efficiency.ipynb) | Does extra RNA context help, and does protein add value once that context is available? Existing pooled comparisons and separately enabled matched follow-ups. |
-| [Auxiliary correction, gates and attention](#proposed-tests-of-fusion-explanations) | Which controlled change helps a predictor use another representation? Three seeds of gate and attention comparisons are available for CoV-Vac and E. coli. Auxiliary correction has its own workflow. |
-| [Transcript-region correspondence](region_aware_fusion.ipynb) | Does mapping protein features only to annotated coding regions help beyond simpler controls? Implemented A.6 pipeline for a matched cohort and new token caches; preparation, extraction and training have not run. |
-| [Molecular-partner tasks](#transfer-to-other-molecular-relationships) | Do selected explanations transfer to RNA–protein, DNA–protein or protein–ligand pairs? Five tables built; arms not yet established. |
+| [Anchor correction, gates and cross-attention](#proposed-tests-of-fusion-explanations) | Mina’s Steps 2–5 test how auxiliary encoders help a predictor. Three-seed gate and cross-attention comparisons are available for CoV-Vac and E. coli. Anchor correction has its own workflow. |
+| [Region-Aware Fusion](region_aware_fusion.ipynb) | Step 6, Test biological region alignment and position-wise gating, asks whether the region mask and position-wise gate improve prediction. The notebook reads five saved human mRNA half-life fits at training seed 0. |
+| [Partner Tasks](#transfer-to-other-molecular-relationships) | Do the models predict RNA–protein binding, protein–small-molecule affinity, or DNA–protein binding? The notebook shows the five tables and their fit coverage. |
 
 Encoders reading a common coding sequence can expose different predictive patterns without adding an independently measured molecule. Genomic flanks and untranslated regions can instead supply sequence context absent from a translated protein. Neither guarantees a fusion gain. Cross-notebook differences can also change datasets, targets, predictors or evaluation, so they cannot isolate one biological cause.
 
@@ -45,22 +45,22 @@ The Newton cohort contains 504 completed fits across four benchmarks and trainin
 
 #### Newton three-seed findings
 
-The [saved three-seed reports and interpretation](encoder_swaps.ipynb#Newton-three-seed-findings) distinguish improvement over a selected single from improvement over concatenation with the same inputs. Scores are means of three fitted models' scores, not prediction ensembles. The counts below use saved 95% paired test-sequence-group intervals; these condition on the three fitted seeds and are unadjusted for multiple comparisons.
+The [saved three-seed reports and interpretation](encoder_swaps.ipynb#Newton-three-seed-findings) distinguish differences against the validation-selected single from differences against same-input concatenation. Each mean averages the three seed-specific test scores. The 95% paired bootstrap intervals resample the same test-sequence groups for both predictors, with the fitted seeds fixed. The intervals are unadjusted for multiple comparisons.
 
 | Benchmark | Fusion versus its selected single | Cross-attention versus concatenation |
 | --- | --- | --- |
-| CoV-Vac degradation | Only RiNALMo cross-attention has an interval wholly above zero against its selected single. | Higher in all eight replacements, with all eight intervals above zero. |
+| CoV-Vac degradation | Only RiNALMo cross-attention has an interval entirely above zero against its validation-selected single. | Higher mean in all eight replacements. All eight intervals are entirely above zero. |
 | E. coli production | Concatenation improves on its selected single in five of eight replacements. | Lower mean in all eight; seven intervals are entirely below zero. |
-| Fungal expression | Strong RNA singles leave little demonstrated additional value for fusion. | Positive intervals for NT 500M and ESM-2 150M: two of eight replacements. |
+| Fungal expression | The interval for mRNA-FM concatenation versus native mRNA-FM includes zero. | Intervals entirely above zero for NT v2 500M and ESM-2 150M, two of eight replacements. |
 | mRNA stability | mRNA-FM concatenation remains close to mRNA-FM alone. | Lower mean in all eight; four intervals are entirely below zero. |
 
-No MIL-versus-concatenation interval is wholly positive across the 32 replacements. This concerns the implemented gate and inherited penalty, not every gating design. A gain over the validation-selected single within one encoder combination also does not establish a gain over the strongest single elsewhere in the experiment. The notebook makes these baseline qualifications explicit; the retained historical intervals and seed-0 examples are separate evidence.
+No MIL gating versus same-input concatenation interval is entirely above zero across the 32 swap–benchmark pairs. That result concerns the implemented gate and inherited penalty. The validation-selected single is chosen within each encoder combination. A comparison against the validation-selected single across the full panel asks a separate question.
 
 #### RNA-FM and mRNA-FM: connecting pretraining to the fusion question
 
 RNA-FM's noncoding-RNA/nucleotide-token training differs from mRNA-FM's coding-sequence/codon-token training. Corpus, tokenization, capacity and predictor input dimensions change together, so the swap cannot isolate a pretraining mechanism. The notebook's historical fungal example compares native and codon-grid RNA-FM. [Predictor and controls](encoder_swaps.ipynb#Predictor,-fusion-heads,-and-controls)
 
-On fungal expression, the Newton mean concatenation score rises from **0.7956 to 0.8514 Spearman** after replacing RNA-FM with mRNA-FM, while **mRNA-FM alone scores 0.8510**. The additional fusion difference is only **+0.0004 [−0.0156, 0.0162]**. In the earlier seed-0 fits, concatenation scored about 0.793 with RNA-FM and 0.853 with mRNA-FM. The mRNA-FM single scored 0.852. [Historical seed-0 fungal contrasts](results/phaseB/analyses/paired-report-v1/fungal_expression__d2173df49ec55ed37414.json)
+On fungal expression, the Newton mean concatenation score rises from **0.7956 to 0.8514 test Spearman** after replacing RNA-FM with mRNA-FM. The difference between mRNA-FM concatenation and native mRNA-FM is **+0.0004**, with a 95% paired interval of **[−0.0156, 0.0162]**. In the earlier seed-0 fits, concatenation scored about 0.793 with RNA-FM and 0.853 with mRNA-FM. Native mRNA-FM scored 0.852. The [historical seed-0 fungal contrasts](results/phaseB/analyses/paired-report-v1/fungal_expression__d2173df49ec55ed37414.json) retain that separate comparison.
 
 Both cohorts support investigating the stronger RNA representation while leaving its additional fusion benefit unresolved. The Newton single-encoder ordering favors mRNA-FM over RNA-FM on fungal expression, E. coli and stability, but reverses on CoV-Vac. RNA abundance and chemical degradation are different targets, so this is not a universal encoder ranking.
 
@@ -78,7 +78,7 @@ The retained human encoder comparisons use pooled frozen embeddings and ridge, n
 
 The [historical human results](../../docs/run-records.md#2026-10-22-stage4-human-probes-completed-half-life-translation-efficiency-and-lucaone-results) report mean Pearson improvements of about **0.053 for half-life** and **0.030 for TE** when joining full-transcript and protein representations, relative to a single selected by mean test performance. These are descriptive correlation gains, not percentage increases in lifetime or protein output. The reported standard errors are not paired confidence intervals for the gains.
 
-The repeated seeds vary held-out partitions; they are not neural-initialization repeats. Gene-grouped splits do not establish independence between related gene families, and human evidence does not establish mouse replication. The [matched follow-up](halflife_translation_efficiency.ipynb#Part-4:-test-complementarity-with-matched-evaluation) uses separately identified comparisons rather than silently replacing these historical scores.
+The split seeds vary which gene groups are held out. Related genes may occur in different partitions, and the reported fits concern human transcripts. The [matched follow-up](halflife_translation_efficiency.ipynb#Part-4:-test-complementarity-with-matched-evaluation) identifies its own reference models and evaluation partitions.
 
 ### Focused comparisons using completed inputs
 
@@ -88,17 +88,17 @@ The latter two use validation-selected ridge penalties and retained test predict
 
 ## Reliability and the next comparison
 
-The Newton swap batch supplies the three independent training seeds and saved paired reports; its seed variation remains distinct from uncertainty over test-sequence groups. Those completed runs retain the supplied partitions: an unseen test subset or grouped bootstrap does not remove training overlap.
+The Newton swap batch uses training seeds 0–2 on the supplied partitions. Variation across fitted seeds describes training variability. The paired intervals describe variability over resampled test-sequence groups with those fits fixed. Exact-sequence overlap in the supplied partitions remains part of that evaluation.
 
-The [grouped-stability experiment](grouped_stability.ipynb) implements the agreed follow-up to [section A.1 of the advisor protocol](../../docs/Biological_Fusion_Plan.docx). It keeps identical nucleotide sequences together in a fixed 70/15/15 partition and compares the original BLF encoder combination with its mRNA-FM replacement. Six unique single-input controls and three fusion methods for each combination give 12 fits per training seed, 36 across seeds 0/1/2. Targets, existing observations and frozen caches are retained; prediction heads start fresh. Split seed 42 and this bounded panel are project choices, not values prescribed by the advisor. The [runbook](RUNBOOK.md#run-the-grouped-stability-comparison) separates reading, fitting and reporting.
+The [Grouped Stability experiment](grouped_stability.ipynb) follows Step 1, Verify reproducibility and eliminate leakage, in [Mina’s protocol](../../docs/Biological_Fusion_Plan.docx). It keeps identical normalized nucleotide sequences together in a fixed 70/15/15 split and compares the original BLF encoder combination with its mRNA-FM replacement. Six unique single-encoder controls and three fusion methods for each combination give 12 fits per training seed and 36 across seeds 0–2. The team chose the bounded panel and split seed 42. The [runbook](RUNBOOK.md#run-the-grouped-stability-comparison) explains how to read fit coverage and run the comparison.
 
-The [verified Newton return](../../docs/run-records.md#2026-11-19-verified-newton-return-for-grouped-mrna-stability) covers all 36 fits. Open the notebook's [paired comparisons](grouped_stability.ipynb#Compare-the-three-seeds-without-mixing-uncertainty-sources) to see how the fusion heads compare with the validation-selected singles. Exact-sequence grouping tests generalization to new nucleotide sequences. Holding out related families, species or conditions would require different grouping. The new partition changes training and test membership, so an old-to-new score difference measures sensitivity to that split. The panel was informed by existing test findings and remains exploratory.
+The [verified Newton return](../../docs/run-records.md#2026-11-19-verified-newton-return-for-grouped-mrna-stability) covers all 36 fits. The notebook's [paired comparisons](grouped_stability.ipynb#Compare-the-three-seeds-without-mixing-uncertainty-sources) show both the within-combination and full-panel validation-selected singles. Exact-sequence grouping tests generalization to unseen exact nucleotide sequences in downstream evaluation. Related sequences can still cross partitions. The supplied and grouped splits contain different train and test populations, which limits what their score difference can establish about overlap. The panel was informed by existing test findings and remains exploratory.
 
 Unfinished reference repeats remain with their [Stage 3 methods](../stage3/README.md); completed Newton swap comparisons and separately enabled matched half-life/TE comparisons remain with their experiments here. A new question need not wait for every notebook to finish, but it needs the evidence and evaluation relevant to that question. Each new experiment includes matched baselines, training seeds and uncertainty analysis. The [Gantt and Details sheets](../../docs/Research_Project_Plan_Gantt.xlsx) retain tasks 17/24/28 for reference comparisons, swaps and reliability, and 42 for transcript-region work; the Newton reports provide newer swap-repeat evidence than the historical inventory in task 24.
 
 ## Proposed tests of fusion explanations
 
-The [advisor's revised protocol](../../docs/Biological_Fusion_Plan.docx) starts from frozen encoders with trainable prediction and fusion components. The [gate diagnostics](gate_diagnostics.ipynb) and [anchor cross-attention](anchor_cross_attention.ipynb) notebooks read three-seed Newton comparisons for CoV-Vac and E. coli. Each compares the original encoder combination with its mRNA-FM replacement. Use the [saved-results settings](RUNBOOK.md#read-saved-results-without-starting-work) to refresh and save their tables and figures locally. Correction and transcript-region studies use separate inputs and result sets. Partner-task extensions remain conditional.
+The [protocol map below](#organize-the-preparation-notebooks-around-questions) connects Mina’s steps to the notebooks that implement them. [Gate diagnostics](gate_diagnostics.ipynb) and [anchor cross-attention](anchor_cross_attention.ipynb) read three-seed Newton comparisons for CoV-Vac and E. coli with the original encoders and with mRNA-FM in the RNA slot. [Anchor correction](anchor_correction.ipynb) reads the regression comparisons and [region-aware fusion](region_aware_fusion.ipynb) reads the five half-life fits. The [saved-results settings](RUNBOOK.md#read-saved-results-without-starting-work) explain how to refresh displays from those records.
 
 ### Can auxiliary features correct the anchor's errors?
 
@@ -114,11 +114,11 @@ Compare auxiliaries separately and jointly, with shuffled-input and parameter-ma
 
 If an auxiliary representation helps under a controlled comparison, a gate should not be assumed to retain that contribution. The existing BLF gate assigns one weight per modality per sequence. Compare its softmax competition with and without entropy regularization, independent sigmoid gates, and mean-plus-max summaries. Record per-example weights alongside prediction: a small weight alone does not establish harmful suppression or biological importance. Control feature-scale changes when comparing gate normalizations.
 
-The contribution may also vary along a sequence. Compare joint-input sequence and position gates with the same affine scorers, alongside a nongated positional model. The nongated control keeps the full-width half-sum of projected features and adds a rank-2 affine update. Its 5,402 update parameters nearly match the joint gates' 5,403; equal counts do not imply equal expressive capacity. The older BLF sequence gates remain separate comparisons because their scorers also differ. Keep encoders, alignment and the downstream predictor fixed. The [token-cache route](../stage3/blf_token_embeddings.ipynb) supplies a starting point; equal widths do not establish correspondence, and codon pooling changes information. CoV-Vac's translated fragment has no established biological reading frame. Gate patterns can motivate perturbations, not establish local biological mechanisms.
+Step 4 compares sequence-level and position-wise independent sigmoid gates with the same scorers. Both see all projected streams. The team’s position-wise control without gates keeps the full-width half-sum of projected features and adds a rank-2 affine update. Its 5,402 update parameters nearly match the gates’ 5,403. The earlier BioLangFusion scorers are a separate comparison. Keep the encoders, alignment and predictor fixed. The [token-cache route](../stage3/blf_token_embeddings.ipynb) supplies the inputs. Codon pooling changes what the predictor sees, and CoV-Vac’s translated fragment has no established biological reading frame. Gate patterns can motivate perturbation tests of local biological interpretations.
 
 ### Should attention retrieve auxiliary information while retaining the anchor?
 
-Let anchor positions query auxiliary streams, potentially of different lengths, then add gated updates through a skip connection. Compare anchor-only, concatenation, ordinary attention, anchor-skip attention and sequence- versus position-gated updates under the common training budget. An additional nonlinear concatenation control retains the anchor skip and nearly matches the gated-attention parameter count, testing whether attention helps beyond similarly sized local processing. Parameter matching does not equalize expressive capacity or runtime.
+In Step 5, positions in the anchor query the auxiliary streams. Compare anchor-only, concatenation, ordinary cross-attention, anchor-skip cross-attention, and anchor-skip cross-attention with sequence-level or position-wise gates. A skip passes the projected anchor directly to the predictor alongside the attention updates. The team’s **same-size mixer** keeps the skip and has a similar parameter count to gated cross-attention. It computes the update from the three vectors at the same position, providing a control for whether attention helps.
 
 BLF's joint-context attention is a different computation. A skip retains a representation, not a guaranteed prediction score. After the correction, gate and attention comparisons, an optional experiment could compare raw auxiliary embeddings with their reconstruction residuals and both together. Those feature residuals differ from target errors; they are not necessarily uniquely biological information.
 
@@ -126,53 +126,56 @@ BLF's joint-context attention is a different computation. A skip retains a repre
 
 Start with human half-life, then translation efficiency, building on the [region checks and pooled comparisons](halflife_translation_efficiency.ipynb). Keep their [different target meanings](../../docs/methods/data-and-targets.md#full-transcript-targets-half-life-and-translation) explicit. Protein residues correspond to coding-sequence (CDS) nucleotides, with no corresponding translated residue in the untranslated regions (UTRs).
 
-Retain nucleotide-resolution RNA and map protein features to annotated CDS positions:
+Mina’s Step 6 uses A–E to name the models. The coding sequence (CDS) and the untranslated regions (UTRs) define where protein features are available.
 
-| Comparison | Question |
+| Model | Mina’s comparison |
 | --- | --- |
-| RNA alone → add protein, zero-filled outside CDS | Does the additional representation help? |
-| Add a CDS/UTR availability mask | Does region information help beyond zero filling? |
-| Add position-wise gates | Does adaptive weighting help beyond the mask? |
-| Add CDS-restricted gated attention with an RNA skip | Does this complete design improve on local gating? Its different skip/readout prevents attributing the contrast to attention alone. |
+| A. RNA only | Starting reference |
+| B. RNA + zero-filled protein features outside CDS | B − A tests adding protein features. |
+| C. B + explicit region mask | C − B tests adding the mask. |
+| D. C + position-wise independent sigmoid gate | D − C tests adding the gate. |
+| E. CDS-restricted gated cross-attention with an RNA skip path | E − D compares the two complete designs. |
 
-Compare native-resolution with codon-pooled RNA and true with appropriately permuted masks. Supplying a mask as a feature does not enforce exclusion: multiply the protein-update gate by the CDS mask to block direct updates outside CDS. This tests correspondence, not whether proteins can regulate UTRs. These are new token-level experiments; existing pooled probes cannot recover positions lost through averaging.
+Compare native nucleotide resolution with codon-pooled RNA, and the true region mask with a transcript-permuted region mask. In E, the CDS mask blocks protein attention updates in the UTRs. The earlier whole-transcript pooled probes answer a separate question and have no position-level features.
 
-Within local gating, compare sequence and position gates with a full-width nongated control. Within attention, hold CDS update availability fixed while comparing unit, sequence and position weights. Select the strongest single on seed-0 validation across the RNA-only configurations and native protein-only, then hold that choice across training seeds. RNA remains the specified attention anchor even if protein wins that baseline comparison. The [control plan](../../docs/research-execution-plan.md#control-repairs-before-newton) records these adaptations, fit counts and optional comparisons.
+The team’s implementation keeps C’s concatenation and predictor in D when adding the gates. The [control plan](../../docs/research-execution-plan.md#control-repairs-before-newton) records the added sequence-level and nongated controls for D and E. Select the strongest single on seed-0 validation across the RNA-only configurations and native protein-only, then hold that choice across training seeds. Model E always uses RNA for the skip path, regardless of which single encoder supplies that comparison.
 
 ### Transfer to other molecular relationships
 
-Three pairings, five built tables, one notebook: [`partner_tasks.ipynb`](partner_tasks.ipynb). These are protocol steps 7 and 8 plus a ninth this project proposes, and they are Julian's; Part A, steps 1 to 6, is Chase's. The advisor's protocol names two of the three; step 9, DNA–protein binding, is this project's own addition and is not yet approved. Tables are under `data/pairs/`, and the code is `pair_tasks`, `pair_models`, `pair_training`, `pair_sources`, `pair_dna`, `entity_embeddings` and `pair_study` in `shared_code/fusion/`. The data is built and the code is tested; arms are being fitted, and no comparison is established.
+Julian’s [Partner Tasks notebook](partner_tasks.ipynb) covers RNA–protein interactions (Step 7), protein–small-molecule affinity (Step 8), and the project’s DNA–protein binding extension. The five pair tables are under `data/pairs/`. Read the notebook for the split definitions, fit coverage and saved comparisons.
 
-#### Step 7: RNA–protein binding
+#### Step 7. RNA–protein interactions
 
-Binding pairs an RNA with a separate protein partner rather than its translation. Two tables: `rpi2241` (4,479 pairs; 2,238 measured positives with the 2,241 random negatives the source supplies) and `npinter-matched` (22,516 pairs; 11,258 positives with degree-matched sampled negatives). The two are not interchangeable. Measurement before fitting found that degree matching inverted the popularity signal in `npinter-matched` rather than removing it, so its negatives pose a different question from the supplied negatives of `rpi2241`, and the two should not be pooled.
+In Step 7, Benchmark actual pairwise interactions, each RNA is paired with a separate protein partner. RPI2241 has 4,479 pairs, including 2,238 observed positives and 2,241 source-supplied constructed negatives. NPInter-matched has 22,516 pairs with 11,258 observed positives and degree-matched sampled negatives. The degree baseline scored 0.249 test AUROC on the NPInter-matched protein-disjoint split. The negative construction changes what can be inferred from each benchmark, so report the results separately.
 
-#### Step 9: DNA–protein binding (this project's addition, pending approval)
+#### Project extension. DNA–protein binding
 
 A DNA region paired with the transcription factor that binds it. This is **binding, not affinity**: the label is whether a factor bound a region, not a measured strength. It is proposed because it gives the DNA encoder a task where DNA carries information the protein does not, which no existing benchmark here does. Built from DAP-seq as `dapseq`: 15,905 pairs, 7,905 positive 201 bp windows on peak summits for 40 factors in 15 families, each with one same-chromosome negative matched on GC content within 0.05 and clear of every peak of that factor. Regions group into 10 kb genomic bins (15,384 regions in 7,816 bins) and factors group by family; a split may not break either. Two limits belong with any result: DAP-seq is an *in vitro* assay, so it measures what a factor can bind on naked DNA rather than what it occupies in a cell, and 15 families leaves four in the test partition under a dual-disjoint split.
 
-#### Step 8: protein–ligand affinity
+#### Step 8. Protein–small-molecule affinity
 
 Protein–small-molecule pairs provide another transfer test, and the only one of the three with a continuous label. Two tables taken directly from Harvard Dataverse: `davis` (25,772 measured pKd over 379 proteins and 68 ligands) and `kiba` (117,657 KIBA scores over 229 proteins and 2,068 ligands). Affinity and inhibition measurements are not interchangeable, and neither table pools endpoints. One property of `davis` qualifies every number from it: 18,343 of its values (71.2%) sit at exactly the pKd floor of 5.0, which is the assay's 10,000 nM censoring limit and not a measurement, so a rank correlation there largely separates the censored floor from everything else. `kiba` has no such floor. The ligand side reads through ChemBERTa 77M at a pinned revision, added to the encoder registry for this task.
 
 #### Evaluation, common to all three
 
-Splits hold out left entities, right entities or both, over groups rather than individual entities. The dual-disjoint split is the one a method should be judged on, and it is also the thinnest: it discards 38% to 49% of each table and leaves 132 to 2,088 test pairs. Two controls run with every evaluation. The degree baseline predicts from each entity's training labels alone and reads no sequence; measured before any fit, it reaches 0.867 AUROC on `rpi2241` with proteins held out, so that split is close to a popularity contest and an arm there must clear 0.867 rather than 0.5. On the dual-disjoint split it scores exactly 0.500 by construction, since neither entity of a test pair was seen in training. Partner reassignment keeps each positive pair's anchor and gives it a partner nobody measured. Group membership is exact-identity only, so every number these tables can produce is optimistic until entities are clustered at a stated threshold.
+Each split holds out groups on one partner side or both. For RNA–protein pairs, the RNA-disjoint, protein-disjoint and dual-disjoint splits test generalization to unseen RNA groups, protein groups or both. The dual-disjoint split discards pairs whose partners were assigned to different partitions, leaving 132 to 2,088 test pairs across the tables. The degree baseline predicts from partner training labels without sequence features. It scores 0.867 test AUROC on RPI2241 with proteins held out, and 0.500 on the dual-disjoint split because both partners in each test pair are unseen in training. The separate partner-reassignment control changes pair membership for evaluation. RPI2241 uses exact-sequence groups. The DAP-seq extension uses genomic bins and protein families, so each benchmark needs its own grouping description.
 
 ### Organize the preparation notebooks around questions
 
-The four notebooks keep the advisor's steps connected while giving each question its own settings, controls and results. Supporting inspections examine fold feasibility, control strength, capacity, contribution scales and region/window assumptions. Position and attention-update gates use the protocol's joint-input affine sigmoid formulation; the notebooks distinguish those source requirements from the team's implemented control choices. They default to reading saved evidence, with separate switches for preparation, extraction, fitting, diagnostic inference and statistical reporting. The [Newton recipe](../../execution/arcc/fusion_studies/README.md) prepares a source-only snapshot and points to existing inputs rather than copying caches.
+Use the step names in [Mina’s November protocol](../../docs/Biological_Fusion_Plan.docx) when explaining these experiments. The table connects her names to the repository notebooks. The team’s Phase A and Phase B result labels describe earlier experiment batches. They are separate from Parts A, B and C of the protocol. The [Newton recipe](../../execution/arcc/fusion_studies/README.md) uses the notebook and launcher names to locate and run the experiments.
 
-| Project home or preparation notebook | the advisor's protocol steps | Gantt task |
+| Mina’s protocol step | Project notebook or guide | Gantt task |
 | --- | --- | --- |
-| Existing investigations and separate stability evaluation | 1: reliability and grouped evaluation | 24, 28, 41, 42 |
-| [Anchor correction](anchor_correction.ipynb) | 2: auxiliary target-error correction | 45 |
-| [Gate diagnostics](gate_diagnostics.ipynb) | 3–4: sequence and position gates | 46 |
-| [Anchor cross-attention](anchor_cross_attention.ipynb) | 5: skip, attention and gated updates | 25 |
-| [Region-aware fusion](region_aware_fusion.ipynb) | 6: CDS/UTR correspondence | 42 |
-| [Partner tasks](partner_tasks.ipynb) (Julian) | 7–8: RNA–protein binding and protein–ligand affinity, plus 9: DNA–protein binding as this project's addition | 47, 48 |
+| 1. Verify reproducibility and eliminate leakage | [Encoder Swaps](encoder_swaps.ipynb) and [Grouped Stability](grouped_stability.ipynb) | 24, 28, 41, 42 |
+| 2. Measure whether auxiliary encoders help correct the anchor | [Anchor Correction](anchor_correction.ipynb) | 45 |
+| 3. Diagnose the sequence-level gate collapse | [Gate Diagnostics](gate_diagnostics.ipynb) | 46 |
+| 4. Test position-wise gates explicitly (before introducing residuals) | [Gate Diagnostics](gate_diagnostics.ipynb) | 46 |
+| 5. Compare anchor-preserving and position-wise gated cross-attention | [Anchor Cross-Attention](anchor_cross_attention.ipynb) | 25 |
+| 6. Test biological region alignment and position-wise gating | [Region-Aware Fusion](region_aware_fusion.ipynb) | 42 |
+| 7. Benchmark actual pairwise interactions | [Partner Tasks](partner_tasks.ipynb), RNA–protein interactions | 47 |
+| 8. Benchmark protein–small-molecule affinity | [Partner Tasks](partner_tasks.ipynb), protein–ligand interactions | 48 |
 
-[Gantt and Details](../../docs/Research_Project_Plan_Gantt.xlsx) owns dependencies and schedule qualifications. Task 42 spans two scopes: the existing pooled comparisons remain in Stage 4, and the proposed positional intervention is a new experiment within the same investigation.
+The [planning workbook](../../docs/Research_Project_Plan_Gantt.xlsx) gives dependencies and schedules. Its task 42 covers both the earlier whole-transcript pooled comparisons and Step 6.
 
 ### Keep published references and proposed methods distinct
 

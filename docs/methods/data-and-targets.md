@@ -14,6 +14,8 @@ Use this guide to trace **one dataset row → source measurement → target tran
 
 Source-described steps, numerically verified mappings and unrecovered procedures are identified separately. The [October 28 target trace](../run-records.md#2026-10-28-dataset-target-provenance) records the checked releases and numerical comparisons.
 
+A **supplied target** is the value the predictor learns to estimate, such as a standardized decay score or a protein-production class label. A **prediction** is the model’s estimate for one observation. An **evaluation metric** such as test Spearman or test accuracy summarizes predictions against their reference targets. For pair classification, distinguish an observed positive from a constructed negative assigned by the dataset procedure. For affinity regression, report the numeric affinity target and its scale. The [partner table guide](../../execution/arcc/pair_tables/README.md) identifies how the five tables define these targets.
+
 For sequence-derived length, GC, GC3 and Nussinov pairing fraction, see [calculated targets and controls](sequences-to-predictions.md#calculated-targets-and-controls). [From sequences to predictions](sequences-to-predictions.md) connects those calculations, the synonymous-recoding check and the supplied targets to model inputs and evaluation.
 
 ## Connecting the targets to gene expression

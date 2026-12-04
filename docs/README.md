@@ -8,8 +8,8 @@ Use this page to find the explanation, evidence or instructions you need. The [p
 | --- | --- |
 | How do the stages connect? | [Research progression](../README.md#research-progression), including Stage 2's alignment definition. |
 | Where are reference models established? | [Stage 3](../Code/stage3/README.md): dataset checks, token caches, method implementations, predictive validation and repeats. |
-| Where are comparative and explanatory experiments? | [Stage 4](../Code/stage4/README.md): encoder swaps and input-region comparisons, alongside prepared, unrun tests of fusion behavior. |
-| What fusion hypotheses will the prepared experiments test? | [Stage 4 controlled experiments](../Code/stage4/README.md#proposed-tests-of-fusion-explanations): correction, gates, attention and region correspondence; molecular-partner extensions remain conditional. |
+| Where are comparative and explanatory experiments? | [Stage 4](../Code/stage4/README.md) connects encoder swaps, fusion comparisons and partner tasks. |
+| Which notebook implements each step in Mina’s plan? | The [Stage 4 protocol map](../Code/stage4/README.md#organize-the-preparation-notebooks-around-questions) pairs her step names with the notebooks and planning tasks. |
 | What produced a saved result? | [Run records](run-records.md), the producing notebook and [artifact policy](../README.md#results-caches-and-intermediate-files). |
 | Where are agent instructions? | [AGENTS.md](../AGENTS.md) routes to maintained workflows; [agent context](agent-context.md) points to research cautions and unresolved questions. |
 
@@ -50,13 +50,13 @@ For code changes, consult the [shared engineering workflow](../.agents/skills/mu
 
 ## Follow the research plan
 
-Read the [Research Canvas](Research_Canvas.pptx) for project framing and [the advisor's revised protocol](Biological_Fusion_Plan.docx) for proposed comparisons. [Stage 4](../Code/stage4/README.md#organize-the-preparation-notebooks-around-questions) connects those comparisons to existing work and planning task IDs. Earlier records may call these proposals Stage 5; their current home is the combined comparative and explanatory investigation.
+Read the [Research Canvas](Research_Canvas.pptx) for project framing and [Mina’s November protocol](Biological_Fusion_Plan.docx) for the proposed comparisons. The [Stage 4 protocol map](../Code/stage4/README.md#organize-the-preparation-notebooks-around-questions) uses Mina’s names and points to the corresponding notebooks and planning tasks. Earlier records called some of these experiments Stage 5.
 
 In the [Gantt workbook](Research_Project_Plan_Gantt.xlsx), find a task's ID, recorded status and window on `Gantt`, then match that ID in `Details` for prerequisites and expected outputs or review conditions. Cite the task ID when connecting work to the plan. Recorded status is dated; check evidence before treating it as completion.
 
-The dated workbook retains its historical stage/file names, task IDs, statuses and dates. Use the current stage READMEs to locate their present homes, including the former Stage 5 proposals now in Stage 4; the reorganization does not revise experiment priorities or schedules.
+The workbook keeps its recorded task IDs, statuses and dates. Its revised task names follow Mina’s protocol. Use the current stage READMEs to locate the notebooks, including the experiments formerly listed under Stage 5.
 
-The [research execution and experiment batch plan](research-execution-plan.md) connects Newton result integration, reading-first notebooks and the advisor's experimental direction, with team decision points and completion checks. It distinguishes implemented B1–B4 safeguards, B5's completed 504-fit cohort and four reports, and the prepared but unrun controlled comparisons. CPU input inspections are separate from trained findings; workload and resource limits are agreed before execution.
+The [research execution and experiment batch plan](research-execution-plan.md) connects Newton result integration, reading-first notebooks and Mina’s protocol. The [Stage 4 guide](../Code/stage4/README.md#organize-the-preparation-notebooks-around-questions) links each step to its notebook and describes the available evidence, including the 504-fit Encoder Swaps cohort, the controlled comparisons and the five seed-0 human half-life fits. Use the Gantt and Details sheets for planned scope and review conditions.
 
 The [Gantt presentation](Research_Project_Plan_Gantt.pptx) is an earlier overview, not updated for the revised protocol. The [planning instructions](../AGENTS.md#research-planning) explain how agents follow the workbook and surface proposed changes.
 

@@ -15,9 +15,9 @@ docs/methods/sequences-to-predictions.md.
   rna_encoder_corpora_slide       what each RNA encoder was pretrained on, and each swap read alone
   newton_grouped_stability_slide  grouped mRNA stability: each head and the encoder swap
   newton_gate_study_slide         what the gated head keeps, and what each design change buys
-  newton_anchor_attention_slide   anchor-preserving attention arms against the best single encoder
-  newton_anchor_correction_slide  correcting the best single encoder, beside the two shams
-  halflife_pilot_slide            the five region-aware half-life fits
+  newton_anchor_attention_slide   anchor-preserving cross-attention against the validation-selected single
+  newton_anchor_correction_slide  anchor correction and the two controls
+  halflife_pilot_slide            five Step 6 fits for human mRNA half-life
   seeds_operation_slide           cross-attention and the gated head minus concatenation
   seeds_fusion_counts_slide       ahead / unresolved / behind for every head and benchmark
   coupled_mamba_slide             the design and its two controls, named by what each adds
@@ -131,7 +131,7 @@ for path in glob.glob(os.path.join(R, "newton_h100_seeds012", "local_analyses", 
         paired[(b, r["encoder"], r["comparison"])] = r
 BENCH = [("fungal_expression", "Fungal", "Spearman difference"),
          ("cov_vac_degradation", "CoV-Vac", "Spearman difference"),
-         ("ecoli_proteins", "E. coli", "accuracy points"),
+         ("ecoli_proteins", "E. coli", "accuracy difference (pp)"),
          ("mrna_stability", "Stability", "Spearman difference")]
 SWAPS = [("nt500m", "NT 500M", DNA), ("hyenadna", "HyenaDNA", DNA), ("rinalmo", "RiNALMo", RNA),
          ("mrnafm", "mRNA-FM", RNA), ("calm", "CaLM", RNA), ("esm2_35m", "ESM-2 35M", PROT),
@@ -207,7 +207,7 @@ fig.legend(handles=[Patch(color=RNA, label="pretrained on coding sequences"),
            handlelength=1.2, handletextpad=0.5)
 alone = [("rinalmo", "RiNALMo", False), ("mrnafm", "mRNA-FM", True), ("calm", "CaLM", True)]
 for k, (bench, title, scale_label) in enumerate((("fungal_expression", "Fungal", "Spearman"),
-                                                 ("ecoli_proteins", "E. coli", "accuracy points"))):
+                                                 ("ecoli_proteins", "E. coli", "accuracy difference (pp)"))):
     ax = fig.add_axes([0.722 + k * 0.142, 0.305, 0.125, 0.585])
     for y, (key, label, coding) in enumerate(alone):
         r = paired[(bench, key, "replacement single vs original single")]
@@ -265,10 +265,10 @@ for r in dist:
             and r["bundle"] == "original" and r["model"] in ("mil_entropy", "sequence_sigmoid")):
         gates.setdefault((r["model"], r["modality"]), []).append(r["median"])
 intervals = {(p["comparison"], p["benchmark"], p["bundle"]): p for p in cmp_["paired_intervals"]}
-contrasts = [("Sigmoid minus softmax\n(removes competition)", "sequence_sigmoid minus mil_no_entropy"),
-             ("Without minus with\nthe entropy term", "mil_no_entropy minus mil_entropy"),
-             ("Per codon minus\nper sequence", "position_sigmoid minus joint_sequence_sigmoid"),
-             ("Per-codon gate minus\nsame-size ungated control", "position_sigmoid minus position_residual_control")]
+contrasts = [("Independent sigmoid\nminus entropy-free softmax", "sequence_sigmoid minus mil_no_entropy"),
+             ("Softmax without entropy\nminus softmax with entropy", "mil_no_entropy minus mil_entropy"),
+             ("Position-wise gate minus\nsequence-level gate", "position_sigmoid minus joint_sequence_sigmoid"),
+             ("Position-wise gate minus\nmatched ungated control", "position_sigmoid minus position_residual_control")]
 fig = plt.figure(figsize=(W, 2.75))
 panel = {0: [0.075, 0.3, 0.215, 0.6], 1: [0.575, 0.3, 0.19, 0.6], 2: [0.795, 0.3, 0.19, 0.6]}
 ax = fig.add_axes(panel[0])
@@ -289,13 +289,13 @@ for side in ("top", "right"):
     ax.spines[side].set_visible(False)
 ax.grid(axis="y")
 ax.set_axisbelow(True)
-fig.legend(handles=[Patch(facecolor=INK2, alpha=0.35, label="softmax, as published"),
-                    Patch(facecolor=INK2, label="sigmoid"),
+fig.legend(handles=[Patch(facecolor=INK2, alpha=0.35, label="softmax with entropy"),
+                    Patch(facecolor=INK2, label="independent sigmoid"),
                     Line2D([], [], marker="o", ls="", ms=3, color=INK, label="one seed")],
            loc="lower left", bbox_to_anchor=(0.0, -0.01), ncol=1, fontsize=7.9, labelspacing=0.25, handlelength=1.2)
 for k, (bench, title, unit, scale) in enumerate(
         (("cov_vac_degradation", "(b) CoV-Vac", "Spearman difference", 1),
-         ("ecoli_proteins", "(c) E. coli", "accuracy points", 100))):
+         ("ecoli_proteins", "(c) E. coli", "accuracy difference (pp)", 100))):
     ax = fig.add_axes(panel[k + 1])
     ax.xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(3))
     for y, (label, key) in enumerate(contrasts):
@@ -316,14 +316,15 @@ save(fig, "newton_gate_study")
 # ------------------------------------------------------------------ 5. anchor attention
 att = load("anchor_cross_attention_v1", "reports", "three-seed-comparison-v3.json")
 ai = {(p["comparison"], p["benchmark"], p["bundle"]): p for p in att["paired_intervals"]}
-arms = [("projected anchor alone", "anchor_only"), ("same-size mixer, no attention", "anchor_concat_control"),
-        ("attention, no skip", "attention_ordinary"), ("attention with skip", "attention_skip"),
-        ("skip with sequence gate", "attention_sequence_sigmoid"), ("skip with position gate", "attention_position_sigmoid")]
+arms = [("projected anchor-only", "anchor_only"), ("same-size mixer, no attention", "anchor_concat_control"),
+        ("ordinary cross-attention", "attention_ordinary"), ("anchor-skip cross-attention", "attention_skip"),
+        ("anchor-skip cross-attention\n+ sequence-level gate", "attention_sequence_sigmoid"),
+        ("anchor-skip cross-attention\n+ position-wise gate", "attention_position_sigmoid")]
 fig, axes = plt.subplots(1, 2, figsize=(W, 2.7), sharey=True)
 fig.subplots_adjust(left=0.3, right=0.985, top=0.89, bottom=0.27, wspace=0.09)
 for ax, (bench, title, unit, scale) in zip(axes, (
         ("cov_vac_degradation", "(a) CoV-Vac", "Spearman difference", 1),
-        ("ecoli_proteins", "(b) E. coli", "accuracy points", 100))):
+        ("ecoli_proteins", "(b) E. coli", "accuracy difference (pp)", 100))):
     ax.xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(5))
     for y, (label, key) in enumerate(arms):
         for off, bundle, color in ((-0.16, "original", INK2), (0.16, "mrnafm", RNA)):
@@ -333,7 +334,7 @@ for ax, (bench, title, unit, scale) in zip(axes, (
     zero(ax)
     ax.set_xlabel(unit)
     ax.set_title(title)
-fig.text(0.285, 0.985, "each arm minus the\nbest single encoder", fontsize=8.4, color=INK, fontweight="bold",
+fig.text(0.285, 0.985, "each model minus its\nvalidation-selected single", fontsize=8.4, color=INK, fontweight="bold",
          ha="right", va="top", linespacing=1.25)
 fig.legend(handles=bundles() + filled_open(), loc="lower center", ncol=4, fontsize=7.9,
            bbox_to_anchor=(0.5, -0.015), columnspacing=0.9, handletextpad=0.15)
@@ -370,20 +371,21 @@ for y, (bench_label, bench, bundle, streams, how) in enumerate(configs):
 rows_axis(ax, [""] * len(configs))
 zero(ax)
 ax.set_xlim(-0.0125, 0.068)
-ax.set_xlabel("Spearman difference from the anchor (the best single encoder)")
+ax.set_xlabel("Test Spearman, corrected model minus anchor")
 fig.legend(handles=[Line2D([], [], marker="o", ls="-", lw=2, ms=6.5, color=INK2, label="real corrector, 95% interval"),
-                    Line2D([], [], marker="s", ls="", ms=5.5, mfc=SURFACE, mec=MUTED, label="sham: shuffled rows"),
-                    Line2D([], [], marker="^", ls="", ms=5.5, mfc=SURFACE, mec=MUTED, label="sham: random features")],
+                    Line2D([], [], marker="s", ls="", ms=5.5, mfc=SURFACE, mec=MUTED, label="control: shuffled rows"),
+                    Line2D([], [], marker="^", ls="", ms=5.5, mfc=SURFACE, mec=MUTED, label="control: random features")],
            loc="lower center", ncol=3, fontsize=8, bbox_to_anchor=(0.5, -0.015), columnspacing=1.4)
 save(fig, "newton_anchor_correction")
 
 # ------------------------------------------------------------------ 7. the half-life pilot
-pilot = [("Native tokens", "RNA alone", False, ("region_aware_v1", "rnafm__native__rna_only__true")),
-         ("Native tokens", "with protein: coding-region attention", True,
+pilot = [("Native nucleotide resolution", "A · RNA only", False, ("region_aware_v1", "rnafm__native__rna_only__true")),
+         ("Native nucleotide resolution", "E · CDS-restricted gated\ncross-attention + RNA skip", True,
           ("region_aware_native_sliced", "rnafm__native__attention_cds__true")),
-         ("Codon-pooled", "RNA alone", False, ("region_aware_v1", "rnafm__codon_pool__rna_only__true")),
-         ("Codon-pooled", "with protein: position gate", True, ("region_aware_v1", "rnafm__codon_pool__position_gate__true")),
-         ("Codon-pooled", "with protein: coding-region attention", True,
+         ("Codon-pooled RNA", "A · RNA only", False, ("region_aware_v1", "rnafm__codon_pool__rna_only__true")),
+         ("Codon-pooled RNA", "D · Position-wise independent\nsigmoid gate", True,
+          ("region_aware_v1", "rnafm__codon_pool__position_gate__true")),
+         ("Codon-pooled RNA", "E · CDS-restricted gated\ncross-attention + RNA skip", True,
           ("region_aware_v1", "rnafm__codon_pool__attention_cds__true"))]
 fig, ax = plt.subplots(figsize=(W, 2.8))
 fig.subplots_adjust(left=0.5, right=0.975, top=0.975, bottom=0.245)
@@ -397,7 +399,7 @@ for y, (group, label, both, (study, fit)) in zip(ypos, pilot):
     ax.text(d["test_score"], y - 0.36, f"{d['test_score']:.3f}", fontsize=8.8, fontweight="bold", color=INK,
             va="center", ha="center", zorder=5)
     ax.text(-0.02, y, label, transform=ax.get_yaxis_transform(), fontsize=8.6, color=INK2, ha="right", va="center")
-for y, group in ((0, "Native tokens"), (2.45, "Codon-pooled")):
+for y, group in ((0, "Native nucleotide\nresolution"), (2.45, "Codon-pooled RNA")):
     ax.text(-0.985, y, group, transform=ax.get_yaxis_transform(), fontsize=8.8, fontweight="bold", color=INK,
             ha="left", va="center")
 ax.set_yticks([])
@@ -408,7 +410,7 @@ ax.grid(axis="x")
 ax.set_axisbelow(True)
 for side in ("top", "right"):
     ax.spines[side].set_visible(False)
-fig.legend(handles=[Line2D([], [], marker="o", ls="", ms=9, color=MUTED, label="RNA alone, test"),
+fig.legend(handles=[Line2D([], [], marker="o", ls="", ms=9, color=MUTED, label="RNA only, test"),
                     Line2D([], [], marker="o", ls="", ms=9, color=PAIR, label="RNA with protein, test"),
                     Line2D([], [], marker="o", ls="", ms=6.5, mfc=SURFACE, mec=INK2, mew=1.3, label="validation")],
            loc="lower center", ncol=3, fontsize=8, bbox_to_anchor=(0.5, -0.015), columnspacing=1.6)
@@ -588,9 +590,9 @@ save(fig, "coupled_mamba")
 # ------------------------------------------------------------------ 11. partner panel
 arms = [("cross_attention", "cross-attention", True), ("bilinear", "bilinear", True),
         ("concat", "concatenation", True), ("interleaved_mamba", "interleaved Mamba", True),
-        ("left_only", "RNA alone", False), ("right_only", "protein alone", False)]
-splits = [("held_out_both", "(a) Both held out"), ("held_out_left", "(b) RNAs held out"),
-          ("held_out_right", "(c) Proteins held out")]
+        ("left_only", "RNA only", False), ("right_only", "protein only", False)]
+splits = [("held_out_both", "(a) Dual-disjoint"), ("held_out_left", "(b) RNA-disjoint"),
+          ("held_out_right", "(c) Protein-disjoint")]
 fig, axes = plt.subplots(1, 3, figsize=(W, 2.55), sharey=True)
 fig.subplots_adjust(left=0.19, right=0.985, top=0.895, bottom=0.29, wspace=0.1)
 for ax, (split, title) in zip(axes, splits):

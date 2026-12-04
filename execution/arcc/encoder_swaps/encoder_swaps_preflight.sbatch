@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Source/input verification and actual allocated environment only; no research notebook.
+# Check the prepared file hashes and inspect the allocated GPU environment.
 # Supply account, partition, GPU class, CPU, RAM and time through approved sbatch options.
 # Resource requirements must come from the selected workload, not this example.
 #SBATCH --job-name=biofusion-preflight
@@ -27,7 +27,7 @@ source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate "$ARCC_CONDA_ENV"
 printf 'Using Python: %s\n' "$(command -v python)"
 
-# Verify the declared snapshot and inputs before inspecting the allocated GPU.
+# Verify the prepared file hashes before inspecting the allocated GPU.
 python -u run_encoder_swaps.py --verify-only
 ARCC_OUTPUT_ROOT="${ARCC_OUTPUT_ROOT:-$ARCC_PROJECT_ROOT/outputs}"
 [[ -d "$ARCC_OUTPUT_ROOT/logs" ]] || {
@@ -55,6 +55,6 @@ print(json.dumps({"python": sys.version, "platform": platform.platform(),
     "gpu": gpu, "cuda": torch.version.cuda,
     "cudnn": torch.backends.cudnn.version(),
     "packages": {name: metadata.version(name) for name in names}}, indent=2))
-print("Environment observed only; no notebook, weights, embeddings or training were run.")
+print("GPU preflight passed: CUDA is available and the allocated GPU matches the expected model.")
 PY
 python -m pip freeze > "$ARCC_OUTPUT_ROOT/logs/environment-${SLURM_JOB_ID}.txt"

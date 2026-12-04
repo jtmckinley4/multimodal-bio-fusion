@@ -312,7 +312,7 @@ class PairTablesNewtonTests(unittest.TestCase):
         # Row 1 of the schedule is dapseq with the left side held out at seed 1.
         fitted = self.launch(target, "--batch", "1")
         self.assertEqual(fitted.returncode, 0, fitted.stderr)
-        self.assertIn("6/6 fit records complete (0 resumed", fitted.stdout)
+        self.assertIn("6/6 fit records complete (0 reused", fitted.stdout)
         fits = sorted((output / "held_out_left").glob("*__seed1.json"))
         self.assertEqual(len(fits), 6)
         pinned = json.loads((output / "run-inputs.json").read_bytes())
@@ -324,7 +324,7 @@ class PairTablesNewtonTests(unittest.TestCase):
 
         again = self.launch(target, *job, slurm_job="456")
         self.assertEqual(again.returncode, 0, again.stderr)
-        self.assertIn("(6 resumed", again.stdout)
+        self.assertIn("(6 reused", again.stdout)
 
         # A new extraction cannot replace the caches a Newton run was fitted from.
         (caches / "extraction.json").write_text(

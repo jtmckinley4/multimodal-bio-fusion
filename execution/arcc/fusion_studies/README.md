@@ -1,8 +1,8 @@
 # Fusion mechanism experiments on Newton
 
-The correction, gate and attention experiments use frozen benchmark embeddings to test how auxiliary encoders help a predictor. The region-aware study asks whether matching protein features to the coding part of a full RNA transcript helps. The same upload folder carries the notebooks and launch scripts for all four studies. [Research plan](../../../docs/research-execution-plan.md)
+This workspace runs anchor correction (Step 2), the sequence-level gate collapse and position-wise gate experiments (Steps 3–4), and anchor-preserving cross-attention (Step 5). It also runs biological region alignment and position-wise gating (Step 6), starting with human mRNA half-life. The [Stage 4 protocol map](../../../Code/stage4/README.md#organize-the-preparation-notebooks-around-questions) connects Mina’s step names to the notebooks. The same upload folder carries the notebooks and launch scripts for all four studies.
 
-[Prepare a workspace](#prepare-the-workspace) · [Update an existing workspace](#update-an-existing-workspace) · [Run correction, gates or attention](#run-correction-gates-or-attention) · [Run region-aware fusion](#run-region-aware-fusion) · [Review results locally](#return-and-review-results)
+[Prepare a workspace](#prepare-the-workspace) · [Update an existing workspace](#update-an-existing-workspace) · [Run Steps 2–5](#run-correction-gates-or-attention) · [Run Step 6](#run-region-aware-fusion) · [Review results locally](#return-and-review-results)
 
 ## Prepare the workspace
 
@@ -121,7 +121,7 @@ sbatch "${job_options[@]}" --gres=gpu:nvidia_h100_pcie:1 \
 
 ### Start with 33 human half-life fits
 
-The focused panel contains 11 configurations per seed. It covers the native RNA-FM sequence from RNA-only through attention, two position-gate controls, native attention with the permuted mask, pooled RNA-only and attention, and the native ESM-2 single. The same destination and size-four native-attention policy apply to an eventual 147-fit half-life panel. The five pilot results remain in their original folders. The matched runs use strict fit identities, including implementation hashes and the device slice size, so plan for 33 new fits. [Research Project Plan, Gantt and Details task 42](../../../docs/Research_Project_Plan_Gantt.xlsx)
+The focused Step 6 panel contains 11 configurations per seed. It includes models A–E at native nucleotide resolution, two controls for D, model E with a transcript-permuted region mask, codon-pooled RNA for A and E, and the native ESM-2 single. The [Step 6 model table](../../../Code/stage4/README.md#does-respecting-transcript-regions-improve-prediction) defines A–E. The same destination and size-four native-attention policy apply to an eventual 147-fit half-life panel. The five pilot results remain in their original folders. The matched runs use strict fit identities, including implementation hashes and the device slice size, so plan for 33 new fits. [Research Project Plan, Gantt and Details task 42](../../../docs/Research_Project_Plan_Gantt.xlsx)
 
 After updating the package and checking its source snapshot, point the runs at the existing half-life token cache and copy the saved split byte-for-byte into the new result folder. Check the staged data and map as described below. Frozen weights are only needed if a cache has to be extracted again. Every fit verifies the cache and preparation it uses.
 
@@ -178,7 +178,7 @@ submit_half_life_wave() {
 
 For an approved expansion, use `--region-panel expanded` with the same paths, source and fit settings. Bound the new work with `--fit-key`, or submit the full list to let the runner check and reuse completed fits. Keep the focused report for the earlier question. The expanded report adds new single-encoder candidates and can select a different reference.
 
-### Stage the A.6 inputs at their recorded versions
+### Stage the Step 6 inputs at their recorded versions
 
 Under `inputs/mrnabench/`, stage `rnahl-human.parquet` and `translation-efficiency-human.parquet`. Put `homology_maps/human_homology_map.csv` from the Orthrus archive under the same directory. The byte check covers both human tables even when you plan to run half-life only. The split keeps known related genes together and groups unmapped rows by recorded gene identity. [Half-life table](https://huggingface.co/datasets/morrislab/rnahl-saluki-human) · [Translation-efficiency table](https://huggingface.co/datasets/morrislab/translation-efficiency-human) · [Orthrus archive](https://zenodo.org/records/13910050)
 
@@ -305,7 +305,7 @@ Bring back the launch records and matching source evidence separately. Keep toke
 
 In the notebook, keep `READ_SAVED_RESULTS = True` and the training and diagnostics switches off. Leave `RUN_ANALYSIS = False` to view an existing summary. For a new local summary, enable `RUN_ANALYSIS` for that pass. In correction, also set `BENCHMARK` to the returned benchmark you want to review. Gates and attention use the matching local encoder-swap results at `REFERENCE_ROOT`. [Saved-result settings](../../../Code/stage4/RUNBOOK.md#read-saved-results-without-starting-work)
 
-For a new region-aware summary, select the dataset in `DATASET_KEY` and record the local analysis environment in the notebook’s setup cell. These settings calculate a report from the full set of saved fits.
+For a new Step 6 summary, select the dataset in `DATASET_KEY` and record the local analysis environment in the notebook’s setup cell. These settings calculate a report from the full set of saved fits.
 
 ```python
 RUN_ANALYSIS = True

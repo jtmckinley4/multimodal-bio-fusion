@@ -164,7 +164,7 @@ def fig_fusion_forest():
     forest(ax, spear, markers=mk)
     ax.set_xlim(-0.11, 0.11)
     tidy(ax, "x")
-    panel(ax, "a", "Spearman benchmarks: head minus the best single encoder")
+    panel(ax, "a", "Spearman benchmarks: head minus validation-selected single")
     ax.set_xlabel("difference in Spearman, 95% paired bootstrap interval")
     # group separators
     for yy in (7.5, 4.5, 1.5, 0.5):
@@ -176,10 +176,10 @@ def fig_fusion_forest():
     ax2.set_ylim(-0.7, 2.7)
     tidy(ax2, "x")
     panel(ax2, "b", "E. coli: head minus ESM-2 alone")
-    ax2.set_xlabel("difference in accuracy, points")
+    ax2.set_xlabel("accuracy difference (percentage points)")
     ax2.text(11.8, 1.5, "a better RNA encoder\nalone matches it", fontsize=6.4, color=MUTED, ha="right", va="center", style="italic")
     handles = [Line2D([], [], marker="o", color=INK, ls="", ms=5, label="resolved (interval excludes zero)"),
-               Line2D([], [], marker="o", mfc=SURFACE, mec=MUTED, color=MUTED, ls="", ms=5, label="not resolved"),
+               Line2D([], [], marker="o", mfc=SURFACE, mec=MUTED, color=MUTED, ls="", ms=5, label="interval includes zero"),
                Line2D([], [], marker="o", mfc=SURFACE, mec=INK2, color=INK2, ls="", ms=5, label="concatenation"),
                Line2D([], [], marker="s", mfc=SURFACE, mec=INK2, color=INK2, ls="", ms=5, label="gated MIL"),
                Line2D([], [], marker="^", mfc=SURFACE, mec=INK2, color=INK2, ls="", ms=5, label="cross-attention")]
@@ -212,7 +212,7 @@ def fig_gated_leak():
                 ax.text(l + v / 2, yi, f"{v:.2f}", ha="center", va="center", fontsize=6.8, color="white", fontweight="bold")
         left += w[:, j]
     ax.set_yticks(y)
-    ax.set_yticklabels([f"{b}\nbest single: {s}" for b, s in zip(bench, best)], fontsize=7.2)
+    ax.set_yticklabels([f"{b}\nselected single: {s}" for b, s in zip(bench, best)], fontsize=7.2)
     ax.set_xlim(0, 1)
     ax.set_xlabel("modality weight, entropy weight 0.01 (seeds averaged)")
     tidy(ax, "x")
@@ -238,7 +238,7 @@ def fig_gated_leak():
     ax2.set_xlim(0.22, 0.6)
     ax2.set_xlabel("Spearman, mRNA stability, seed 0")
     tidy(ax2, "x")
-    panel(ax2, "b", "The published stability split is mostly memorization")
+    panel(ax2, "b", "Scores fall on test rows with unseen exact sequences")
     handles = [Line2D([], [], marker="o", color=INK, ls="", ms=5.5, label="published test split (3,579 rows)"),
                Line2D([], [], marker="o", mfc=SURFACE, mec=INK, color=INK, ls="", ms=5.5, label="rows unseen in training (1,135)")]
     ax2.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.0, -0.36), ncol=2, handletextpad=0.3, columnspacing=1.2)
@@ -348,14 +348,14 @@ def fig_phaseB():
     axe.set_xlim(-11, 13)
     tidy(axe, "x")
     panel(axe, "d", "E. coli: paired differences, 95% interval")
-    axe.set_xlabel("difference in accuracy, points")
+    axe.set_xlabel("accuracy difference (percentage points)")
     for a in (axc, axe):
         a.axhline(4.5, color=AXIS, lw=0.6, zorder=0)
         a.axhline(0.5, color=AXIS, lw=0.6, zorder=0)
     axc.text(-0.098, 5.0, "the swapped encoder alone", fontsize=6.4, color=MUTED, va="bottom")
     axc.text(-0.098, 1.0, "fusion heads built on the swap", fontsize=6.4, color=MUTED, va="bottom")
     h2 = [Line2D([], [], marker="o", color=INK, ls="", ms=5, label="resolved"),
-          Line2D([], [], marker="o", mfc=SURFACE, mec=MUTED, color=MUTED, ls="", ms=5, label="not resolved")]
+          Line2D([], [], marker="o", mfc=SURFACE, mec=MUTED, color=MUTED, ls="", ms=5, label="interval includes zero")]
     axe.legend(handles=h2, loc="lower right", handletextpad=0.3)
     save(fig, "r34_phaseB")
 

@@ -158,11 +158,11 @@ myusage
 
 ### Verify the upload and required inputs
 
-With your environment active, run the experiment’s `--verify-only` command to check the uploaded files against `source-snapshot.json`. Run the external-input checks for your run. A sample cache check shows whether you can read those files. The training run checks the identity of the embeddings it uses.
+With your environment active, run the experiment’s `--verify-only` command to check the uploaded file hashes against `source-snapshot.json`. Run the experiment’s separate checks for inputs staged on Newton. A sample cache check shows whether you can read those files. The training run checks the identity of the embeddings it uses.
 
 ### Run GPU preflight and submit
 
-Submit the GPU preflight from the experiment’s README. You can queue training while the preflight is pending or running. The recipe’s `afterok` dependency keeps training queued until the preflight succeeds. If Slurm has already dropped the preflight job from its controller, check the preflight log for the expected GPU and verify `COMPLETED` with exit code `0:0` in job history before submitting without the dependency option. [Slurm job dependencies](https://slurm.schedmd.com/sbatch.html)
+Submit the GPU preflight from the experiment’s README to check the environment and allocated GPU model. You can queue training while the preflight is pending or running. The recipe’s `afterok` dependency keeps training queued until the preflight succeeds. If Slurm has already dropped the preflight job from its controller, check the preflight log for the expected GPU and verify `COMPLETED` with exit code `0:0` in job history before submitting without the dependency option. [Slurm job dependencies](https://slurm.schedmd.com/sbatch.html)
 
 Save the job ID for [monitoring](#monitor-or-retry) and the output path for [downloading results](#download-results).
 
@@ -226,7 +226,7 @@ Use this command to inspect the GPU allocated to a running GPU job.
 srun --jobid="$job_id" --overlap -N1 -n1 -c1 nvidia-smi
 ```
 
-Compare the completed fit count with the expected count for the seed in the experiment’s guide. If a prerequisite fails, start with its error log. Keep completed fits and checkpoints. Use the new job ID when submitting jobs that depend on a retry.
+Compare the completed fit count with the expected count in the experiment’s guide. If a prerequisite fails, start with its error log. Use the original source snapshot, output location and environment to reuse completed fits or resume from a training checkpoint. Use the new job ID when submitting jobs that depend on a retry.
 
 ## Download results
 

@@ -70,7 +70,7 @@ def verify_package(root):
     }
     if not required <= names:
         raise ValueError(f"Missing package entries: {sorted(required - names)}")
-    print(f"Verified {len(names)} prepared source files.")
+    print(f"Verified {len(names)} files against the prepared source snapshot.")
     return hashlib.sha256(contents).hexdigest()
 
 
@@ -193,8 +193,9 @@ def train_job(root, args, snapshot_sha256, gpu, torch, streams, caches, verifica
 
     with output_lock(output / f".seed{args.seed}.lock"):
         print(f"{args.benchmark} / training seed {args.seed} / {gpu}")
+        designs = (args.design,) if args.design is not None else DESIGNS
         scores = {}
-        for design in DESIGNS:
+        for design in designs:
             records = run_identity.execution_records(
                 streams, design, config, output, verification=verification,
                 repository=root, device=DEVICE)
@@ -209,9 +210,9 @@ def train_job(root, args, snapshot_sha256, gpu, torch, streams, caches, verifica
             records["producer"]["mamba_execution"] = execution
             result = train.run(streams, design, config, DEVICE, output, tag=tag, **records)
             scores[design] = result.test_score
-        if set(scores) != set(DESIGNS):
-            raise RuntimeError("The job ended without all three declared fit records.")
-        print("3/3 fit records complete: "
+        if set(scores) != set(designs):
+            raise RuntimeError("The job ended without all requested fit records.")
+        print(f"{len(scores)}/{len(designs)} fit records complete: "
               + ", ".join(f"{design} {score:.4f}" for design, score in scores.items()))
 
 
@@ -224,6 +225,8 @@ def main(argv=None):
     mode.add_argument("--batch", type=int, help="train the indexed row of batches.tsv, from 0")
     parser.add_argument("--benchmark", choices=tuple(BENCHMARKS))
     parser.add_argument("--seed", choices=SEEDS, type=int)
+    parser.add_argument("--design", choices=DESIGNS,
+                        help="fit one design with an explicit benchmark and seed")
     parser.add_argument("--cache-root", help="directory holding <benchmark>/<encoder>/ caches")
     parser.add_argument("--expected-gpu", default=EXPECTED_GPU)
     args = parser.parse_args(argv)
@@ -236,6 +239,8 @@ def main(argv=None):
     if not args.verify_only and args.cache_root is None:
         parser.error("Supply --cache-root with the saved embeddings.")
     training = not (args.verify_only or args.verify_inputs)
+    if args.design is not None and (not training or args.batch is not None):
+        parser.error("--design requires explicit --benchmark and --seed for training.")
     if training and args.batch is None and (args.benchmark is None or args.seed is None):
         parser.error("Training requires --batch, or both --benchmark and --seed.")
 

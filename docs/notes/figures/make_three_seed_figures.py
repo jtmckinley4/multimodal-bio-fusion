@@ -51,7 +51,7 @@ REPORTS, OUT = sys.argv[1], sys.argv[2]
 os.makedirs(OUT, exist_ok=True)
 BENCH = [("fungal_expression", "Fungal", "Spearman difference"),
          ("cov_vac_degradation", "CoV-Vac", "Spearman difference"),
-         ("ecoli_proteins", "E. coli", "accuracy difference (points)"),
+         ("ecoli_proteins", "E. coli", "accuracy difference (pp)"),
          ("mrna_stability", "Stability", "Spearman difference")]
 SWAPS = [("nt500m", "NT 500M", DNA), ("hyenadna", "HyenaDNA", DNA), ("rinalmo", "RiNALMo", RNA),
          ("mrnafm", "mRNA-FM", RNA), ("calm", "CaLM", RNA), ("esm2_35m", "ESM-2 35M", PROT),
@@ -82,8 +82,8 @@ def save(fig, name, **kw):
 # ------------------------------------------------------------------ the four candidate gains
 FOUR = [("cov_vac_degradation", "hyenadna", "cross", "CoV-Vac, HyenaDNA\ncross-attention", "Spearman"),
         ("cov_vac_degradation", "rinalmo", "cross", "CoV-Vac, RiNALMo\ncross-attention", "Spearman"),
-        ("ecoli_proteins", "rinalmo", "concat", "E. coli, RiNALMo\nconcatenation", "accuracy points"),
-        ("ecoli_proteins", "rinalmo", "mil", "E. coli, RiNALMo\ngated head", "accuracy points")]
+        ("ecoli_proteins", "rinalmo", "concat", "E. coli, RiNALMo\nconcatenation", "accuracy difference (pp)"),
+        ("ecoli_proteins", "rinalmo", "mil", "E. coli, RiNALMo\ngated head", "accuracy difference (pp)")]
 fig, axes = plt.subplots(1, 4, figsize=(7.6, 2.35), gridspec_kw={"wspace": 0.16})
 fig.subplots_adjust(left=0.165, right=0.99, top=0.80, bottom=0.27)
 ROWS = [(0, "seed 0"), (1, "seed 1"), (2, "seed 2"), (None, "three-seed mean")]
@@ -147,7 +147,7 @@ def panel_grid(ax, big=1.0):
 def legend_grid(fig, y, big=1.0):
     hs = [Patch(facecolor=WIN, label="fusion ahead, interval above zero"),
           Patch(facecolor=LOSS, label="fusion behind, interval below zero"),
-          Patch(facecolor=TIE, label="difference unresolved: interval crosses zero")]
+          Patch(facecolor=TIE, label="difference unresolved: interval includes zero")]
     fig.legend(handles=hs, loc="lower center", bbox_to_anchor=(0.55, y), ncol=3, fontsize=7.2 * big,
                handlelength=1.4, columnspacing=1.6)
 

@@ -115,14 +115,14 @@ save(fig, "seed_protocol")
 # ============================================================ what each gate changes
 # Counted from the models at the gate panel's settings; see this file's docstring.
 VARIANTS = [
-    ("Sequence gate, softmax", "one weight per modality,\nweights compete and sum to one",
-     "sequence", True, "1,245,701", "the published head,\nand the one that collapses"),
-    ("Joint sequence gate, sigmoid", "one weight per modality,\nindependent, no competition",
-     "sequence", False, "890,403", "new: the position gate's structure,\nread over the whole sequence"),
-    ("Position gate, sigmoid", "one weight per modality\nat every codon, independent",
-     "position", False, "890,403", "the plan's step 4 design,\nmatched to the gate on its left"),
-    ("Ungated control", "no weights at all;\na low-rank mixer instead",
-     "none", False, "1,245,750", "every stream kept and mixed:\nwhat a gate has to beat"),
+    ("Sequence-level softmax", "one weight per modality,\nweights compete and sum to one",
+     "sequence", True, "1,245,701", "original gate with\nentropy regularization"),
+    ("Sequence-level\nindependent sigmoid", "one independent weight\nper modality",
+     "sequence", False, "890,403", "same scorer as the position-wise gate,\nusing the whole sequence"),
+    ("Position-wise\nindependent sigmoid", "one independent weight\nper modality at each codon",
+     "position", False, "890,403", "Step 4 gate, with the same parameter\ncount as the gate on its left"),
+    ("Earlier ungated mixer", "uses a learned low-rank mixer",
+     "none", False, "1,245,750", "earlier mixer count,\nbefore matching the gate"),
 ]
 fig, axes = plt.subplots(1, 4, figsize=(9.2, 2.95))
 fig.subplots_adjust(left=0.01, right=0.99, top=0.82, bottom=0.04, wspace=0.30)

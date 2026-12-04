@@ -250,7 +250,7 @@ class PreflightEnvironmentTests(unittest.TestCase):
         self.assertTrue(all(value == "installed-fixture-version"
                             for value in payload["packages"].values()))
         self.assertEqual(set(payload["packages"]), {call.args[0] for call in versions.call_args_list})
-        self.assertIn("no notebook, weights, embeddings or training", output)
+        self.assertIn("GPU preflight passed: CUDA is available and the allocated GPU matches", output)
 
 
 if __name__ == "__main__":

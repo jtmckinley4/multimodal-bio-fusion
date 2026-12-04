@@ -66,7 +66,7 @@ Upload the folder's contents in binary mode to a new workspace, keeping the layo
 
 ```bash
 export ARCC_PROJECT_ROOT="$HOME/multi-modal-fusion/coupled-mamba-newton"
-export ARCC_CACHE_ROOT="$HOME/multi-modal_fusion/Code/stage3/embeddings"
+export ARCC_CACHE_ROOT="$HOME/multi-modal-fusion/encoder-swaps/Code/stage3/embeddings"
 ```
 
 Follow [Set up your Newton session](../README.md#set-up-your-newton-session), using the shared `ARCC_ANACONDA_MODULE`, `ARCC_CONDA_ENV` and `ARCC_EXPECTED_GPU` settings, and enter this workspace. Check the uploaded source against its snapshot:
@@ -90,7 +90,19 @@ echo "$PREFLIGHT_JOB"
 
 The input check opens all four benchmarks, confirms each cache holds one row per sequence with the token count its encoder implies, matches the extraction fingerprint and hashes the shards. It needs no GPU and starts no fit. Stability has 94 shards per encoder, so most of the check's time is spent there. Add `--benchmark ecoli_proteins` to check one benchmark. Keep its log and confirm it ends with `Input verification complete`.
 
-## Submit the twelve training jobs
+## Run the separate-recurrence pilot
+
+Verify only E. coli when starting with the missing seed-0 control. Use the successful preflight as the dependency for this one-fit job:
+
+```bash
+sbatch "${job_options[@]}" --gres=gpu:nvidia_h100_pcie:1 \
+  --dependency="afterok:${PREFLIGHT_JOB:?}" --job-name=mamba-ecoli-pilot \
+  newton_coupled_mamba.sbatch --benchmark ecoli_proteins --seed 0 --design uncoupled_mamba
+```
+
+Read the test result, runtime, and resource use before choosing the remaining runs. The standard E. coli seed-0 job reuses this fit when it was saved by the same Newton package with matching inputs and settings.
+
+## Submit the remaining training jobs
 
 The uploaded `batches.tsv` lists the twelve benchmark and seed combinations, counted from row 0: rows 0 to 8 are E. coli, CoV-Vac and fungal, and rows 9 to 11 are stability. Each training job requests one H100 and the launcher checks the allocated GPU. Queue the first nine as one array after the preflight. Set `MAMBA_MAX_CONCURRENT` to the number of H100s this array may hold at once, taking other Newton work into account.
 

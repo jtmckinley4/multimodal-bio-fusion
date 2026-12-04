@@ -41,12 +41,12 @@ def plot_paired_intervals(labels, intervals, *, title, subtitle, xlabel):
     ax.invert_yaxis()
     ax.set_xlabel(xlabel)
 
-    ahead = sum(low > 0 for _, low, _ in intervals)
-    behind = sum(high < 0 for _, _, high in intervals)
-    includes_zero = len(intervals) - ahead - behind
+    above_zero = sum(low > 0 for _, low, _ in intervals)
+    below_zero = sum(high < 0 for _, _, high in intervals)
+    includes_zero = len(intervals) - above_zero - below_zero
     fig.text(
         0.5, 0.72 / height,
-        f"{len(intervals)} plotted comparisons  |  {ahead} ahead / {includes_zero} include zero / {behind} behind",
+        f"Interval counts: {above_zero} above zero, {includes_zero} include zero, {below_zero} below zero",
         ha="center", va="center", fontsize=9,
     )
     fig.legend(

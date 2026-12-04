@@ -1,21 +1,21 @@
 # DNA, ligand and NPInter partner-table fits on Newton
 
-This recipe runs the partner tables that have been built and not yet fitted: DNA with binding protein (`dapseq`), protein with ligand (`davis`, `kiba`) and the larger RNA with binding protein table (`npinter-matched`). For each table it embeds every entity once, then fits six arms for each of three held-out-side splits and three training seeds: **54 fits in nine training jobs per table, 216 fits in 36 jobs for all four**. The smaller RNA with binding protein table has its own [RPI2241 recipe](../partner_tasks/README.md); this recipe uses the same pair-task methods, arms, split rule and training settings, so the five tables answer the same question.
+This recipe covers RNA–protein interactions (Step 7, `npinter-matched`), protein–small-molecule affinity (Step 8, `davis` and `kiba`), and the team’s DNA–protein binding extension (`dapseq`). The [Stage 4 protocol map](../../../Code/stage4/README.md#organize-the-preparation-notebooks-around-questions) gives Mina’s step names. Each table embeds every entity once, then fits six models for each of three splits and three training seeds, giving **54 fits in nine training jobs per table**. RPI2241 has its own [Newton recipe](../partner_tasks/README.md).
 
 Follow the [shared Newton guide](../README.md) for account access, binary file transfer, Conda, Slurm allocation and monitoring. The [partner-task notebook](../../../Code/stage4/partner_tasks.ipynb) explains the experiment and reads the results; use the dedicated launcher below for these batches. Repository-relative links in a copied README refer to the maintained checkout.
 
 ## The four tables
 
-| Table | Left side and encoder | Right side and encoder | Pairs | Label |
+| Table | Left side and encoder | Right side and encoder | Pairs | Prediction target |
 | --- | --- | --- | --- | --- |
-| `dapseq` | 15,384 DNA regions, HyenaDNA large | 40 transcription factors, ESM-2 150M | 15,905 | Binds or not (7,905 measured positives, 8,000 sampled negatives) |
+| `dapseq` | 15,384 DNA regions, HyenaDNA large | 40 transcription factors, ESM-2 150M | 15,905 | Binding label (7,905 measured positives, 8,000 sampled negatives) |
 | `davis` | 379 proteins, ESM-2 150M | 68 ligands, ChemBERTa 77M | 25,772 | Measured pKd |
 | `kiba` | 229 proteins, ESM-2 150M | 2,068 ligands, ChemBERTa 77M | 117,657 | Measured KIBA score |
-| `npinter-matched` | 6,147 RNAs, RiNALMo | 327 proteins, ESM-2 150M | 22,516 | Binds or not (11,258 measured positives, 11,258 degree-matched sampled negatives) |
+| `npinter-matched` | 6,147 RNAs, RiNALMo Mega | 327 proteins, ESM-2 150M | 22,516 | Binding label (11,258 measured positives, 11,258 degree-matched sampled negatives) |
 
 The DAP-seq regions are 201 bp windows on peak summits, grouped by 10 kb genomic bin, and the factors are grouped by family. The other tables group by exact sequence or exact SMILES. Binding tables are scored by AUROC and AUPRC and affinity tables by Spearman correlation, concordance index and RMSE. About 71% of the DAVIS labels sit at the assay floor of 5.0, so its rank scores need the caution the notebook describes.
 
-The 1,024-token cap matters most for `npinter-matched`. RiNALMo and ESM-2 keep 1,022 content tokens, and 5,017 of the 6,147 RNAs (82%) are longer than that, with a median length of 2,209 nucleotides, so most RNAs are read by their first 1,022 nucleotides only. In RPI2241 the same cap truncates 263 of 968 RNAs. On the protein side the cap truncates 70 DAVIS, 42 KIBA and 41 NPInter proteins. Each cache records every truncated entity; keep those counts with any result. With both sides held out, `npinter-matched` keeps 100 validation pairs and 351 test pairs, so that split is small.
+The 1,024-token setting lets RiNALMo Mega and ESM-2 150M keep up to 1,022 content tokens after framing tokens. For `npinter-matched`, 5,017 of the 6,147 RNA sequences (82%) exceed 1,022 nucleotides, with a median length of 2,209. Their embeddings represent the first 1,022 nucleotides. The same content limit is reached by 263 of 968 RPI2241 RNA cache entries. Among the proteins, 70 in DAVIS, 42 in KIBA and 41 in `npinter-matched` exceed 1,022 residues. Cache counts include entities that reach the limit exactly and entities that were truncated. Keep those counts with each result. With both partners held out, `npinter-matched` keeps 100 validation pairs and 351 test pairs.
 
 Start with `dapseq`. It is the task Mina asked for, and each table runs independently. `npinter-matched` is the lowest priority because of the truncation above.
 
@@ -30,7 +30,7 @@ Preparation copies source only. After the upload folder exists, copy the built t
 | `Code/stage4/data/pairs/kiba/` | `inputs/kiba/` |
 | `Code/stage4/data/pairs/npinter-matched/` | `inputs/npinter-matched/` |
 
-Each folder holds `dataset.json`, `pairs.csv`, `groups.json` and the two entity files. The packaged [input identity](input-identity.json) records each table's pairs, labels, three splits and entity strings as the reader returns them, and the checkpoint and revision each side is embedded from. The launcher refuses a table whose content differs; do not rebuild or regroup a table to make it pass.
+Each folder holds `dataset.json`, `pairs.csv`, `groups.json` and the two entity files. The launcher compares the parsed pairs and labels, split row order and ordered encoder inputs with the [input identity](input-identity.json). That record also identifies each encoder’s pretrained weights and revision. A table identity error can come from a changed input or different label parsing. Check the staged files and environment against the recorded run.
 
 ## Prepare the local upload folder
 
@@ -79,7 +79,7 @@ python -B run_pair_tables.py --verify-only
 python -B run_pair_tables.py --verify-table
 ```
 
-The table check needs no GPU. It matches each staged table, its three splits and its entity strings to the recorded ones and opens no cache. Add `--table dapseq` to check one table.
+The table check runs on CPU. It verifies parsed pair tables, all three splits and the ordered encoder inputs, which are sequences or ligand SMILES. Add `--table dapseq` to check one table. The separate `--verify-inputs` check also reads the completed entity embedding caches.
 
 ## Stage the encoder weights
 
@@ -139,7 +139,9 @@ sbatch "${job_options[@]}" --gres=gpu:nvidia_h100_pcie:1 \
 
 A job array with no arguments after the wrapper trains the row its task index names. For a single retry, use the same options without `--array` and name the job after the wrapper, for example `newton_pair_tables.sbatch --table dapseq --split both --seed 0`, or give its row as `--batch 6`. Check scheduler history before resubmitting. If the extraction has aged out of the queue, confirm it completed with exit code `0:0` before omitting the dependency.
 
-Each job runs `left_only`, `right_only`, `concat`, `bilinear`, `cross_attention` and `interleaved_mamba`. All jobs use split seed 42 and the 70/15/15 grouping rule; training seeds 0, 1 and 2 change the fit's random seed and leave the split fixed. The fit settings are those of the RPI2241 recipe: AdamW with learning rate `0.001` and weight decay `0.00001`, batch size 32 accumulated from microbatches of 8, at most 50 epochs, patience 5, and selection on validation AUPRC for a binding table or validation Spearman for an affinity table. Balanced positive-class weighting applies to the binding tables only.
+Each job fits the two single-partner baselines, pooled concatenation, bilinear scoring, ungated cross-attention and interleaved Mamba. Interleaved Mamba joins the two token sequences and labels each token by its partner. It shares the Mamba block with the Coupled Mamba reference. All jobs use split seed 42 and the 70/15/15 grouping rule. Training seeds 0, 1 and 2 vary training randomness on that fixed split. The fit settings follow the RPI2241 recipe. AdamW uses learning rate `0.001` and weight decay `0.00001`, with batches of 32 accumulated from slices of 8, at most 50 epochs, and early stopping patience of 5. Binding tasks select checkpoints on validation AUPRC and use balanced positive-class weighting. Affinity tasks select checkpoints on validation Spearman.
+
+The degree baseline predicts from each partner’s training labels without reading sequences. For binding, it combines the two partners’ smoothed shares of positive training pairs. For affinity, it averages their smoothed mean training affinities.
 
 No timing exists for these tables on any machine. KIBA has about 85,000 training pairs with proteins up to the token cap, so size its walltime from the `dapseq` and `davis` logs before submitting it.
 

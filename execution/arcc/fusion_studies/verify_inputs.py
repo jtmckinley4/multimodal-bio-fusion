@@ -68,7 +68,7 @@ def main(argv=None):
             parser.error("regions requires --region-data-root and/or --hf-hub-root")
         groups = []
         if args.region_data_root is not None:
-            groups.append(("A.6 source tables and homology map", manifest["region_data"], args.region_data_root))
+            groups.append(("Step 6 source tables and homology map", manifest["region_data"], args.region_data_root))
         if args.hf_hub_root is not None:
             groups.append(("Pinned pretrained snapshots and references", manifest["encoder_files"], args.hf_hub_root))
     failures = []
@@ -76,11 +76,10 @@ def main(argv=None):
         if not entries:
             raise ValueError(f"Empty required inventory: {label}")
         checked, missing = check_files(entries, root)
-        print(f"{label}: {checked}/{len(entries)} files verified.")
+        print(f"{label}: {checked}/{len(entries)} file hashes match the input manifest.")
         failures.extend(missing)
     if failures:
         raise SystemExit("Input verification failed:\n" + "\n".join(failures))
-    print("Byte verification only; no model loading, cohort preparation, extraction or training.")
 
 
 if __name__ == "__main__":

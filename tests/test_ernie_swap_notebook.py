@@ -39,6 +39,7 @@ class FocusedNotebookTests(unittest.TestCase):
         self.cells = {cell["id"]: "".join(cell["source"]) for cell in notebook["cells"]}
         self.env = dict(
             EXPERIMENT="ecoli_ernie", READ_SAVED_RESULTS=False, RUN_TRAINING=False,
+            FOCUSED_RNA_EXPERIMENTS=("ecoli_ernie", "ecoli_nucleicbert", "rna_encoder_swaps"),
             RUN_ERNIE_RNA_SINGLES=False,
             ERNIE_ENCODERS=("rnaernie", "ernierna"),
             CACHE_REUSE_ONLY=False, CACHE_ROOT=self.root / "old", NEW_CACHE_ROOT=self.root / "new",

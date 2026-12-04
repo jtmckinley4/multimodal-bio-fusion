@@ -28,7 +28,7 @@ Read the BioLangFusion route from datasets through token caches and build checks
 
 The [target guide](../../docs/methods/data-and-targets.md) traces these measurements and transformations. Stability reuses Stage 1's source table under different preparation and evaluation rules.
 
-The ≤999-nucleotide filter matches the four reported used-row counts, without establishing identical row membership or preprocessing. About 68% of retained stability test rows reuse a training sequence. Preserving that split supports a published-protocol comparison, but limits claims about unseen sequences.
+The ≤999-nucleotide filter matches the four reported used-row counts. Exact membership and preprocessing for the published results remain unresolved. About 68% of retained stability test rows reuse a training sequence. The [stability diagnostic](blf_reference_benchmarks.ipynb#What-this-comparison-establishes) also scores the same fits on the subset of test rows whose exact sequence is absent from training.
 
 ### Keep the token information needed for fusion
 
@@ -54,7 +54,7 @@ The [reference benchmark notebook](blf_reference_benchmarks.ipynb), historically
 
 The main Equation 1 comparison remains distinct from the [appendix-convolution reader](blf_appendix_comparison.ipynb). The main protocol fixes validation choices at seed 0 and averages scores across matched fitted seeds for its uncertainty analysis. The appendix selects a single encoder and entropy weight separately for each training seed and reports per-seed intervals. Configuration, eligible baselines and uncertainty procedures differ; their results must not be pooled. The [main record](../../docs/run-records.md#2026-10-20-stage4-blf-phasea-biolangfusion-phase-a-on-cov-vac-e-coli-and-mrna-stability-research-plan-item-1) and [appendix record](../../docs/run-records.md#2026-10-19t220959z-phasea-ecoli-three-seed-classification-comparison) preserve the original evidence.
 
-The recorded main comparison found positive paired intervals for E. coli concatenation and gated fusion against the selected single; cross-attention's interval included zero. CoV-Vac did not show the same advantage. Stability retains extensive training/test sequence overlap: an unseen-sequence subset is informative but does not convert the original fit into a clean-split experiment. Matching some published scores likewise does not establish faithful reproduction. The [reference notebook](blf_reference_benchmarks.ipynb#What-this-comparison-establishes) retains those limits.
+In the main comparison, the E. coli concatenation and MIL gating intervals are entirely above zero against the validation-selected single. The cross-attention interval includes zero on both E. coli and CoV-Vac. For stability, scoring test rows whose sequence is absent from training is a diagnostic on the original fits. [Grouped Stability](../stage4/grouped_stability.ipynb) separately refits on a split that keeps exact normalized sequences together. The [reference notebook](blf_reference_benchmarks.ipynb#What-this-comparison-establishes) states which aspects of BioLangFusion are matched and which differ.
 
 ## IsoFormer-style sequential attention on the BLF grid
 

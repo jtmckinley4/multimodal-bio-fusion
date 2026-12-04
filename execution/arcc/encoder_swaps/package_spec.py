@@ -15,7 +15,7 @@ SCHEMA = "biological-fusion.arcc-package"
 SCHEMA_VERSION = 2
 NOTEBOOK = "Code/stage4/encoder_swaps.ipynb"
 ECOLI_EXPERIMENTS = ("ecoli_ernie", "ecoli_nucleicbert")
-EXPERIMENTS = ("full", *ECOLI_EXPERIMENTS)
+EXPERIMENTS = ("full", *ECOLI_EXPERIMENTS, "rna_encoder_swaps")
 REQUIRED_SHARED = (
     "Code/shared_code/__init__.py", "Code/shared_code/fusion/swap_plan.py",
     "Code/shared_code/fusion/result_sets.py",
@@ -230,6 +230,10 @@ def build_plan(source_root, selection_workspace=None, cache_root=None, *, experi
         filename = "newton_nucleicbert.sbatch.example"
         files.append(_entry(source_root, "execution/arcc/encoder_swaps/" + filename, filename,
                             "maintained_repository", "execution_runtime"))
+    if experiment == "rna_encoder_swaps":
+        filename = "newton_rna_encoder_swaps.sbatch.example"
+        files.append(_entry(source_root, "execution/arcc/encoder_swaps/" + filename, filename,
+                            "maintained_repository", "execution_runtime"))
     files.append(_entry(source_root, "execution/arcc/requirements.txt", "requirements.txt",
                         "maintained_repository", "execution_runtime"))
     for filename in RUNTIME_TESTS:
@@ -245,6 +249,20 @@ def build_plan(source_root, selection_workspace=None, cache_root=None, *, experi
         )]
         if not any(item["role"] == "historical_selection" for item in selection_files):
             raise ValueError("The extension requires preserved E. coli Phase A MIL selection records.")
+    elif experiment == "rna_encoder_swaps":
+        roots = (
+            "historical_results/Code/stage3/results/fungal_expression/",
+            "historical_results/Code/stage4/results/phaseA/cov_vac_degradation/",
+            "historical_results/Code/stage4/results/phaseA/mrna_stability/",
+        )
+        selection_files = [item for item in selection_files if (
+            item["destination"] in {*DATASETS, SELECTION_EVIDENCE} - {"datasets/E.Coli_proteins.csv"}
+            or item["destination"].startswith(roots)
+            or item["destination"].startswith("historical_results/Code/stage4/results/phaseA/fungal_expression/")
+        )]
+        if any(not any(item["destination"].startswith(root) for item in selection_files)
+               for root in roots):
+            raise ValueError("The extension requires the three benchmarks' Phase A selection records.")
     files.extend(selection_files)
     files.sort(key=lambda item: item["destination"])
     if len({item["destination"].casefold() for item in files}) != len(files):
@@ -277,6 +295,14 @@ def build_plan(source_root, selection_workspace=None, cache_root=None, *, experi
             ],
             "total_fits": 9, "output": "outputs/ecoli_nucleicbert",
         }
+    elif experiment == "rna_encoder_swaps":
+        directories = ["outputs/logs", "outputs/rna_encoder_swaps/logs", "outputs/rna_encoder_swaps/notebooks"]
+        workload = {
+            "benchmarks": ["cov_vac_degradation", "fungal_expression", "mrna_stability"],
+            "encoders": ["rnaernie", "ernierna", "nucleicbert"],
+            "heads": ["mil", "concat", "unimodal:rna"], "training_seeds": [0, 1, 2],
+            "maximum_new_rna_extractions": 9, "maximum_fits": 81, "output": "outputs/rna_encoder_swaps",
+        }
     return {
         "schema": SCHEMA, "schema_version": SCHEMA_VERSION, "experiment": experiment,
         "purpose": "New isolated execution snapshot; no transfer, launch or research execution",
@@ -284,7 +310,7 @@ def build_plan(source_root, selection_workspace=None, cache_root=None, *, experi
         "historical_selection": selection_identity,
         "cache_reference": {
             "path": declared_cache, "copied": False,
-            "verification": "Explicit runtime preflight must verify required frozen caches at --cache-root.",
+            "verification": "The notebook checks required embedding caches at --cache-root before fitting.",
         },
         "files": files, "total_bytes": sum(item["bytes"] for item in files),
         "directories": directories,

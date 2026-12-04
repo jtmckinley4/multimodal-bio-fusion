@@ -100,7 +100,7 @@ class SwapFigureTests(unittest.TestCase):
             with self.subTest(plot=plot.__name__):
                 figure = self.figure(plot, reports, {"first": LABELS["first"]})
                 for axis, result, units in zip((figure.axes[1], figure.axes[2]), expected,
-                                                ("Spearman", "accuracy percentage points")):
+                                                ("Spearman", "accuracy difference (percentage points)")):
                     values = [text.get_text().replace("−", "-") for text in axis.texts]
                     deltas = {value for value in values if value.startswith(("+", "-"))}
                     self.assertEqual(deltas, {result})
@@ -210,7 +210,7 @@ class SwapFigureTests(unittest.TestCase):
                                   "+1.06", "—", "+0.00", "—"])
                 self.assertEqual([label.get_text() for label in numbers.get_xticklabels()],
                                  ["Seed 0", "Seed 1", "Seed 2", "Mean"])
-                self.assertIn("(pp)", numbers.get_title())
+                self.assertIn("(percentage points)", numbers.get_title())
                 figure.canvas.draw()
                 seed_key, endpoint_key = figure.legends
                 self.assertEqual(seed_key.get_title().get_text(), "Seed and mean")
