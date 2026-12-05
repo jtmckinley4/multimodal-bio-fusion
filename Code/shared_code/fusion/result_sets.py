@@ -117,6 +117,8 @@ def resolve_swap_results(code_dir, name="historical", *, workspace=None):
     missing evidence must remain visible to the readers. This function does no IO
     beyond path resolution and never creates directories or substitutes results.
     """
+    if name == "newton":
+        name = "newton_h100_seeds012"
     code_dir = Path(code_dir).resolve()
     results = code_dir / "stage4/results"
     if name == "historical":

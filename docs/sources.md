@@ -644,7 +644,31 @@ The remote pages in this section were checked on October 5, 2026 and were not ar
 
 ## Choosing code boundaries
 
-The October 5, 2026 coding review drew on these sources and adapted Chase's personal Shared Engineering criteria for the repository. The adopted workflow lives in the repository and can be used independently of Chase's personal skill. The source record for the remote pages consists of links and reading notes. [Coding proposal decision record](run-records.md#2026-11-20-retire-the-stage-1-overview-and-coding-proposal) · [Current shared engineering workflow](../.agents/skills/multimodal-bio-shared-engineering/SKILL.md)
+The October 5, 2026 coding review adapted Chase's personal Shared Engineering criteria for the repository. The entries below identify which sources informed that review and later decisions. The adopted workflow lives in the repository and can be used independently of Chase's personal skill. The source record for the remote pages consists of links and reading notes. [Coding proposal decision record](run-records.md#2026-11-20-retire-the-stage-1-overview-and-coding-proposal) · [Current shared engineering workflow](../.agents/skills/multimodal-bio-shared-engineering/SKILL.md)
+
+### Nygard: architecture decision records
+
+[Michael Nygard, Documenting Architecture Decisions](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions), November 15, 2011.
+
+**Use and scope.** Read the sections on context, decisions, and consequences. His short records and linked replacements inform the format of the repository's [architecture decision records](../adr/README.md). The recorded notebook decisions come from the project’s own reviews and implementation.
+
+### Pocock: agent workflows for design and review
+
+Read Matt Pocock’s [Grill with Docs](https://www.aihero.dev/skills-grill-with-docs), [Domain Modeling](https://www.aihero.dev/skills-domain-modeling), [Improve Codebase Architecture](https://www.aihero.dev/skills-improve-codebase-architecture), and [Retro](https://www.aihero.dev/skills-retro). His [spec-writing instructions](https://github.com/mattpocock/skills/blob/main/skills/engineering/to-spec/SKILL.md#process) use the glossary while drafting new material, and his [triage instructions](https://github.com/mattpocock/skills/blob/main/skills/engineering/triage/SKILL.md#triage-a-specific-issue-or-pr) use it to search for existing behavior by concept.
+
+**Use and scope.** These guides suggest checking existing terms and decisions against code before reopening a design choice, and matching a recurring problem to a navigation link, a check, or a design explanation. The repository applies those ideas through the existing [engineering workflow](../.agents/skills/multimodal-bio-shared-engineering/SKILL.md), [project glossary](../glossary.md), and [ADR index](../adr/README.md). The project keeps its own locations, decision criteria, and linked history.
+
+### AWS: consulting and replacing architecture decisions
+
+Read [AWS Prescriptive Guidance, Architectural decision record process](https://docs.aws.amazon.com/prescriptive-guidance/latest/architectural-decision-records/adr-process.html), particularly the section on using ADRs during design and review and the section on replacing decisions.
+
+**Use and scope.** This supports checking active ADRs during engineering review and preserving an earlier decision when a new one replaces it. The [project ADR guide](../adr/README.md) applies those practices alongside its existing code and research checks.
+
+### Fowler: Ubiquitous Language
+
+Read [Martin Fowler, Ubiquitous Language](https://martinfowler.com/bliki/UbiquitousLanguage.html), October 31, 2006, for his explanation of Eric Evans’s approach.
+
+**Use and scope.** The shared names should match the concepts people use to discuss the work and those implemented by the software. That informs checking code and source definitions when updating the [project glossary](../glossary.md).
 
 ### Fowler: YAGNI
 

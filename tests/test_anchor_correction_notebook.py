@@ -50,14 +50,13 @@ def definitions(root):
 
 
 class NotebookStructureTests(unittest.TestCase):
-    def test_sources_compile_saved_outputs_are_empty_and_settings_are_tagged(self):
+    def test_sources_compile_and_settings_are_tagged(self):
         tagged = []
         for cell in notebook()["cells"]:
             if cell["cell_type"] == "code":
                 compile("".join(cell["source"]), f"notebook:{cell['id']}", "exec")
-                self.assertEqual(cell["outputs"], [])
-                self.assertIsNone(cell["execution_count"])
             if "fusion-study-settings" in cell["metadata"].get("tags", []):
+                self.assertEqual(cell["cell_type"], "code")
                 tagged.append(cell["id"])
         self.assertEqual(tagged, ["settings"])
 

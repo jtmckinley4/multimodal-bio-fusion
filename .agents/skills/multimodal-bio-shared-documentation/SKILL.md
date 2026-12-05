@@ -11,6 +11,10 @@ Use this workflow within the scope defined by [AGENTS.md](../../../AGENTS.md). M
 
 Read the requested files and the relevant existing explanation. The [root README](../../../README.md) owns the project overview and setup. The [documentation index](../../../docs/README.md) helps readers find methods, sources and supporting material. The [Stage 1 README](../../../Code/stage1/README.md) connects the model panel and findings across stability and GTEx. [Agent context](../../../docs/agent-context.md) records unresolved questions, [selected sources](../../../docs/sources.md) explains why readings matter, and the [paper catalog](../../../Papers/README.md) identifies retained files and versions. Link to the [method guides](../../../docs/README.md#understand-the-methods) and [test procedures](../../../tests/README.md) when readers need those details.
 
+Before drafting or reviewing a shared notebook, guide, plan, handoff, or slide, check the relevant [project glossary](../../../glossary.md) entries against the source or implementation. Use the established terms in the title, headings, and explanation as they apply. If a name is ambiguous, check what the code or source calls it and resolve any remaining difference in meaning before recording an agreed recurring term.
+
+When documenting a lasting code design choice, check the [ADR index](../../../adr/README.md) for existing decisions and the replacement process. Use [run records](../../../docs/run-records.md#apply-the-provenance-workflow) for what actually ran and link to the relevant ADR when the design choice explains that execution.
+
 Use the repository's [Markdown-formatting workflow](../multimodal-bio-markdown-formatting/SKILL.md) for layout, equations, and citation placement. [AGENTS.md](../../../AGENTS.md#shared-documentation-and-sources) defines shared-file scope and the exception for individual notes and reviews. When drawing on those materials, preserve attribution and qualify the interpretation without rewriting the original. These shared workflows add no personal-study requirements.
 
 ## Write for the reader

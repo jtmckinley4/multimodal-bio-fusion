@@ -8,12 +8,12 @@ Follow the [shared Newton guide](../README.md) for account access, binary file t
 
 | Table | Left side and encoder | Right side and encoder | Pairs | Prediction target |
 | --- | --- | --- | --- | --- |
-| `dapseq` | 15,384 DNA regions, HyenaDNA large | 40 transcription factors, ESM-2 150M | 15,905 | Binding label (7,905 measured positives, 8,000 sampled negatives) |
+| `dapseq` | 15,384 DNA regions, HyenaDNA large | 40 transcription factors, ESM-2 150M | 15,905 | Binding label (7,905 observed positives, 8,000 sampled negatives) |
 | `davis` | 379 proteins, ESM-2 150M | 68 ligands, ChemBERTa 77M | 25,772 | Measured pKd |
 | `kiba` | 229 proteins, ESM-2 150M | 2,068 ligands, ChemBERTa 77M | 117,657 | Measured KIBA score |
-| `npinter-matched` | 6,147 RNAs, RiNALMo Mega | 327 proteins, ESM-2 150M | 22,516 | Binding label (11,258 measured positives, 11,258 degree-matched sampled negatives) |
+| `npinter-matched` | 6,147 RNAs, RiNALMo Mega | 327 proteins, ESM-2 150M | 22,516 | Binding label (11,258 observed positives, 11,258 degree-matched sampled negatives) |
 
-The DAP-seq regions are 201 bp windows on peak summits, grouped by 10 kb genomic bin, and the factors are grouped by family. The other tables group by exact sequence or exact SMILES. Binding tables are scored by AUROC and AUPRC and affinity tables by Spearman correlation, concordance index and RMSE. About 71% of the DAVIS labels sit at the assay floor of 5.0, so its rank scores need the caution the notebook describes.
+DAP-seq pairs 201 bp DNA windows with transcription factors. Positive windows are centered on peak summits. Sampled negative windows come from the same chromosome, are GC matched, and are kept away from the factor’s recorded peaks. DNA windows group by 10 kb genomic bin and factors by family. The other tables group by exact sequence or exact SMILES. Binding tables are scored by AUROC and average precision (shown as AUPRC). Affinity tables use Spearman correlation, concordance index and RMSE. About 71% of the DAVIS labels sit at the assay floor of 5.0, so its rank scores need the caution the notebook describes.
 
 The 1,024-token setting lets RiNALMo Mega and ESM-2 150M keep up to 1,022 content tokens after framing tokens. For `npinter-matched`, 5,017 of the 6,147 RNA sequences (82%) exceed 1,022 nucleotides, with a median length of 2,209. Their embeddings represent the first 1,022 nucleotides. The same content limit is reached by 263 of 968 RPI2241 RNA cache entries. Among the proteins, 70 in DAVIS, 42 in KIBA and 41 in `npinter-matched` exceed 1,022 residues. Cache counts include entities that reach the limit exactly and entities that were truncated. Keep those counts with each result. With both partners held out, `npinter-matched` keeps 100 validation pairs and 351 test pairs.
 
@@ -141,7 +141,7 @@ A job array with no arguments after the wrapper trains the row its task index na
 
 Each job fits the two single-partner baselines, pooled concatenation, bilinear scoring, ungated cross-attention and interleaved Mamba. Interleaved Mamba joins the two token sequences and labels each token by its partner. It shares the Mamba block with the Coupled Mamba reference. All jobs use split seed 42 and the 70/15/15 grouping rule. Training seeds 0, 1 and 2 vary training randomness on that fixed split. The fit settings follow the RPI2241 recipe. AdamW uses learning rate `0.001` and weight decay `0.00001`, with batches of 32 accumulated from slices of 8, at most 50 epochs, and early stopping patience of 5. Binding tasks select checkpoints on validation AUPRC and use balanced positive-class weighting. Affinity tasks select checkpoints on validation Spearman.
 
-The degree baseline predicts from each partner’s training labels without reading sequences. For binding, it combines the two partners’ smoothed shares of positive training pairs. For affinity, it averages their smoothed mean training affinities.
+The training-label baseline predicts from each partner’s training labels without reading sequences. For binding, the degree baseline multiplies the two partners’ smoothed shares of positive training pairs. For affinity, the baseline averages their smoothed mean training affinities.
 
 No timing exists for these tables on any machine. KIBA has about 85,000 training pairs with proteins up to the token cap, so size its walltime from the `dapseq` and `davis` logs before submitting it.
 

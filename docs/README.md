@@ -11,6 +11,7 @@ Use this page to find the explanation, evidence or instructions you need. The [p
 | Where are comparative and explanatory experiments? | [Stage 4](../Code/stage4/README.md) connects encoder swaps, fusion comparisons and partner tasks. |
 | Which notebook implements each step in Mina’s plan? | The [Stage 4 protocol map](../Code/stage4/README.md#organize-the-preparation-notebooks-around-questions) pairs her step names with the notebooks and planning tasks. |
 | What produced a saved result? | [Run records](run-records.md), the producing notebook and [artifact policy](../README.md#results-caches-and-intermediate-files). |
+| Why is the code structured this way? | [Architecture decision records](../adr/README.md) explain code choices and link their implementation and checks. |
 | Where are agent instructions? | [AGENTS.md](../AGENTS.md) routes to maintained workflows; [agent context](agent-context.md) points to research cautions and unresolved questions. |
 
 ## Read the Stage 1 analyses
@@ -32,6 +33,7 @@ The [mRFP control](../Code/stage1/mrfp_representation_control.ipynb) extends the
 
 | Question | Guide |
 | --- | --- |
+| What terms do we use across the project? | [Project glossary](../glossary.md) defines recurring labels for inputs, splits, models, comparisons, and saved results. |
 | What does each biological target measure? | [Data and biological targets](methods/data-and-targets.md): assays, transformations, source checks and interpretation limits. |
 | How do sequences become predictions? | [From sequences to predictions](methods/sequences-to-predictions.md): preparation, tokens, pooling, cache reuse, probes and evaluation, including [calculated controls](methods/sequences-to-predictions.md#calculated-targets-and-controls). |
 | How are representations and attention examined? | [Stage 1 representation analysis](../Code/stage1/representation-analysis.md): geometry, composition control, retrieval and exploratory diagnostics. |

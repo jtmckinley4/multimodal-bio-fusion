@@ -706,6 +706,79 @@ class NotebookBoundaryTests(unittest.TestCase):
         self.assertFalse((self.results / "reports").exists())
         self.assertEqual({path: path.read_bytes() for path in self.results.rglob("*.json")}, before)
 
+    def test_comparison_table_and_figure_keep_distinct_and_shared_reference_scopes(self):
+        from matplotlib import pyplot as plt
+
+        def comparison(kind, encoder, first, second, difference, low, high):
+            return dict(kind=kind, encoder=encoder, first=first, second=second,
+                        difference=difference, ci_low=low, ci_high=high, seed_sd=0.01, missing_seeds=[])
+
+        shared = comparison("complementarity", "mrnafm", "mrnafm_concat",
+                            "mrnafm_native", 0.01, -0.02, 0.04)
+        report = {
+            "identity": {"seeds": [0, 1, 2],
+                         "best_singles": {"original": "esm2_native", "mrnafm": "mrnafm_native",
+                                          "all": "mrnafm_native"}},
+            "analysis": {
+                "units": "Spearman",
+                "seed_summary": [
+                    comparison("representation", "mrnafm", "mrnafm_native", "rnafm_native", 0.12, 0.02, 0.22),
+                    comparison("complementarity", "original", "original_concat", "esm2_native", 0.03, -0.01, 0.07),
+                    comparison("complementarity", "original", "original_concat", "mrnafm_native", -0.08, -0.13, -0.03),
+                    shared, dict(shared),
+                    comparison("method", "original", "original_mil", "original_concat", 0.02, 0.01, 0.03),
+                    comparison("complementarity", "mrnafm", "mrnafm_mil", "mrnafm_native", 0.10, None, None),
+                ],
+            },
+        }
+        before = deepcopy(report)
+        displayed, rendered = [], []
+        namespace = self.namespace()
+        namespace.update(
+            split_record=None, RUN_TRAINING=False, RUN_COMPARISONS=False, issues=[],
+            records={}, BASE_CONFIG=recipe(), BOOTSTRAP_DRAWS=2000, BOOTSTRAP_SEED=0,
+            RESULTS_ROOT=self.results, display=displayed.append,
+        )
+        # Execute only the label definitions, then substitute the saved report.
+        exec(self.cells["validation-selection"], namespace)
+        namespace["split_record"] = {}
+        with (
+            redirect_stdout(StringIO()),
+            patch.object(grouped, "read_report", return_value=(report, Path("saved.json"))),
+            patch.object(swap_reporting, "report", side_effect=AssertionError("recalculated the report")),
+            patch.object(plt, "show", side_effect=lambda: rendered.append(plt.gcf())),
+        ):
+            exec(self.cells["paired-report"], namespace)
+            exec(self.cells["paired-figure"], namespace)
+
+        table, = displayed
+        reference_rows = table.loc[table["Predictor"] == "RNA-FM concatenation"]
+        self.assertEqual(list(zip(reference_rows["Reference"], reference_rows["Comparison"])), [
+            ("ESM-2 8M native single", "Within combination"),
+            ("mRNA-FM native single", "Full panel"),
+        ])
+        shared_rows = table.loc[table["Predictor"] == "mRNA-FM concatenation"]
+        self.assertEqual(shared_rows["Comparison"].tolist(), ["Within combination + Full panel"])
+        self.assertEqual(shared_rows["95% paired interval"].tolist(), ["[-0.0200, +0.0400]"])
+        self.assertIn("Same-input concatenation", table["Comparison"].tolist())
+        self.assertIn("Unavailable", table["95% paired interval"].tolist())
+
+        figure, = rendered
+        self.addCleanup(plt.close, figure)
+        axis, = figure.axes
+        self.assertEqual([tick.get_text() for tick in axis.get_yticklabels()], [
+            "mRNA-FM native single vs RNA-FM native single\nNative RNA swap",
+            "RNA-FM concatenation vs ESM-2 8M native single\nWithin combination",
+            "RNA-FM concatenation vs mRNA-FM native single\nFull panel",
+            "mRNA-FM concatenation vs mRNA-FM native single\nWithin combination + Full panel",
+        ])
+        self.assertIn("Training seeds 0, 1, 2", figure.get_suptitle())
+        self.assertEqual(axis.get_xlabel(), "Mean test Spearman difference")
+        np.testing.assert_allclose([line.get_xdata()[0] for line in axis.lines[1:]], [0.12, 0.03, -0.08, 0.01])
+        np.testing.assert_allclose([bar.get_segments()[0][:, 0] for bar in axis.collections],
+                                   [[0.02, 0.22], [-0.01, 0.07], [-0.13, -0.03], [-0.02, 0.04]])
+        self.assertEqual(report, before)
+
     def test_mode_guard_refuses_mixed_modes_and_training_without_launcher(self):
         namespace = self.namespace()
         for name in ("run-mode", "training-recipe", "execution-settings"):

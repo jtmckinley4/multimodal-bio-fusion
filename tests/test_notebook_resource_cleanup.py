@@ -149,11 +149,13 @@ class MambaStreamCleanupTests(unittest.TestCase):
                 raise fit_error
 
         namespace = dict(
-            READ_SAVED_RESULTS=False, BENCHMARKS=("first", "second"), DESIGNS=("a", "b"),
-            CACHE_ROOT=Path("unused-cache"), RESULTS_ROOT=Path("unused-results"),
+            READ_SAVED_RESULTS=False, RUN_TRAINING=True,
+            BENCHMARKS=("first", "second"), DESIGNS=("a", "b"),
+            CACHE_ROOT=Path("unused-cache"), LOCAL_RESULTS_ROOT=Path("unused-results"),
             CODE_DIR=Path("unused-code"), CONFIG=object(), DEVICE="fake-device",
             blf=SimpleNamespace(BenchmarkStreams=SimpleNamespace(open=opened)),
-            run_identity=SimpleNamespace(execution_records=records),
+            blf_cache_recovery=SimpleNamespace(execution_records=records),
+            RECOVERY_RECORDS={key: Path("unused-recovery") for key in ("first", "second")},
             train=SimpleNamespace(run=fit), time=SimpleNamespace(time=lambda: 0),
             print=lambda *args: None,
         )

@@ -321,29 +321,71 @@ class SwapReportingTests(unittest.TestCase):
         cross = dict(concat, comparison="cross vs concat", first="mrnafm/cross",
                      second="mrnafm/concat", first_score=None, second_score=None,
                      difference=None, ci_low=None, ci_high=None, seed_sd=None, missing_seeds=[1])
+        reference_concat = dict(concat, comparison="concat vs original concat", second="original/concat")
+        reference_native = dict(concat, comparison="replacement single vs original single",
+                                first="mrnafm/unimodal:rna", second="original/unimodal:rna")
+        retained_single = dict(concat, comparison="mil vs validation-selected single", first="mrnafm/mil",
+                               second="mrnafm/unimodal:prot")
         report = {
             "identity": {"seeds": [0, 1, 2]},
             "analysis": {
                 "units": "Spearman",
-                "seed_summary": [concat, cross, dict(concat, encoder="rinalmo",
-                                                     first="rinalmo/concat", second="rinalmo/unimodal:rna")],
+                "seed_summary": [concat, cross, reference_concat, reference_native, retained_single,
+                                 dict(concat, encoder="rinalmo", first="rinalmo/concat",
+                                      second="rinalmo/unimodal:rna")],
                 "per_seed": [dict(concat, seed=1, first_score=0.68, difference=0.08,
                                   ci_low=0.02, ci_high=0.14)],
             },
         }
         before = deepcopy(report)
+        names = {"mrnafm": "mRNA-FM", "rnafm": "RNA-FM", "esm2_8m": "ESM-2 8M"}
+        rendered_lookup = []
         state = dict(READ_SAVED_RESULTS=True, EXPERIMENT="encoder_swaps", pd=pd,
-                     display=Mock(), SAVED_COMPARISON_REPORTS={benchmark: report})
-        with redirect_stdout(io.StringIO()):
+                     display=Mock(side_effect=lambda table: rendered_lookup.append(table._repr_html_())),
+                     SAVED_COMPARISON_REPORTS={benchmark: report},
+                     SWAPS=[("rna", "mrnafm")],
+                     ORIGINAL={"dna": "ntv2_100m", "rna": "rnafm", "prot": "esm2_8m"},
+                     encoder_display_name=names.__getitem__,
+                     biolangfusion_encoder_names=lambda: "NT v2 100M multi-species, RNA-FM, and ESM-2 8M")
+        with pd.option_context("display.max_colwidth", 50), redirect_stdout(io.StringIO()):
             exec(lookup, state)
+            self.assertEqual(pd.get_option("display.max_colwidth"), 50)
         state["display"].assert_called_once()
         shown = state["display"].call_args.args[0]
-        concat_key = ("mrnafm", concat["comparison"])
-        cross_key = ("mrnafm", cross["comparison"])
-        self.assertEqual(shown.index.tolist(), [concat_key, cross_key])
-        self.assertEqual(shown.loc[concat_key, "mean paired difference"], 0.05)
-        self.assertEqual(shown.loc[concat_key, "difference SD"], 0.02)
+        concat_key = ("mRNA-FM", "Concatenation vs validation-selected single")
+        cross_key = ("mRNA-FM", "Cross-attention vs same-input concatenation")
+        reference_concat_key = ("mRNA-FM", "Concatenation vs BioLangFusion reference")
+        reference_native_key = ("mRNA-FM", "Native single vs encoder being replaced")
+        retained_single_key = ("mRNA-FM", "MIL gated vs validation-selected single")
+        self.assertEqual(shown.index.tolist(), [
+            concat_key, cross_key, reference_concat_key, reference_native_key, retained_single_key,
+        ])
+        self.assertEqual(shown.loc[concat_key, "Test score difference"], 0.05)
+        self.assertEqual(shown.loc[concat_key, "SD of differences across training seeds"], 0.02)
+        self.assertEqual(shown.loc[concat_key, "Reference"], "mRNA-FM native single")
+        self.assertEqual(shown.loc[reference_concat_key, "Reference"],
+                         "Concatenation with NT v2 100M multi-species, RNA-FM, and ESM-2 8M")
+        self.assertIn("Concatenation with NT v2 100M multi-species, RNA-FM, and ESM-2 8M",
+                      rendered_lookup[0])
+        self.assertEqual(shown.loc[reference_native_key, "Reference"], "RNA-FM native single")
+        self.assertEqual(shown.loc[retained_single_key, "Reference"], "ESM-2 8M native single")
         self.assertIsNone(state["lookup_comparison"])
+
+        for option, expected_key in (
+            ("Concatenation vs BioLangFusion reference", reference_concat_key),
+            ("concat vs original concat", reference_concat_key),
+            ("replacement vs original (native singles)", reference_native_key),
+            ("Cross-attention vs concatenation with the same encoders", cross_key),
+            ("Cross-attention vs same-input concatenation", cross_key),
+            ("cross vs concat", cross_key),
+        ):
+            with self.subTest(option=option):
+                state["display"].reset_mock()
+                with redirect_stdout(io.StringIO()):
+                    exec(lookup.replace("lookup_comparison = None", f"lookup_comparison = {option!r}", 1), state)
+                state["display"].assert_called_once()
+                filtered = state["display"].call_args.args[0]
+                self.assertEqual(filtered.index.tolist(), [expected_key])
 
         state["display"].reset_mock()
         message = io.StringIO()
@@ -352,11 +394,11 @@ class SwapReportingTests(unittest.TestCase):
         state["display"].assert_called_once()
         shown = state["display"].call_args.args[0]
         self.assertIn("Training seed 1", message.getvalue())
-        self.assertEqual(shown.loc[concat_key, "paired difference"], 0.08)
+        self.assertEqual(shown.loc[concat_key, "Test score difference"], 0.08)
         self.assertEqual(shown.loc[concat_key, "95% paired lower"], 0.02)
-        self.assertTrue(pd.isna(shown.loc[cross_key, "paired difference"]))
+        self.assertTrue(pd.isna(shown.loc[cross_key, "Test score difference"]))
         self.assertEqual(shown.loc[cross_key, "missing seeds"], [1])
-        self.assertNotIn("difference SD", shown)
+        self.assertNotIn("SD of differences across training seeds", shown)
 
         state["display"].reset_mock()
         message = io.StringIO()

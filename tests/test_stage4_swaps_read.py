@@ -113,7 +113,7 @@ class SwapNotebookReadTests(unittest.TestCase):
         before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
         output = io.StringIO()
         setting_overrides = {
-            "swaps-locations": ("RESULT_SET", result_set),
+            "swaps-run-mode": ("RESULT_SET", result_set),
             "3e310c7e": ("SHOW_CACHE_INVENTORY", show_cache_inventory),
         }
         read_text = Path.read_text
@@ -172,6 +172,19 @@ class SwapNotebookReadTests(unittest.TestCase):
         self.assertIn("newton_h100_seeds012", output)
         self.assertTrue(namespace["result_coverage"]["missing"].str.len().gt(0).all())
 
+    def test_newton_setting_works_with_a_resolver_that_only_accepts_full_names(self):
+        resolve = result_sets.resolve_swap_results
+
+        def resolve_full_name(code_dir, name, *, workspace=None):
+            if name == "newton":
+                raise ValueError("Unknown result set: 'newton'")
+            return resolve(code_dir, name, workspace=workspace)
+
+        with patch.object(result_sets, "resolve_swap_results", side_effect=resolve_full_name):
+            namespace, _, _ = self.execute_reading()
+        self.assertEqual(namespace["RESULT_SET"], "newton")
+        self.assertEqual(namespace["RESULT_PATHS"].name, "newton_h100_seeds012")
+
     def test_saved_default_reads_newton_scores_and_reports_without_csv_copies_or_caches(self):
         root = "stage4/results/newton_h100_seeds012"
         source = self.result(f"{root}/outputs/phaseA/cov_vac_degradation/concat.json",
@@ -195,7 +208,8 @@ class SwapNotebookReadTests(unittest.TestCase):
 
         namespace, _, output = self.execute_reading()
 
-        self.assertEqual(namespace["RESULT_SET"], "newton_h100_seeds012")
+        self.assertEqual(namespace["RESULT_SET"], "newton")
+        self.assertEqual(namespace["RESULT_PATHS"].name, "newton_h100_seeds012")
         self.assertTrue(namespace["RESULT_PATHS"].fixed_historical_selection)
         self.assertEqual((namespace["SEED"], namespace["SELECTION_SEED"]), (0, 0))
         self.assertEqual(namespace["COMPARISON_SEEDS"], (0, 1, 2))
@@ -366,6 +380,7 @@ class SwapNotebookReadTests(unittest.TestCase):
 
                 env = dict(
                     BENCHMARKS=(benchmark,), EXPERIMENT=experiment, SEED=1,
+                    FOCUSED_RNA_EXPERIMENTS=("ecoli_ernie",),
                     COMPARISON_SEEDS=(2, 0), READ_SAVED_RESULTS=True,
                     FIT_PLANS={benchmark: SimpleNamespace(lambda_=0.01)}, pd=pd,
                     display=shown.append, coverage_for_benchmark=collect_coverage,

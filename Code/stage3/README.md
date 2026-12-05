@@ -7,11 +7,11 @@ Read the BioLangFusion route from datasets through token caches and build checks
 | Reference route | Notebook and role |
 | --- | --- |
 | BioLangFusion inputs | [Dataset audit](blf_datasets.ipynb) and [token embeddings](blf_token_embeddings.ipynb) establish the retained rows and frozen token inputs. |
-| BioLangFusion validation | [Build check](blf_build_check.ipynb) examines fungal expression and convolution choices; [reference benchmarks](blf_reference_benchmarks.ipynb) extends the original-encoder comparison. |
+| BioLangFusion validation | [Build check](blf_build_check.ipynb) examines fungal expression and convolution choices. [Reference benchmarks](blf_reference_benchmarks.ipynb) extends the comparison with BioLangFusion's encoder combination. |
 | Historical BLF alternative | [Appendix comparison](blf_appendix_comparison.ipynb) reads a distinct convolution configuration and its own selection/uncertainty protocol. |
 | Adapted IsoFormer | [Sequential attention reference](isoformer_reference.ipynb) demonstrates a DNA-anchored fusion head on the BLF grid using synthetic inputs. |
 | Frozen GTEx pilot | [Fusion reference](gtex_frozen_fusion_reference.ipynb) combines the pilot and its repeat route. |
-| Adapted Coupled Mamba | [Reference and controls](coupled_mamba_reference.ipynb) compares bottleneck, uncoupled and coupled recurrence under the BLF input recipe. |
+| Adapted Coupled Mamba | [Reference and controls](coupled_mamba_reference.ipynb) compares No recurrence, Separate recurrence, and Shared recurrence with BioLangFusion's input preparation. |
 
 ## BioLangFusion: inputs, implementation and reference comparisons
 
@@ -32,7 +32,7 @@ The ≤999-nucleotide filter matches the four reported used-row counts. Exact me
 
 ### Keep the token information needed for fusion
 
-[Token embedding extraction](blf_token_embeddings.ipynb) caches final hidden states from Nucleotide Transformer v2 100M, RNA-FM and ESM-2 8M. These encoders remain frozen while downstream fusion and prediction heads are trained. Unlike Stage 1's pooled vectors, token caches retain positions for those heads.
+[Token embedding extraction](blf_token_embeddings.ipynb) caches final hidden states from Nucleotide Transformer v2 100M multi-species, RNA-FM, and ESM-2 8M. These encoders remain frozen while downstream fusion and prediction heads are trained. The token caches retain positions for those heads.
 
 The streams use different token resolutions. A codon grid maps them onto corresponding triplet positions; matching array lengths alone does not establish biological correspondence. The `grid_protein` convention translates complete triplets from the supplied origin and represents stops as `X`. For CoV-Vac fragments, that convention preserves positions without establishing a biological coding frame.
 
@@ -50,7 +50,7 @@ The [fungal saved-result verification](../../docs/run-records.md#fungal-equation
 
 ### Extend the BLF reference across benchmarks
 
-The [reference benchmark notebook](blf_reference_benchmarks.ipynb), historically Phase A, reuses the original NT v2 100M, RNA-FM and ESM-2 8M caches on E. coli, CoV-Vac and stability. Validation selects the epoch, single-encoder reference and positive entropy weight. Regression uses Spearman correlation; E. coli uses classification accuracy. It also adds a codon-grid RNA baseline and revisits fungal RNA resolution and prediction-head width. These controls qualify the local reference without identifying unreported details of the paper's implementation.
+The [reference benchmark notebook](blf_reference_benchmarks.ipynb), historically Phase A, reuses NT v2 100M multi-species, RNA-FM, and ESM-2 8M caches on E. coli, CoV-Vac, and mRNA stability. Validation selects the epoch, single-encoder reference, and positive entropy weight. The test metric is Spearman correlation for regression and accuracy for E. coli. The notebook also compares an RNA-FM codon-grid single and revisits fungal RNA resolution and prediction-head width. These controls describe the local reference under its recorded settings.
 
 The main Equation 1 comparison remains distinct from the [appendix-convolution reader](blf_appendix_comparison.ipynb). The main protocol fixes validation choices at seed 0 and averages scores across matched fitted seeds for its uncertainty analysis. The appendix selects a single encoder and entropy weight separately for each training seed and reports per-seed intervals. Configuration, eligible baselines and uncertainty procedures differ; their results must not be pooled. The [main record](../../docs/run-records.md#2026-10-20-stage4-blf-phasea-biolangfusion-phase-a-on-cov-vac-e-coli-and-mrna-stability-research-plan-item-1) and [appendix record](../../docs/run-records.md#2026-10-19t220959z-phasea-ecoli-three-seed-classification-comparison) preserve the original evidence.
 
@@ -82,11 +82,11 @@ The [shared reference implementation](../shared_code/fusion/isoformer_reference.
 
 ## Coupled Mamba: establish the adapted reference and controls
 
-The [Coupled Mamba notebook](coupled_mamba_reference.ipynb) assembles three registered heads: a projection bottleneck without recurrence, independent recurrent streams, and coupled recurrence. Their contrasts distinguish the bottleneck, recurrence and state coupling, then compare the adapted method with BLF concatenation, cross-attention and the validation-selected single encoder. These controls qualify the reference for later matched experiments.
+The [Coupled Mamba notebook](coupled_mamba_reference.ipynb) compares No recurrence, Separate recurrence, and Shared recurrence. Separate recurrence versus No recurrence shows what changes when the Mamba blocks are added. Shared recurrence versus Separate recurrence tests whether sharing state changes the score with those blocks held fixed. The saved Newton comparison covers all four benchmarks on the supplied splits at training seeds 0–2. It also shows Concatenation, MIL gated, Cross-attention, and the validation-selected single.
 
 The [shared implementation](../shared_code/fusion/coupled_mamba.py) records the project's deviations: mean rather than summed pooled state, a codon-grid time axis, reduced state size/layer count and Mamba-style discretization. It is an adapted reference, not evidence of a full published reproduction. Its corresponding DNA/RNA/protein streams do not by themselves establish inputs or controls for independently paired RNA–protein or protein–ligand examples.
 
-The [Gantt and Details sheets](../../docs/Research_Project_Plan_Gantt.xlsx), tasks 20/21, make further Mamba work conditional on a measured long-sequence runtime or memory bottleneck and a selected matched protocol. The available notebook is not evidence of completed design fits or a requirement to cross every design with every benchmark. Reference work is not a prerequisite for the proposed gate and attention tests in [Stage 4](../stage4/README.md#proposed-tests-of-fusion-explanations).
+The [Gantt and Details sheets](../../docs/Research_Project_Plan_Gantt.xlsx), tasks 20/21, make further Mamba work conditional on a measured long-sequence runtime or memory bottleneck and a selected matched protocol. The 36 saved Newton design fits describe the supplied benchmarks. The proposed gate and attention tests have their own scope. [Stage 4 experiments](../stage4/README.md#proposed-tests-of-fusion-explanations)
 
 ## Reading, execution and retained evidence
 

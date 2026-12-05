@@ -20,7 +20,7 @@ Chase approved using the authors' newer 2,048-token RNAErnie checkpoint to prese
 
 ## Prepare the next Newton batches
 
-These are the prepared workloads. The E. coli RNA-only controls are available in [Encoder Swaps](../Code/stage4/encoder_swaps.ipynb#E.-coli-RNA-follow-up), and the [returned RPI2241 report](run-records.md#2026-12-02-rpi2241-paired-auroc-from-the-saved-newton-fits) records 54 Newton fits. The five saved seed-0 human half-life pilot fits are reported separately from the 33-fit panel.
+These are the prepared workloads. The E. coli RNA-only controls are available in [Encoder Swaps](../Code/stage4/encoder_swaps.ipynb#RNA-encoder-swaps-on-E.-coli), and the [returned RPI2241 report](run-records.md#2026-12-02-rpi2241-paired-auroc-from-the-saved-newton-fits) records 54 Newton fits. The five saved seed-0 human half-life pilot fits are reported separately from the 33-fit panel.
 
 1. **E. coli RNA-only controls (task 24).** Fit RNAErnie and ERNIE-RNA individually for seeds 0–2 on the existing E. coli split. Reuse their token caches and the 12 completed fusion fits. Compare test accuracy for each fusion head with the same RNA encoder alone, using the same training seed and verified ordered test examples. The [encoder-swap recipe](../execution/arcc/encoder_swaps/README.md) gives the launch and result paths.
 2. **Fresh RPI2241 fits (task 47).** Extract the RiNALMo and ESM-2 150M entity caches once from the tracked pair table. Fit six models on each of the three held-out-side splits for seeds 0–2. Keep Julian's local results as separate evidence. Interpret the both-held-out split first and show the degree baseline for each split. The [partner-task recipe](../execution/arcc/partner_tasks/README.md) gives the extraction dependency and batch order.

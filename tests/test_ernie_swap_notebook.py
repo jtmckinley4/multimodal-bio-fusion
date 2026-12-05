@@ -302,33 +302,36 @@ class FocusedNotebookTests(unittest.TestCase):
         for seed in (0, 2):
             self.write_ecoli_fit(singles_root, "rnaernie", seed, "unimodal:rna")
 
-        native = ("rnaernie", "RNA-only", "E. coli RNA follow-up")
-        gated = ("rnaernie", "MIL gated", "E. coli RNA follow-up")
-        concat = ("rnaernie", "Concatenation", "E. coli RNA follow-up")
+        native = ("RNAErnie", "Native single")
+        gated = ("RNAErnie", "MIL gated")
+        concat = ("RNAErnie", "Concatenation")
+        plotted_gated = (*gated, "E. coli RNA follow-up")
+        plotted_concat = (*concat, "E. coli RNA follow-up")
         status, table, plotted = self.show_ecoli_readout()
-        self.assertRegex(status, r"rnaernie.*seed 1.*RNA-only")
+        self.assertRegex(status, r"RNAErnie.*seed 1.*Native single")
+        self.assertEqual(table.index.names, ["RNA encoder", "Predictor"])
         self.assertEqual(table.loc[native, "Seed 0 (%)"], 50.)
         self.assertTrue(np.isnan(table.loc[native, "Mean (%)"]))
         self.assertEqual(table.loc[gated, "Mean (%)"], 100.)
-        self.assertTrue(np.isnan(plotted.loc[gated, "Seed 1 (%)"]))
+        self.assertTrue(np.isnan(plotted.loc[plotted_gated, "Seed 1 (%)"]))
 
         self.write_ecoli_fit(singles_root, "rnaernie", 1, "unimodal:rna")
         self.write_ecoli_fit(fusion_root, "rnaernie", 1, "mil", rna_inputs="different")
         status, table, plotted = self.show_ecoli_readout()
         self.assertIn("RNA cache", status)
-        self.assertRegex(status, r"rnaernie.*seed 1.*MIL gated")
+        self.assertRegex(status, r"RNAErnie.*seed 1.*MIL gated")
         self.assertEqual(table.loc[native, "Mean (%)"], 50.)
         self.assertEqual(table.loc[gated, "Seed 1 (%)"], 100.)
-        self.assertTrue(np.isnan(plotted.loc[gated, "Seed 1 (%)"]))
-        self.assertTrue(np.isnan(plotted.loc[gated, "Mean (%)"]))
-        self.assertEqual(plotted.loc[concat, "Mean (%)"], 100.)
+        self.assertTrue(np.isnan(plotted.loc[plotted_gated, "Seed 1 (%)"]))
+        self.assertTrue(np.isnan(plotted.loc[plotted_gated, "Mean (%)"]))
+        self.assertEqual(plotted.loc[plotted_concat, "Mean (%)"], 100.)
 
         self.write_ecoli_fit(fusion_root, "rnaernie", 1, "concat", row_hash="b" * 64)
         status, table, plotted = self.show_ecoli_readout()
         self.assertIn("ordered inputs", status)
-        self.assertRegex(status, r"rnaernie.*seed 1.*Concatenation")
+        self.assertRegex(status, r"RNAErnie.*seed 1.*Concatenation")
         self.assertTrue(np.isnan(table.loc[concat, "Seed 1 (%)"]))
-        self.assertTrue(np.isnan(plotted.loc[concat, "Seed 1 (%)"]))
+        self.assertTrue(np.isnan(plotted.loc[plotted_concat, "Seed 1 (%)"]))
 
     def test_nucleicbert_appears_in_both_displays_only_after_nine_valid_fits(self):
         nucleicbert = self.env["NUCLEICBERT_FIT_ROOT"]
@@ -356,19 +359,20 @@ class FocusedNotebookTests(unittest.TestCase):
         self.write_ecoli_fit(nucleicbert, "nucleicbert", 2, "unimodal:rna")
         status, raw, plotted = self.show_ecoli_readout()
         self.assertEqual(status.splitlines()[0],
-                         "E. coli follow-up: 27/27 fits available; 18/18 same-seed fusion gains verified.")
-        self.assertEqual(raw.loc[("NucleicBERT", "Concatenation", "E. coli RNA follow-up"), "Mean (%)"], 100)
-        self.assertEqual(plotted.loc[("NucleicBERT", "RNA-only", "E. coli RNA follow-up")].tolist(), [50, 50, 50, 50])
-        self.assertEqual(raw.loc[("rinalmo", "RNA-only", "four-benchmark study"), "Mean (%)"], 50)
+                         "27/27 RNA encoder swap fits available on E. coli. "
+                         "18/18 same-seed comparisons with each encoder's native single verified.")
+        self.assertEqual(raw.loc[("NucleicBERT", "Concatenation"), "Mean (%)"], 100)
+        self.assertEqual(plotted.loc[("NucleicBERT", "Native single", "E. coli RNA follow-up")].tolist(), [50, 50, 50, 50])
+        self.assertEqual(raw.loc[("RiNALMo Mega", "Native single"), "Mean (%)"], 50)
         for head in ("MIL gated", "Concatenation"):
-            self.assertEqual(plotted.loc[("rinalmo", head, "four-benchmark study"), "Mean (%)"], 100)
+            self.assertEqual(plotted.loc[("RiNALMo Mega", head, "four-benchmark study"), "Mean (%)"], 100)
 
         self.write_ecoli_fit(nucleicbert, "nucleicbert", 2, "concat", score=0.6)
         status, raw, plotted = self.show_ecoli_readout()
         self.assertIn("Saved test accuracy differs", status)
         self.assertNotIn("NucleicBERT", raw.index.get_level_values("RNA encoder"))
         self.assertNotIn("NucleicBERT", plotted.index.get_level_values("RNA encoder"))
-        self.assertEqual(plotted.loc[("rnaernie", "Concatenation", "E. coli RNA follow-up"), "Mean (%)"], 100)
+        self.assertEqual(plotted.loc[("RNAErnie", "Concatenation", "E. coli RNA follow-up"), "Mean (%)"], 100)
 
         self.write_ecoli_fit(nucleicbert, "nucleicbert", 2, "concat", dna="different")
         status, _, _ = self.show_ecoli_readout()
@@ -393,9 +397,9 @@ class FocusedNotebookTests(unittest.TestCase):
         self.execute("swaps-ernie-table")
         table, = displayed
         self.assertEqual(list(table.columns), ["Seed 2 (%)"])
-        self.assertEqual(table.loc[("rinalmo", "MIL gated", "four-benchmark study"), "Seed 2 (%)"], 60)
-        self.assertTrue(pd.isna(table.loc[("rnaernie", "MIL gated", "E. coli RNA follow-up"), "Seed 2 (%)"]))
-        self.assertTrue(pd.isna(table.loc[("ernierna", "Concatenation", "E. coli RNA follow-up"), "Seed 2 (%)"]))
+        self.assertEqual(table.loc[("RiNALMo Mega", "MIL gated"), "Seed 2 (%)"], 60)
+        self.assertTrue(pd.isna(table.loc[("RNAErnie", "MIL gated"), "Seed 2 (%)"]))
+        self.assertTrue(pd.isna(table.loc[("ERNIE-RNA", "Concatenation"), "Seed 2 (%)"]))
 
     def test_saved_table_shows_all_three_seeds_without_averaging_partial_rows(self):
         def reader(folders, *, benchmark, config, encoders, mil_lambda, variants):
@@ -430,8 +434,8 @@ class FocusedNotebookTests(unittest.TestCase):
         table, = displayed
         self.assertEqual(table.shape, (6, 4))
         self.assertEqual(list(table.columns), ["Seed 0 (%)", "Seed 1 (%)", "Seed 2 (%)", "Mean (%)"])
-        self.assertEqual(table.loc[("rnaernie", "MIL gated", "E. coli RNA follow-up")].tolist(), [60, 65, 70, 65])
-        partial = table.loc[("ernierna", "Concatenation", "E. coli RNA follow-up")]
+        self.assertEqual(table.loc[("RNAErnie", "MIL gated")].tolist(), [60, 65, 70, 65])
+        partial = table.loc[("ERNIE-RNA", "Concatenation")]
         self.assertEqual((partial["Seed 0 (%)"], partial["Seed 2 (%)"]), (70, 80))
         self.assertTrue(partial[["Seed 1 (%)", "Mean (%)"]].isna().all())
 
@@ -556,7 +560,7 @@ class FocusedNotebookTests(unittest.TestCase):
                 (build if calculate else read).assert_called_once()
                 (read if calculate else build).assert_not_called()
                 plot.assert_called_once_with(
-                    summary, {"rnaernie": "rnaernie", "ernierna": "ernierna", "nucleicbert": "NucleicBERT"},
+                    summary, {"rnaernie": "RNAErnie", "ernierna": "ERNIE-RNA", "nucleicbert": "NucleicBERT"},
                     {"mil": "MIL gated", "concat": "Concatenation"},
                     seed_gaps={(row["first"], row["seed"]): row["difference"] for row in per_seed},
                 )
@@ -565,8 +569,12 @@ class FocusedNotebookTests(unittest.TestCase):
                 self.assertIs(shown_figure, figure)
                 self.assertEqual(table.index.names, ["RNA encoder", "Fusion head"])
                 self.assertEqual(table.shape, (6, 4))
-                self.assertEqual(table["Mean accuracy (%)"].tolist(), [row["first_score"] for row in summary])
-                self.assertIn("Native mRNA-FM: 58.25% mean test accuracy.", output)
+                self.assertEqual(list(table.columns), [
+                    "Mean test accuracy (%)", "Mean difference vs mRNA-FM (pp)",
+                    "95% paired interval (pp)", "Per-seed differences (pp)",
+                ])
+                self.assertEqual(table["Mean test accuracy (%)"].tolist(), [row["first_score"] for row in summary])
+                self.assertIn("mRNA-FM native single: 58.25% mean test accuracy.", output)
 
         for reading, followup_root in ((False, followup), (True, None)):
             with self.subTest(reading=reading, followup_root=followup_root):

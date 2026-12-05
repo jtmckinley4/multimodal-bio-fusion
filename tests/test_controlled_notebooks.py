@@ -21,6 +21,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "Code"))
 from shared_code import datasets
+from shared_code.encoders import ENCODERS
 from shared_code.fusion import controlled_experiment as experiment, controlled_models, train
 
 
@@ -41,7 +42,7 @@ class ControlledNotebookTests(unittest.TestCase):
         namespace = dict(CODE_DIR=root / "Code", Path=Path, train=train, replace=replace,
                          asdict=asdict, np=np, pd=pd, torch=torch, json=json, hashlib=hashlib,
                          print=Mock(), display=Mock(), experiment=experiment, controlled_models=controlled_models,
-                         datasets=SimpleNamespace(DATASETS=datasets.DATASETS),
+                         datasets=SimpleNamespace(DATASETS=datasets.DATASETS), ENCODERS=ENCODERS,
                          study_references=SimpleNamespace(read_reference=Mock(return_value=None),
                              collect_reference_diagnostics=forbidden),
                          study_inputs=SimpleNamespace(open_streams=forbidden),
@@ -150,25 +151,119 @@ class ControlledNotebookTests(unittest.TestCase):
                     evidence.append({**context, **seed_interval, "comparison": "position_sigmoid minus concat"})
                     evidence.append({**context, **seed_interval, "ci_low": 0.0,
                                      "comparison": "position_sigmoid minus selected_single"})
-            namespace.update(report={"paired_intervals": evidence}, gate_report=None)
+            recorded_selections = [
+                {"benchmark": "cov_vac_degradation", "bundle": "original",
+                 "seed": 0, "selected single": "unimodal:rna"},
+                {"benchmark": "cov_vac_degradation", "bundle": "mrnafm",
+                 "seed": 0, "selected single": "unimodal-grid:rna"},
+                {"benchmark": "ecoli_proteins", "bundle": "original",
+                 "seed": 0, "selected single": "unimodal:prot"},
+                {"benchmark": "ecoli_proteins", "bundle": "mrnafm",
+                 "seed": 0, "selected single": "unimodal:rna"},
+            ]
+            selection_sources = {
+                "study/cov_vac_degradation/original/anchor-selection.json": "cov-original",
+                "study/cov_vac_degradation/mrnafm/anchor-selection.json": "cov-mrnafm",
+                "study/ecoli_proteins/original/anchor-selection.json": "ecoli-original",
+            }
+            namespace.update(report={"paired_intervals": evidence, "per_seed": recorded_selections,
+                                     "sources": selection_sources},
+                             gate_report=None)
             exec(cells["saved-report-plot"], namespace)
             overview = namespace["display"].call_args.args[0]
             self.assertEqual(len(overview), 4)
+            self.assertEqual(overview["Encoder combination"].tolist(), ["RNA-FM", "mRNA-FM"] * 2)
             self.assertEqual(overview["Same-input concatenation"].tolist(),
-                             ["1 ahead / 0 with zero / 0 behind"] * 4)
+                             ["1 above zero / 0 include zero / 0 below zero"] * 4)
             self.assertEqual(overview["Validation-selected single"].tolist(),
-                             ["0 ahead / 1 with zero / 0 behind"] * 4)
+                             ["0 above zero / 1 include zero / 0 below zero"] * 4)
 
-            source = cells["saved-diagnostic-detail"].replace(
+            detail_source = cells["saved-diagnostic-detail"]
+            source = detail_source.replace(
                 'lookup_benchmark = "cov_vac_degradation"', 'lookup_benchmark = "ecoli_proteins"', 1,
             )
             exec(source, namespace)
             lookup = namespace["display"].call_args.args[0]
-            self.assertEqual(lookup["Reference"].tolist(), ["Same-input concatenation", "Validation-selected single"])
+            self.assertEqual(lookup["Reference"].tolist(), ["Same-input concatenation", "ESM-2 8M native single"])
             self.assertEqual(lookup["Units"].tolist(), ["Accuracy difference (percentage points)"] * 2)
-            self.assertEqual(lookup["Mean difference"].tolist(), [1.2, 1.2])
-            self.assertEqual(lookup["95% CI low"].tolist(), [0.1, 0.0])
+            self.assertEqual(lookup["Test score difference"].tolist(), [1.2, 1.2])
+            self.assertEqual(lookup["95% paired lower"].tolist(), [0.1, 0.0])
             self.assertEqual(evidence[0]["difference"], 0.012)
+
+            for context, expected in (
+                (detail_source, "RNA-FM native single"),
+                (detail_source.replace('lookup_bundle = "original"', 'lookup_bundle = "mrnafm"', 1),
+                 "mRNA-FM codon-grid single"),
+                (source.replace('lookup_bundle = "original"', 'lookup_bundle = "mrnafm"', 1),
+                 "Validation-selected single (identity unavailable)"),
+            ):
+                with self.subTest(reference=expected):
+                    exec(context, namespace)
+                    lookup = namespace["display"].call_args.args[0]
+                    self.assertEqual(lookup["Reference"].tolist(), ["Same-input concatenation", expected])
+
+            conflicting_selection = {**recorded_selections[0], "seed": 1,
+                                     "selected single": "unimodal:prot"}
+            malformed_selection = {**conflicting_selection, "selected single": ["unimodal:rna"]}
+            for extra_selection in (conflicting_selection, malformed_selection):
+                with self.subTest(extra_selection=extra_selection):
+                    namespace["report"]["per_seed"] = [*recorded_selections, extra_selection]
+                    exec(detail_source, namespace)
+                    lookup = namespace["display"].call_args.args[0]
+                    self.assertEqual(lookup["Reference"].iloc[1], "Validation-selected single (identity unavailable)")
+            namespace["report"]["per_seed"] = recorded_selections
+
+            saved_score = {
+                "benchmark": "ecoli_proteins", "bundle": "original", "model": "position_sigmoid",
+                "mean score": 0.581, "mean minus concat": -0.02,
+                "mean minus selected single": 0.012, "seed SD": 0.015,
+            }
+            namespace["report"]["summary"] = [saved_score]
+            exec(source.replace('lookup_view = "paired intervals"', 'lookup_view = "mean scores"', 1), namespace)
+            scores = namespace["display"].call_args.args[0].iloc[0]
+            self.assertEqual(scores["Mean test accuracy (%)"], 58.1)
+            self.assertEqual(scores["Mean minus same-input concatenation (pp)"], -2.0)
+            self.assertEqual(scores["Mean minus validation-selected single (pp)"], 1.2)
+            self.assertEqual(scores["SD of test scores across training seeds (pp)"], 1.5)
+            self.assertEqual(saved_score["mean score"], 0.581)
+            forbidden.assert_not_called()
+
+    def test_attention_lookup_preserves_reference_and_metric_units(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cells, namespace, forbidden = self.fixture("anchor_cross_attention.ipynb", Path(folder))
+            exec(cells["panel"], namespace)
+            model = "attention_sequence_sigmoid"
+            context = {"benchmark": "ecoli_proteins", "bundle": "original"}
+            summary = {**context, "model": model, "mean score": 0.581}
+            intervals = [
+                {**context, "comparison": f"{model} minus {reference}",
+                 "difference": 0.012, "ci_low": lower, "ci_high": 0.025,
+                 "first_wins": 0.9, "rows": 8, "groups": 4}
+                for reference, lower in (("concat", 0.001), ("anchor_concat_control", -0.001))
+            ]
+            namespace.update(
+                report={"summary": [summary], "paired_intervals": intervals,
+                        "per_seed": [{**context, "seed": 0, "selected single": "unimodal:prot"}]},
+                gate_report=None, paired_figures=Mock(), plt=Mock(),
+                ENCODERS={"esm2_8m": SimpleNamespace(label="ESM-2 8M")},
+            )
+            exec(cells["saved-report-plot"], namespace)
+            overview = namespace["display"].call_args.args[0]
+            self.assertEqual(overview.index.get_level_values("Metric").tolist(), ["Accuracy (%)"])
+            self.assertEqual(overview.index.get_level_values("Validation-selected single").tolist(),
+                             ["ESM-2 8M native single"])
+            self.assertEqual(overview["Anchor-skip with sequence-level gates"].tolist(), [58.1])
+            figure = namespace["paired_figures"].plot_paired_intervals.call_args
+            self.assertIn("percentage points", figure.kwargs["xlabel"])
+
+            exec(cells["saved-diagnostic-detail"], namespace)
+            lookup = namespace["display"].call_args.args[0]
+            self.assertEqual(lookup["Reference"].tolist(), ["Same-input concatenation", "Same-size mixer"])
+            self.assertEqual(lookup["Test score difference"].tolist(), [1.2, 1.2])
+            self.assertEqual(lookup["95% paired lower"].tolist(), [0.1, -0.1])
+            self.assertEqual(lookup["Test-sequence groups"].tolist(), [4, 4])
+            self.assertEqual(summary["mean score"], 0.581)
+            self.assertEqual(intervals[0]["difference"], 0.012)
             forbidden.assert_not_called()
 
     def test_injected_paths_and_seed_survive_until_helpers(self):
@@ -459,8 +554,7 @@ class ControlledNotebookTests(unittest.TestCase):
                 namespace["verify_report_sources"] = Mock()
                 originals = {p.name: p.read_bytes() for p in destination.iterdir()}
                 exec(cells["analysis"], namespace)
-                if name == NAMES[0]:
-                    exec(cells["saved-report-plot"], namespace)
+                exec(cells["saved-report-plot"], namespace)
                 exec(cells["gate-analysis"], namespace)
                 exec(cells["saved-diagnostic-detail"], namespace)
                 self.assertEqual(namespace["report"], legacy)

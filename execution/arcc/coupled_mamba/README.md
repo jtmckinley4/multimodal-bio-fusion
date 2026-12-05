@@ -6,15 +6,15 @@ Follow the [shared Newton guide](../README.md) for account access, binary file t
 
 ## What each job fits
 
-| Design argument in the code | What it does | Fits |
-| --- | --- | --- |
-| `mamba_bottleneck` | Projects each stream to the Mamba width and fuses, with no recurrence. | 12 |
-| `coupled_mamba` | One recurrence shared by the DNA, RNA and protein streams. | 12 |
-| `uncoupled_mamba` | The same blocks and parameters, with a separate recurrence per stream. | 12 |
+| Design | Launcher argument | What it does | Fits |
+| --- | --- | --- | --- |
+| No recurrence | `mamba_bottleneck` | Projects each stream to the Mamba width and fuses. | 12 |
+| Separate recurrence | `uncoupled_mamba` | Each stream carries its own recurrent state. | 12 |
+| Shared recurrence | `coupled_mamba` | Uses the same Mamba blocks and parameters as Separate recurrence, with one state shared by the DNA, RNA, and protein streams. | 12 |
 
-The benchmarks are `ecoli_proteins` (accuracy) and `cov_vac_degradation`, `fungal_expression` and `mrna_stability` (Spearman correlation), each on its published split. The streams come from Nucleotide Transformer v2 100M (`ntv2_100m`), RNA-FM (`rnafm`) and ESM-2 8M (`esm2_8m`). The designs are defined in [coupled_mamba.py](../../../Code/shared_code/fusion/coupled_mamba.py) and trained by [train.py](../../../Code/shared_code/fusion/train.py).
+The benchmarks are `ecoli_proteins` (accuracy) and `cov_vac_degradation`, `fungal_expression`, and `mrna_stability` (Spearman correlation), each on its supplied split. The streams come from Nucleotide Transformer v2 100M multi-species (`ntv2_100m`), RNA-FM (`rnafm`), and ESM-2 8M (`esm2_8m`). The designs are defined in [coupled_mamba.py](../../../Code/shared_code/fusion/coupled_mamba.py) and trained by [train.py](../../../Code/shared_code/fusion/train.py).
 
-The fit settings are those of the completed Newton reference fits (concatenation, cross-attention and the single encoders at seeds 0, 1 and 2): AdamW with learning rate `0.00003` and weight decay `0.00001`, batch size 32, at most 500 epochs, early-stopping patience 20, 100 TextCNN channels and the Equation 1 transposed convolution. Only the training seed changes between jobs. mRNA stability is fitted on its published split, as its reference fits were; the grouped re-split has its own [recipe](../grouped_stability/README.md).
+The fit settings match the completed Newton reference fits, including Concatenation, Cross-attention, and the single encoders at training seeds 0–2. They use Adam with learning rate `0.00003` and weight decay `0.00001`, batch size 32, at most 500 epochs, early-stopping patience 20, 100 TextCNN channels, and the Equation 1 transposed convolution. For a given benchmark and design, the repeated fits vary the training seed. The mRNA stability runs and their references use the same supplied split. The exact-sequence grouped split has its own [recipe](../grouped_stability/README.md).
 
 ## Inputs on Newton
 
@@ -112,9 +112,9 @@ sbatch "${job_options[@]}" --gres=gpu:nvidia_h100_pcie:1 \
   newton_coupled_mamba.sbatch
 ```
 
-A job array with no arguments after the wrapper trains the row its task index names. On Julian's laptop the shared-recurrence design took about 53 minutes on E. coli at seed 0. No H100 timing exists yet, so choose the walltime with headroom and read the first job's log before sizing the rest.
+A job array with no arguments after the wrapper trains the row its task index names. In the saved Newton return, the three E. coli designs took 43.4–70.3 minutes of recorded fit time per training seed on NVIDIA H100 PCIe GPUs. Shared recurrence at seed 0 took 13.9 minutes. These times cover training, validation, and test scoring. Allow additional walltime for cache verification and job setup. [Newton fit runtime](../../../Code/stage3/coupled_mamba_reference.ipynb#Newton-fit-runtime)
 
-Stability is the large benchmark: 16,742 training rows against E. coli's 3,010 at a similar mean length, about 5.6 times the work per epoch. Submit its three rows after reading an E. coli log, with `WALLTIME` in `job_options` raised to match:
+mRNA stability uses 16,742 training rows on the supplied split. The three designs took 4.9–6.6 hours of recorded fit time per training seed in the saved H100 return. Raise `WALLTIME` in `job_options` for its three rows and allow headroom for setup:
 
 ```bash
 sbatch "${job_options[@]}" --gres=gpu:nvidia_h100_pcie:1 \
@@ -129,4 +129,4 @@ A benchmark's first training job creates `outputs/coupled-mamba-newton/<benchmar
 
 Use the shared guide to [monitor the jobs](../README.md#monitor-or-retry). Each fit is saved as `outputs/coupled-mamba-newton/<benchmark>/<benchmark>__<design>__lambda0.0__ch100__equation__seed<seed>.json` with its best weights beside it as `.weights.pt`. Scheduler logs are `outputs/logs/mamba-<job-id>.out` and `.err`; the package environment is saved as `outputs/logs/environment-<job-id>.txt`. Expect three completed fit records per job and 36 across the grid; a submission or job count is not evidence that the grid completed.
 
-Return the whole `outputs/coupled-mamba-newton/` directory, including each `run-inputs.json`, together with the scheduler and environment logs, `source-snapshot.json` and the matching source package. Preserve the original JSON bytes and directory layout. Place this cohort in its own local folder, such as `Code/stage4/results/newton_coupled_mamba/`, rather than overlaying the laptop fits in `Code/stage4/results/tier4_designs/`. The comparison against concatenation, cross-attention and the best single encoder uses the completed Newton reference fits at the same seeds and is a separate analysis of saved predictions. This recipe supports `Gantt`/`Details` tasks 20 and 21; preparation does not mark either task complete.
+Return the whole `outputs/coupled-mamba-newton/` directory, including each `run-inputs.json`, together with the scheduler and environment logs, `source-snapshot.json`, and the matching source package. Preserve the original JSON bytes and directory layout. Place this result set in its own local folder, such as `Code/stage4/results/newton_coupled_mamba/`. The earlier laptop fits remain in `Code/stage4/results/tier4_designs/`. Comparisons against Concatenation, Cross-attention, and the validation-selected single use the completed Newton reference fits at matched seeds. Paired intervals are a separate analysis of saved predictions. This recipe supports `Gantt`/`Details` tasks 20 and 21.

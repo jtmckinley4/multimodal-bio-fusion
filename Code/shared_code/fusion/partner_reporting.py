@@ -42,7 +42,7 @@ def saved_pair_context(root, result_set, frame, splits, recipe):
         if entity_embeddings.identity_fingerprint(names, inputs) != entry["input_sha256"]:
             raise ValueError(f"The {side} entities differ from the recorded inputs.")
 
-    if result_set == "laptop":
+    if result_set in {"historical", "laptop"}:
         return config, entities, None
 
     run_path = (root if is_rpi2241 else root / frame.name) / "run-inputs.json"

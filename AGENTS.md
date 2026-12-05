@@ -27,9 +27,13 @@ Update the relevant records as part of authorized work without a separate bookke
 
 For executable Python and notebook design, implementation, debugging, or review, read and apply the repository's [shared-engineering workflow](.agents/skills/multimodal-bio-shared-engineering/SKILL.md). It owns code boundaries, scientific contracts, resource recovery, and proportionate verification. Markdown-only changes use the workflows below. These routes do not extend the task's execution or publication authority.
 
+Check the relevant [architecture decision records](adr/README.md) before changing code or interfaces they cover. Record agreed changes to those decisions there and link the implementation and checks.
+
 ## Shared documentation and sources
 
 When explaining or reporting project work in chat, notebooks, guides or slides, use the experiment names, model names and comparison labels from the governing source. For Mina’s protocol, use the step number and name from the [Stage 4 protocol map](Code/stage4/README.md#organize-the-preparation-notebooks-around-questions), and use her A–E labels when discussing Step 6. Define unfamiliar terms once in plain language and reuse the same term. Identify team choices and adaptations explicitly. Keep code keys, paths, job names and historical result labels when readers need to locate the implementation or evidence. Name the reference when reporting a gain.
+
+Use the relevant entries in the [project glossary](glossary.md) when naming or explaining project concepts in new files, edits, reviews, and project discussions. Carry established terms into filenames, code interfaces, headings, labels, and explanations where the meaning matches.
 
 For shared documentation and source retention, read and apply the repository's [shared-documentation workflow](.agents/skills/multimodal-bio-shared-documentation/SKILL.md). It owns purpose, tone, attribution, and source context.
 

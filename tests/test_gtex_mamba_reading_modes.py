@@ -191,9 +191,16 @@ class DefaultReadingTests(NotebookReadingFixture):
         self.assertFalse(env["RUN_BOOTSTRAP"])
         self.assertEqual(env["rows"], [])
         self.assertEqual(len(env["coverage_rows"]), 4)
-        self.assertIn("no standalone bootstrap report is saved", output)
+        self.assertIn("Seed-0 paired intervals are disabled.", output)
+        self.assertEqual(env["SCORE_BENCHMARK"], "cov_vac_degradation")
+        self.assertEqual(env["table"].index[:3].tolist(),
+                         ["No recurrence", "Separate recurrence", "Shared recurrence"])
+        self.assertEqual(env["table"].columns.tolist(), ["Seed 0", "Seed 1", "Seed 2"])
+        self.assertEqual([row["Benchmark"] for row in env["mean_rows"]],
+                         ["CoV-Vac", "Fungal expression", "E. coli", "mRNA stability"])
+        self.assertIn("No matching Shared and Separate recurrence scores are available.", output)
 
-    def test_mamba_saved_pairs_and_malformed_neighbor_never_trigger_bootstrap(self):
+    def test_mamba_historical_pairs_and_malformed_neighbor_never_trigger_bootstrap(self):
         for variant in ("concat", "coupled_mamba"):
             directory = ("phaseA" if variant == "concat" else "tier4_designs")
             self.save(f"stage4/results/{directory}/cov_vac_degradation/{variant}.json", {
@@ -204,12 +211,18 @@ class DefaultReadingTests(NotebookReadingFixture):
                 "test_truth": [1.0, 2.0], "test_prediction": [1.1, 1.9],
             })
         self.save("stage4/results/tier4_designs/cov_vac_degradation/broken.json", {})
-        env, output = self.execute("coupled_mamba_reference")
+        def use_historical(cell, env):
+            if cell["id"] == "mamba-execution-paths":
+                env["RESULT_SET"] = "historical"
+                env["READ_NEWTON"] = False
+
+        env, output = self.execute("coupled_mamba_reference", configure=use_historical)
         self.assertEqual(env["runs"]["cov_vac_degradation"]["concat"]["test_score"], 0.4)
         self.assertEqual(env["runs"]["cov_vac_degradation"]["coupled_mamba"]["test_score"], 0.4)
         self.assertTrue(env["reader_issues"])
         self.assertEqual(env["rows"], [])
-        self.assertIn("report unavailable", output)
+        self.assertIn("Seed-0 paired intervals are disabled.", output)
+        self.assertEqual(env["table"].loc["Shared recurrence", "CoV-Vac"], 0.4)
 
 if __name__ == "__main__":
     unittest.main()

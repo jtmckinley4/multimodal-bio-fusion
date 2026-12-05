@@ -30,7 +30,7 @@ The analyses examine individual prediction, representation agreement and pairwis
 
 **Findings.** Retained probes make codon-level RNA and protein encoders useful stability candidates. Composition explains substantial measured agreement, and transcript length is a strong GTEx reference. The [Stage 1 findings](Code/stage1/README.md#what-carries-into-the-next-stages) explain what those probes support and where the saved evidence differs.
 
-**Published comparisons.** The frozen probes use the supplied partitions for [stability](Code/stage1/README.md#how-the-stability-data-are-evaluated) and [GTEx](Code/stage1/README.md#how-gtex-is-evaluated). Those sections explain how the probes relate to BioLangFusion and IsoFormer and how split overlap and preprocessing affect the scores.
+**Comparisons with published work.** The main frozen-probe analyses use grouped outer folds. The separate supplied-split probes for [stability](Code/stage1/README.md#how-the-stability-data-are-evaluated) and [GTEx](Code/stage1/README.md#how-gtex-is-evaluated) use partitions distributed with the datasets. Those sections explain how the probes relate to published BioLangFusion and IsoFormer scores and how split overlap and preprocessing affect the comparison.
 
 ### Stage 2: defining alignment
 

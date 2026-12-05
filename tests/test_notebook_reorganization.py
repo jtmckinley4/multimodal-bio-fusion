@@ -7,7 +7,9 @@ the notebook reading layout. These checks never open result arrays or fit models
 import ast
 import json
 from pathlib import Path
+import re
 import unittest
+from urllib.parse import unquote
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,6 +64,53 @@ class NotebookReorganizationTests(unittest.TestCase):
     def test_replaced_paths_do_not_leave_duplicate_active_notebooks(self):
         self.assertEqual([name for name in sorted(REPLACED) if (CODE / name).exists()], [])
 
+    def test_stage4_and_coupled_mamba_navigation_anchors_resolve(self):
+        notebooks = sorted(
+            name for name in ACTIVE
+            if name.startswith("stage4/") or name == "stage3/coupled_mamba_reference.ipynb"
+        )
+        for name in notebooks:
+            with self.subTest(notebook=name):
+                cells = json.loads((CODE / name).read_text(encoding="utf-8"))["cells"]
+                markdown = "\n".join(
+                    "".join(cell["source"]) for cell in cells if cell["cell_type"] == "markdown"
+                )
+                anchors = {value.casefold() for value in
+                           re.findall(r"""<a\s+(?:id|name)=["']([^"']+)["']""", markdown)}
+                for heading in re.findall(r"^#{1,6}\s+(.+)$", markdown, flags=re.MULTILINE):
+                    # Notebook renderers can keep punctuation that GitHub drops.
+                    slug = "-".join(heading.casefold().split())
+                    anchors.update((slug, re.sub(r"[^\w-]", "", slug)))
+                links = re.findall(r"\]\(\s*#([^\s)]+)\s*\)", markdown)
+                self.assertTrue(links, "Expected notebook navigation links")
+                for link in links:
+                    self.assertIn(unquote(link).casefold(), anchors, f"Unresolved heading link #{link}")
+
+    def test_selected_reading_notes_follow_the_output_they_explain(self):
+        # Partner Tasks also generates reading notes from the selected benchmark.
+        reading_notes = {
+            "stage4/partner_tasks.ipynb": (
+                ("partner-holdout-diagram", "partner-holdout-diagram-notes"),
+                ("partner-raw-auroc-figure", "partner-raw-auroc-reading"),
+                ("partner-dual-intervals-figure", "partner-evidence-interpretation"),
+            ),
+            "stage4/encoder_swaps.ipynb": (
+                ("swaps-newton-views", "swaps-newton-figure-reading"),
+            ),
+            "stage4/grouped_stability.ipynb": (
+                ("paired-figure", "interpretation"),
+            ),
+        }
+        for name, pairs in reading_notes.items():
+            cells = json.loads((CODE / name).read_text(encoding="utf-8"))["cells"]
+            indices = {cell["id"]: index for index, cell in enumerate(cells)}
+            for output, note in pairs:
+                with self.subTest(notebook=name, output=output, note=note):
+                    self.assertIn(output, indices)
+                    self.assertIn(note, indices)
+                    self.assertEqual(cells[indices[output]]["cell_type"], "code")
+                    self.assertEqual(indices[note], indices[output] + 1)
+
     def test_existing_artifact_paths_do_not_follow_notebook_moves(self):
         # Compare expressions without executing settings, resolving inputs or creating paths.
         contracts = [
@@ -97,8 +146,8 @@ class NotebookReorganizationTests(unittest.TestCase):
             }),
             ("stage3/coupled_mamba_reference.ipynb", "mamba-execution-paths", {
                 "CACHE_ROOT": "CODE_DIR / 'stage3' / 'embeddings'",
-                "RESULTS_ROOT": "CODE_DIR / 'stage4' / 'results' / 'tier4_designs'",
-                "PHASE_A": "CODE_DIR / 'stage4' / 'results' / 'phaseA'",
+                "LOCAL_RESULTS_ROOT": "CODE_DIR / 'stage4' / 'results' / 'tier4_designs'",
+                "HISTORICAL_PHASE_A": "CODE_DIR / 'stage4' / 'results' / 'phaseA'",
                 "LEGACY_REFERENCE_RECORD": "CODE_DIR / 'stage4' / 'legacy_reference_reuse.json'",
             }),
             ("stage3/gtex_frozen_fusion_reference.ipynb", "gtex-execution-paths", {

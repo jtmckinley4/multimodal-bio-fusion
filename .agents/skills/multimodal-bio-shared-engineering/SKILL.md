@@ -11,6 +11,10 @@ Make the path from biological question to inputs, calculation, evaluation, and i
 
 Read the current code, callers, tests, and relevant [method explanation](../../../docs/README.md#understand-the-methods). Distinguish a refactor from a correction to failure behavior, a changed experimental configuration, or a changed scientific method. Identify the observable finish condition and what must remain true. Keep those changes reviewable separately even when they share a file.
 
+When work changes or reviews a code boundary, interface, or default, use the [ADR index](../../../adr/README.md) to find relevant decisions. Follow any replacement link and check the active decision against the current code, callers, and tests. If the implementation or proposed change conflicts with it, identify the discrepancy and the affected behavior before revising the design.
+
+Before naming a project concept in a new or revised file, interface, setting, test, or display, read the relevant [glossary](../../../glossary.md) entries. Search for those terms in nearby code and reuse names that express the same meaning. In review, verify that names and labels match the behavior or evidence they describe. Preserve existing serialized keys and launcher identifiers unless the task changes those contracts.
+
 For relevant data boundaries, state what a row represents, how identities/order stay matched across modalities and targets, array dimensions, sequence/coordinate conventions, transformations, split groups, token limits, pooling, scoring, and seed roles. Apply only the assumptions involved in the task. Equal shapes do not establish biological correspondence. Reject an unsupported scientific option rather than silently selecting another method.
 
 ## Choose useful boundaries
@@ -29,6 +33,8 @@ Use a familiar setup order in related notebooks. Begin with imports and project 
 
 ## Handle resources and recoverable work
 
+For Newton work, start with the [Newton runbook](../../../execution/arcc/README.md) and its guide for the specific experiment. Use those guides for upload verification, GPU preflight, submission, monitoring, retries, and transfers. Check the job logs before retrying and verify the expected fit coverage in the matching workspace before exporting results.
+
 Separate calculation from external input/output or presentation when that boundary helps a current consumer or check. Release owned models and files on success and failure. Preserve the operation's original exception if cleanup also fails; otherwise report a cleanup failure. Reuse a cache only when its actual inputs and computation identity match; a producer's evidence differs from the environment consuming the cache. Report incompatible or damaged caches before expensive recovery.
 
 For affected file producers, validate content before publishing a complete replacement and preserve the last completed artifact on failure. Retry only known recoverable operations with bounded attempts/time and a retained failure cause. Add coordination only for actual competing writers. A hash or file's existence alone does not prove completeness, correctness, or historical provenance.
@@ -44,6 +50,8 @@ Use the shared writers and validators for mechanical metadata, and retain their 
 ## Verify the claim and retain the reading route
 
 Use the [existing check procedures](../../../tests/README.md) and the smallest meaningful additions: independent small answers, necessary mathematical properties, comparisons with prior behavior, or controlled failure fixtures. Comparing old and new code can preserve an old defect; synthetic checks do not establish biological validity. Select tolerances from the operation and tested conditions. The [research-software readings](../../../docs/sources.md#organizing-and-checking-research-software) explain these distinctions.
+
+When fixing a recurring defect with an observable failure, use or extend the closest existing check at the affected interface. For example, verify the settings tag and that the launcher applies its overrides in the right order. Use the relevant ADR to explain why the interface matters and to point reviewers to the check.
 
 During a non-result-producing notebook refactor, preserve scientific outputs, saved execution counts, and unrelated metadata. For structural changes, check definition order, mode guards, scheduling, selection and tie handling, and cleanup; update affected tests so coverage follows moved code. Refresh affected implementation-display content only, using an isolated setup namespace without saving new device/setup output. Do not run research bodies merely to update source links. Check affected Markdown, comments, docstrings, headings and status messages against actual branches, data access, units and failure behavior. Distinguish current settings from those established for retained outputs; a refactor does not establish a fresh execution.
 

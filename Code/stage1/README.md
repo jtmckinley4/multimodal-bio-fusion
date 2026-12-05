@@ -17,7 +17,7 @@ Read stability first for the shared methods, then GTEx for the changed inputs an
 
 ## Comparing the encoders
 
-The retained panel contains twelve frozen encoders and all 66 distinct pairs, including pairs within a modality. Selected compatible nucleotide encoders also supply the separate attention diagnostic. The shared registry defines the checkpoints and token limits. [Encoder registry](../shared_code/encoders.py)
+The retained panel contains twelve frozen encoders and all 66 distinct pairs, including pairs within a modality. Selected compatible nucleotide encoders also supply the separate attention diagnostic. The RiNALMo Mega checkpoint appears under its historical label **RiNALMo 150M** in the Stage 1 tables. The shared registry defines the checkpoints and token limits. [Encoder registry](../shared_code/encoders.py)
 
 Each encoder's final-layer token representations are averaged into one sequence vector. Its weights stay fixed while standardized ridge predictors are fitted to the vectors. This tests what the chosen predictor makes accessible, not the best performance possible with another head or fine-tuning. See [sequence preparation and pooling](../../docs/methods/sequences-to-predictions.md#from-sequences-to-embeddings) and [linear probing](../../docs/methods/sequences-to-predictions.md#linear-probing) for the computational details.
 
@@ -65,11 +65,11 @@ The [recorded analysis](../../docs/run-records.md#2026-10-19-stage4-mrfp-control
 
 #### Separate inputs and the matched ridge comparison
 
-[The LucaOne notebook](lucaone_representation_comparison.ipynb) compares representations on stability. The local interface encodes nucleotide and translated protein inputs separately, pools their token outputs, then fits ridge predictors to individual vectors or their concatenation. The same predictor family is applied to pooled BLF representations. This compares representation sets, rather than trained token-level fusion operators. The notebook explains the context-limit reason for separate encoding.
+[The LucaOne notebook](lucaone_representation_comparison.ipynb) compares representations on stability. The local interface encodes nucleotide and translated protein inputs separately, pools their token outputs, then fits ridge predictors to individual vectors or their concatenation. The same predictor family is applied to pooled NT v2 100M multi-species, RNA-FM, and ESM-2 8M representations from BioLangFusion. The comparison measures how those representation sets support the same ridge procedure. The notebook explains the context-limit reason for separate encoding.
 
 #### Stability findings and the GTEx limit
 
-The [recorded comparison](../../docs/run-records.md#2026-10-22-stage4-human-probes-completed-half-life-translation-efficiency-and-lucaone-results) reports **0.483 test Spearman** for the two LucaOne vectors together versus **0.390** for concatenated BLF encoder vectors. This compares complete encoder combinations. The historical single-encoder reference is the highest observed single-encoder test scorer. The supplied split includes test rows that share exact sequences with training, so the aggregate score covers both seen and unseen sequences.
+The [recorded comparison](../../docs/run-records.md#2026-10-22-stage4-human-probes-completed-half-life-translation-efficiency-and-lucaone-results) reports **0.483 test Spearman** for the two LucaOne vectors together versus **0.390** for concatenated BLF encoder vectors. This compares complete encoder combinations. Its historical test-selected single is the single-encoder predictor with the highest observed test score. The supplied split includes test rows that share exact sequences with training, so the aggregate score covers both seen and unseen sequences.
 
 LucaOne's GTEx comparison is excluded under the selected 1,280-token whole-input scope. That limits this experiment, not every possible LucaOne approach. The [constituent follow-up](lucaone_representation_comparison.ipynb#Focused-follow-up:-do-the-two-LucaOne-streams-complement-each-other?) separately asks whether joining LucaOne's vectors improves on its own individual streams.
 

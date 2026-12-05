@@ -147,8 +147,14 @@ class SavedNotebookBranchesTests(unittest.TestCase):
         doc = json.loads((ROOT / "Code" / notebook).read_text(encoding="utf-8"))
         cell = next(c for c in doc["cells"] if c["id"] == cell_id)
         tree = ast.parse("".join(cell["source"]))
-        self.assertEqual(len(tree.body), 1, cell_id)
-        guard = tree.body[0]
+        *display_settings, guard = tree.body
+        # Admit literal display settings only, then execute the saved-results branch.
+        for setting in display_settings:
+            self.assertIsInstance(setting, ast.Assign, cell_id)
+            self.assertEqual(len(setting.targets), 1, cell_id)
+            self.assertIsInstance(setting.targets[0], ast.Name, cell_id)
+            self.assertIn(setting.targets[0].id, ("gate_columns", "gate_percent_columns", "gain_labels"))
+            namespace[setting.targets[0].id] = ast.literal_eval(setting.value)
         self.assertIsInstance(guard, ast.If, cell_id)
         self.assertIsInstance(guard.test, ast.Name, cell_id)
         self.assertEqual(guard.test.id, "READ_SAVED_RESULTS", cell_id)
@@ -288,7 +294,7 @@ class SavedNotebookBranchesTests(unittest.TestCase):
         self.assertIsNone(env["gate"])
         self.assertIsNone(env["baselines"])
         self.assertEqual(len(self.displayed), 2)
-        self.assertIn("valid saved gate", self.messages.getvalue())
+        self.assertIn("valid saved dataset suitability check", self.messages.getvalue())
 
     def test_blocked_gate_diagnostics_display_beside_passing_rows_without_enabling_work(self):
         env = self.halflife_fixture()

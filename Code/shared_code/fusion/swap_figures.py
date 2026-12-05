@@ -33,30 +33,33 @@ _INTERVAL_COLORS = {
     "Missing pair": "#F8F8F8",
 }
 _HEAD_COMPARISONS = (
-    ("cross vs concat", "Cross-attention", "Cross", "#326BA5", -0.17),
-    ("mil vs concat", "MIL gated fusion", "MIL", "#9A4F22", 0.17),
+    ("cross vs concat", "Cross-attention", "#326BA5", -0.17),
+    ("mil vs concat", "MIL gated", "#9A4F22", 0.17),
 )
 
 
 def plot_native_swap_gains(reports, encoder_labels):
-    """Show replacement native single minus original native single."""
+    """Compare each native single with the BioLangFusion encoder it replaces."""
     return _plot_gain_grid(
         reports, encoder_labels, kind="representation",
         columns=(("replacement single vs original single", ""),),
-        title="Native replacement minus original single encoder",
+        title=(
+            "Replacement native single score minus the reference score\n"
+            "Reference native singles: NT v2 100M multi-species (DNA), RNA-FM (RNA), ESM-2 8M (protein)"
+        ),
     )
 
 
 def plot_fusion_gains(reports, encoder_labels):
-    """Show each fusion head minus its validation-selected single encoder."""
+    """Show each fusion head minus its validation-selected single."""
     return _plot_gain_grid(
         reports, encoder_labels, kind="complementarity",
         columns=(
-            ("concat vs validation-selected single", "Concat"),
-            ("mil vs validation-selected single", "MIL"),
-            ("cross vs validation-selected single", "Cross-attn."),
+            ("concat vs validation-selected single", "Concatenation"),
+            ("mil vs validation-selected single", "MIL gated"),
+            ("cross vs validation-selected single", "Cross-attention"),
         ),
-        title="Fusion head minus validation-selected single encoder",
+        title="Fusion head minus validation-selected single",
         show_counts=True,
     )
 
@@ -70,7 +73,7 @@ def plot_head_comparisons(reports, encoder_labels):
         comparisons = _summary_rows(reports, benchmark, "method")
         ax.axvline(0, color="#6B7280", linewidth=1)
         count_lines = ["Intervals above / including / below zero"]
-        for comparison, _, short_label, color, offset in _HEAD_COMPARISONS:
+        for comparison, label, color, offset in _HEAD_COMPARISONS:
             counts = Counter()
             for index, encoder in enumerate(encoder_labels):
                 difference, low, high, status = _interval(comparisons.get((encoder, comparison)))
@@ -82,14 +85,14 @@ def plot_head_comparisons(reports, encoder_labels):
                     continue
                 draw_paired_interval(ax, y, difference, low, high, color=color)
             count_lines.append(
-                f"{short_label}   {counts['Above zero']} / {counts['Includes zero']} / {counts['Below zero']}"
+                f"{label}   {counts['Above zero']} / {counts['Includes zero']} / {counts['Below zero']}"
             )
         ax.set_xlabel(_units(reports, benchmark))
         ax.xaxis.set_major_locator(MaxNLocator(4))
         ax.text(0.5, -0.27, "\n".join(count_lines), transform=ax.transAxes,
                 ha="center", va="top", fontsize=8)
 
-    handles = [Line2D([], [], color=color, label=label) for _, label, _, color, _ in _HEAD_COMPARISONS]
+    handles = [Line2D([], [], color=color, label=label) for _, label, color, _ in _HEAD_COMPARISONS]
     handles.extend(paired_interval_legend_handles())
     handles.append(Line2D([], [], color="#222222", marker="x", linestyle="none", label="No interval"))
     fig.legend(handles=handles, loc="lower center", ncol=len(handles), frameon=False,
@@ -98,19 +101,20 @@ def plot_head_comparisons(reports, encoder_labels):
 
 
 def plot_ecoli_paired_accuracy(accuracy_table):
-    """Plot matched RNA-only and fusion accuracies with signed gains alongside."""
+    """Plot native single and fusion accuracies paired by encoder and training seed."""
     columns = [*(f"Seed {seed} (%)" for seed in _TRAINING_SEEDS), "Mean (%)"]
     scores = list(zip(
         accuracy_table.index,
         accuracy_table[columns].to_numpy(dtype=float, na_value=float("nan")),
     ))
     singles = {(encoder, source): values
-               for (encoder, predictor, source), values in scores if predictor == "RNA-only"}
+               for (encoder, predictor, source), values in scores
+               if predictor in {"Native single", "RNA-only"}}
     rows = [(f"{encoder}\n{predictor}", singles[encoder, source], values)
             for (encoder, predictor, source), values in scores
             if predictor in {"MIL gated", "Concatenation"} and (encoder, source) in singles]
     if not rows:
-        raise ValueError("Paired accuracy requires an RNA-only fit for at least one fusion encoder.")
+        raise ValueError("No matched native single and fusion fits to plot.")
 
     height = 1.67 + 0.57 * len(rows)
     fig, (plot, numbers) = plt.subplots(
@@ -118,7 +122,7 @@ def plot_ecoli_paired_accuracy(accuracy_table):
         gridspec_kw={"width_ratios": (1.65, 1)},
     )
     fig.subplots_adjust(left=0.21, right=0.98, top=1 - 0.85 / height, bottom=1.0 / height, wspace=0.07)
-    fig.suptitle("E. coli RNA swaps · paired RNA-only and fusion accuracy")
+    fig.suptitle("E. coli test accuracy by RNA encoder and predictor")
 
     # Vertical offsets keep each seed's pair and the mean pair distinct.
     styles = (
@@ -139,7 +143,7 @@ def plot_ecoli_paired_accuracy(accuracy_table):
     numbers.xaxis.tick_top()
     numbers.set_xticks(range(len(columns)), labels=["Seed 0", "Seed 1", "Seed 2", "Mean"])
     numbers.set_xlim(-0.5, len(columns) - 0.5)
-    numbers.set_title("Accuracy gain over RNA-only (percentage points)", fontsize=10, pad=15)
+    numbers.set_title("Gain over the same encoder’s native single (pp)", fontsize=10, pad=15)
     numbers.tick_params(length=0, labelleft=False, labelsize=9)
     numbers.spines[:].set_visible(False)
 
@@ -171,7 +175,7 @@ def plot_ecoli_paired_accuracy(accuracy_table):
         for label, marker, color, _, size, _ in styles
     ]
     endpoint_handles = [
-        Line2D([], [], label="RNA-only (open)", marker="o", color="#222222",
+        Line2D([], [], label="Native single (open)", marker="o", color="#222222",
                markerfacecolor="white", linestyle="none"),
         Line2D([], [], label="Fusion (filled)", marker="o", color="#222222", linestyle="none"),
     ]
@@ -186,11 +190,11 @@ def plot_ecoli_mrnafm_comparison(summary, encoder_labels, head_labels, *, seed_g
     """Show paired gaps, raw fusion scores, and seeds with a positive gap."""
     fig, ax = plt.subplots(figsize=(11.75, 4.7))
     fig.subplots_adjust(left=0.235, right=0.73, bottom=0.19, top=0.77)
-    fig.suptitle("E. coli fusion versus native mRNA-FM", y=0.97)
+    fig.suptitle("E. coli fusion versus the mRNA-FM native single", y=0.97)
     reference_score = summary[0]["second_score"]
     fig.text(
         0.5, 0.875,
-        f"Zero marks mRNA-FM RNA-only at {reference_score:.2f}% mean test accuracy across seeds 0–2",
+        f"Zero marks the mRNA-FM native single at {reference_score:.2f}% mean test accuracy across seeds 0–2",
         ha="center", fontsize=10,
     )
 
@@ -217,7 +221,7 @@ def plot_ecoli_mrnafm_comparison(summary, encoder_labels, head_labels, *, seed_g
     ax.axvline(0, color="#6B7280", linewidth=1.2, linestyle="--", zorder=1)
     ax.set_yticks(range(len(labels)), labels=labels)
     ax.set_ylim(len(labels) - 0.5, -0.5)
-    ax.set_xlabel("Fusion minus native mRNA-FM (percentage points)")
+    ax.set_xlabel("Fusion minus the mRNA-FM native single (percentage points)")
     ax.set_axisbelow(True)
     ax.xaxis.set_major_locator(MaxNLocator(7))
     ax.grid(axis="x", color="#E2E5E9", linewidth=0.8)
@@ -225,9 +229,9 @@ def plot_ecoli_mrnafm_comparison(summary, encoder_labels, head_labels, *, seed_g
     ax.spines[["left", "right", "top"]].set_visible(False)
     ax.text(0, 1.025, "mRNA-FM higher", transform=ax.transAxes, fontsize=9)
     ax.text(1, 1.025, "Fusion higher", transform=ax.transAxes, fontsize=9, ha="right")
-    ax.text(accuracy_column, 1.025, "Mean fusion\naccuracy", transform=ax.transAxes, fontsize=9, ha="center")
-    ax.text(seed_column, 1.025, "Seeds where fusion\nscored higher", transform=ax.transAxes, fontsize=9, ha="center")
-    fig.text(0.55, 0.045, "Dots show three-seed means. Lines show 95% paired intervals.",
+    ax.text(accuracy_column, 1.025, "Mean test\naccuracy", transform=ax.transAxes, fontsize=9, ha="center")
+    ax.text(seed_column, 1.025, "Seeds above\nmRNA-FM", transform=ax.transAxes, fontsize=9, ha="center")
+    fig.text(0.55, 0.045, "Dots show mean accuracy differences across three seeds. Lines show 95% paired intervals.",
              ha="center", fontsize=9)
     return fig
 
@@ -305,7 +309,7 @@ def _plot_gain_grid(reports, encoder_labels, *, kind, columns, title, show_count
 
         ax.imshow(color_grid, cmap=colors, vmin=0, vmax=len(_INTERVAL_COLORS) - 1,
                   aspect="auto", interpolation="nearest")
-        ax.set_xticks(range(len(columns)), labels=[label for _, label in columns])
+        ax.set_xticks(range(len(columns)), labels=[label for _, label in columns], fontsize=8)
         ax.set_xticks([i - 0.5 for i in range(1, len(columns))], minor=True)
         ax.set_yticks([i - 0.5 for i in range(1, len(encoder_labels))], minor=True)
         ax.grid(which="minor", color="white", linewidth=1)

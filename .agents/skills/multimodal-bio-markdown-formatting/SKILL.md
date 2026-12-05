@@ -11,6 +11,8 @@ Make contributions fit the shared document's structure using the rules below and
 
 Read the requested file and the surrounding material before editing. Identify the reader's question, the parent section of the proposed contribution, and the task's change boundary. Choose the file format for its role: a standalone overview or synthesis belongs in Markdown; explanations accompanying executable analysis belong beside that analysis in the notebook. During an authorized conversion, preserve the explanation and repair its incoming links. Length or mathematical notation alone does not justify another file.
 
+When writing or revising notebook Markdown or shared pages, use the relevant [project glossary](../../../glossary.md) terms in headings, table labels, captions, and links. Keep experiment-specific labels tied to their source and meaning.
+
 | Target | Applicable treatment |
 | --- | --- |
 | Shared documentation | Apply the heading, emphasis, list, table, and citation rules below. Let the document's purpose determine its outline. Use the shared-documentation workflow's README roles; a reference organizes lookup, while an explanation develops a question. |

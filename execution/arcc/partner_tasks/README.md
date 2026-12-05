@@ -85,7 +85,7 @@ The first training invocation creates `outputs/rpi2241-newton/run-inputs.json`, 
 
 The fixed fit settings are AdamW with learning rate `0.001` and weight decay `0.00001`, batch size 32 accumulated from slices of 8, at most 50 epochs, patience 5, training-only balanced positive-class weighting and validation AUPRC selection. Length bucketing stays off. The RiNALMo Mega and ESM-2 150M caches keep up to 1,022 content tokens after framing tokens. Keep the counts of entities at that limit with the evidence. They include entities that fit the limit exactly and entities that were truncated. [PairConfig and training loop](../../../Code/shared_code/fusion/pair_training.py)
 
-The split's groups currently represent exact sequence identity. Three training seeds do not add similarity clustering or change the generalization claim. The dual-disjoint split retains only pairs whose two entity groups fall in the same partition, so its smaller test set remains a limitation. Statistical comparison and interpretation follow separately; this training recipe does not run the notebook's paired bootstrap.
+The groups represent exact sequence identity and stay fixed across all three training seeds. With both partners held out, each retained pair has both partner groups in the same partition. This leaves a smaller test set. Use the separate saved-prediction analysis for paired intervals and interpretation.
 
 ## Retain and return the new evidence
 

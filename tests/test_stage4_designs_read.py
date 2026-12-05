@@ -14,10 +14,11 @@ from unittest.mock import Mock
 
 import numpy as np
 import pandas as pd
+from IPython.display import Markdown
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "Code"))
-from shared_code.fusion import run_identity, swap_results
+from shared_code.fusion import run_identity, swap_plan, swap_results
 from test_swap_results import ENCODERS, RECIPE
 
 
@@ -69,8 +70,9 @@ class DesignReadingTests(unittest.TestCase):
         self.bootstrap = Mock(return_value={"difference": 0.1, "ci_low": 0.01, "ci_high": 0.2})
         self.env = {
             "Path": Path, "SimpleNamespace": SimpleNamespace, "np": np, "pd": pd,
-            "CODE_DIR": self.folder / "Code", "display": Mock(),
-            "run_identity": run_identity, "swap_results": swap_results,
+            "CODE_DIR": self.folder / "Code", "Markdown": Markdown, "display": Mock(),
+            "hashlib": hashlib, "run_identity": run_identity, "swap_plan": swap_plan,
+            "swap_results": swap_results,
             "train": SimpleNamespace(
                 TrainConfig=lambda **settings: SimpleNamespace(**{**RECIPE, **settings}),
                 run=forbidden, fit=forbidden, paired_bootstrap=self.bootstrap,
@@ -85,8 +87,10 @@ class DesignReadingTests(unittest.TestCase):
         self.execute("36da38f2")
         # These focused contrast fixtures explicitly exercise the analysis branch.
         self.env["RUN_BOOTSTRAP"] = True
-        self.env.update(BENCHMARKS=("fixture",), REFERENCE_DIRS={"fixture": (self.references,)},
-                        RESULTS_ROOT=self.designs.parent)
+        self.env.update(READ_NEWTON=False, BENCHMARKS=("fixture",),
+                        HISTORICAL_REFERENCE_DIRS={"fixture": (self.references,)},
+                        LOCAL_RESULTS_ROOT=self.designs.parent)
+        self.env["BENCHMARK_LABELS"]["fixture"] = "Fixture"
         for cell_id in ("design-reference-evidence", "9cf640cc", "design-single-selection",
                         "design-pairing-check", "8a27ac49"):
             self.execute(cell_id)
@@ -94,6 +98,13 @@ class DesignReadingTests(unittest.TestCase):
     def execute(self, cell_id):
         with redirect_stdout(StringIO()):
             exec(compile(self.cells[cell_id], f"synthetic:{cell_id}", "exec"), self.env)
+
+    def test_settings_require_saved_reading_or_local_fitting(self):
+        source = self.cells["mamba-execution-paths"].replace(
+            "READ_SAVED_RESULTS = True", "READ_SAVED_RESULTS = False", 1,
+        )
+        with self.assertRaisesRegex(ValueError, "Choose saved-results mode or local fitting"):
+            exec(compile(source, "synthetic:mamba-execution-paths", "exec"), self.env.copy())
 
     def save(self, name, record, *, design=False):
         path = (self.designs if design else self.references) / name
@@ -168,18 +179,94 @@ class DesignReadingTests(unittest.TestCase):
         self.save_singles()
         found = self.inventory()
         self.assertEqual(found["best single name"], "unimodal:dna")
-        self.assertEqual(self.env["coverage_rows"][0]["input provenance"], "recorded inputs")
+        self.assertEqual(self.env["coverage_rows"][0]["Input provenance"], "recorded inputs")
         record = invented_result("unimodal:rna", val_score=0.8, test_score=-0.9)
         self.save("single-1.json", record)
         found = self.inventory()
         self.assertEqual(found["best single name"], "unimodal:rna")
+
+    def test_newton_matches_seed_and_cache_and_requires_three_scores_for_mean(self):
+        self.env.update(READ_NEWTON=True, RUN_BOOTSTRAP=False,
+                        SCORE_BENCHMARK="fixture",
+                        NEWTON_RESULTS_ROOT=self.designs.parent, NEWTON_PHASE_A=self.references)
+        references = self.references / "fixture"
+        references.mkdir()
+        manifest = self.designs / "run-inputs.json"
+        manifest.write_text("{}", encoding="utf-8")
+        binding = hashlib.sha256(manifest.read_bytes()).hexdigest()
+        singles = self.env["SINGLE_VARIANTS"]
+        designs = self.env["DESIGNS"]
+        for seed in (0, 1, 2):
+            for variant in ("concat", "mil", "cross", *singles, *designs):
+                best = "unimodal:rna" if seed == 0 else "unimodal:dna"
+                record = invented_result(variant, val_score=0.8 if variant == best else 0.5,
+                                         test_score=(seed + 1) / 10)
+                record["seconds"] = (60.0, 360.0, 180.0)[seed]
+                record["epochs"] = (4, 9, 6)[seed]
+                record["config"]["seed"] = seed
+                record["identity"]["config"]["seed"] = seed
+                if variant == "mil":
+                    record["config"]["entropy_lambda"] = 0.01
+                    record["identity"]["config"]["entropy_lambda"] = 0.01
+                record["identity"]["inputs"]["caches"] = dict(ENCODERS)
+                folder = references
+                if variant in designs:
+                    record["producer"] = {"mamba_execution": {"run_inputs_sha256": binding}}
+                    folder = self.designs
+                path = swap_plan.result_path(folder, "fixture", variant, record["config"])
+                path.write_text(json.dumps(record), encoding="utf-8")
+
+        found = self.inventory()
+        self.execute("mamba-mean-scores")
+        self.assertEqual(found["best single name"], "unimodal:rna")
+        self.assertEqual(self.env["coverage_rows"][0]["Design fits"], "9/9")
+        self.assertEqual(self.env["coverage_rows"][0]["Reference fits"], "21/21")
+        self.assertEqual(self.env["coverage_rows"][0]["Validation-selected single"], "RNA-FM native single")
+        self.assertEqual(self.env["table"].loc["MIL gated"].tolist(), [0.1, 0.2, 0.3])
+        self.assertAlmostEqual(self.env["mean_rows"][0]["Shared recurrence"], 0.2)
+        self.assertEqual(self.env["mean_rows"][0]["Validation-selected single"], "RNA-FM native single")
+        self.execute("mamba-runtime-table")
+        runtime = self.env["display"].call_args.args[0]
+        self.assertEqual(runtime.loc["Fixture", "Shared recurrence"], "3.00 min · 6 epochs")
+
+        config = {**vars(self.env["CONFIG"]), "seed": 1, "entropy_lambda": 0.01}
+        mil_path = swap_plan.result_path(references, "fixture", "mil", config)
+        mil_data = json.loads(mil_path.read_bytes())
+        wrong_penalty = deepcopy(mil_data)
+        wrong_penalty["config"]["entropy_lambda"] = 0.02
+        wrong_penalty["identity"]["config"]["entropy_lambda"] = 0.02
+        mil_path.write_text(json.dumps(wrong_penalty), encoding="utf-8")
+        self.inventory()
+        self.execute("mamba-mean-scores")
+        self.assertEqual(self.env["coverage_rows"][0]["Reference fits"], "20/21")
+        self.assertTrue(np.isnan(self.env["table"].loc["MIL gated", "Seed 1"]))
+        self.assertTrue(np.isnan(self.env["mean_rows"][0]["MIL gated"]))
+        self.assertAlmostEqual(self.env["mean_rows"][0]["Shared recurrence"], 0.2)
+        mil_path.write_text(json.dumps(mil_data), encoding="utf-8")
+
+        config = {**vars(self.env["CONFIG"]), "seed": 2}
+        path = swap_plan.result_path(self.designs, "fixture", "coupled_mamba", config)
+        altered = json.loads(path.read_bytes())
+        altered["identity"]["inputs"]["caches"]["rna"] = "different"
+        path.write_text(json.dumps(altered), encoding="utf-8")
+        self.inventory()
+        self.execute("mamba-mean-scores")
+        self.assertEqual(self.env["coverage_rows"][0]["Design fits"], "8/9")
+        self.assertTrue(np.isnan(self.env["table"].loc["Shared recurrence", "Seed 2"]))
+        self.assertTrue(np.isnan(self.env["mean_rows"][0]["Shared recurrence"]))
+        self.execute("mamba-runtime-table")
+        runtime = self.env["display"].call_args.args[0]
+        self.assertEqual(runtime.loc["Fixture", "Shared recurrence"], "2/3 fits")
+        self.assertEqual(runtime.loc["Fixture", "Separate recurrence"], "3.00 min · 6 epochs")
+        self.assertTrue(any("caches differ" in issue["reason"] for issue in self.env["reader_issues"]))
+        self.bootstrap.assert_not_called()
 
     def test_empty_results_report_missing_without_bootstrapping(self):
         found = self.inventory()
         self.assertIsNone(found["best single"])
         self.execute("design-bootstrap-display")
         self.assertEqual(len(self.env["rows"]), len(self.env["CONTRASTS"]))
-        self.assertTrue(all(row["note"] == "missing" for row in self.env["rows"]))
+        self.assertTrue(all(row["Issue"] == "Fit unavailable" for row in self.env["rows"]))
         self.bootstrap.assert_not_called()
 
     def test_missing_invalid_or_duplicate_single_never_selects_partial_set(self):
@@ -202,7 +289,7 @@ class DesignReadingTests(unittest.TestCase):
                 found = self.inventory()
                 self.assertIsNone(found["best single"])
                 self.assertIn("unimodal:dna", found)
-                self.assertIn("coverage incomplete", self.env["coverage_rows"][0]["selection issue"])
+                self.assertIn("coverage incomplete", self.env["coverage_rows"][0]["Selection issue"])
 
     def test_legacy_scores_remain_visible_but_selection_is_unverified(self):
         for variant, path in self.save_singles().items():
@@ -212,7 +299,7 @@ class DesignReadingTests(unittest.TestCase):
         found = self.inventory()
         self.assertIsNone(found["best single"])
         self.assertEqual(len([v for v in self.env["SINGLE_VARIANTS"] if v in found]), 4)
-        self.assertTrue(self.env["coverage_rows"][0]["selection issue"])
+        self.assertTrue(self.env["coverage_rows"][0]["Selection issue"])
 
     def test_selection_refuses_different_recorded_cohorts(self):
         self.save_singles()
@@ -220,13 +307,13 @@ class DesignReadingTests(unittest.TestCase):
         changed["identity"]["inputs"]["rows"]["sha256"] = "b" * 64
         self.save("single-1.json", changed)
         self.assertIsNone(self.inventory()["best single"])
-        self.assertIn("different recorded", self.env["coverage_rows"][0]["selection issue"])
+        self.assertIn("different recorded", self.env["coverage_rows"][0]["Selection issue"])
 
     def test_approved_legacy_selection_needs_scores_not_missing_prediction_arrays(self):
         paths = self.save_legacy_singles(missing_predictions=True)
         found = self.inventory()
         self.assertEqual(found["best single name"], "unimodal:dna")
-        self.assertEqual(self.env["coverage_rows"][0]["input provenance"],
+        self.assertEqual(self.env["coverage_rows"][0]["Input provenance"],
                          "qualified legacy reference reuse")
         self.assertEqual(found["unimodal:rna"]["config"]["tconv"], "appendix")
         for path in paths:
@@ -245,7 +332,7 @@ class DesignReadingTests(unittest.TestCase):
         found = self.inventory()
         self.assertIsNone(found["best single"])
         self.assertTrue(all(name in found for name in self.env["SINGLE_VARIANTS"]))
-        self.assertTrue(self.env["coverage_rows"][0]["selection issue"])
+        self.assertTrue(self.env["coverage_rows"][0]["Selection issue"])
         self.bootstrap.assert_not_called()
 
     def test_approved_file_with_invalid_modern_identity_cannot_use_legacy_fallback(self):
@@ -274,9 +361,9 @@ class DesignReadingTests(unittest.TestCase):
         self.assertEqual(args[0].test_prediction, modern["test_prediction"])
         self.assertEqual(args[1].test_truth, legacy["test_truth"])
         self.assertEqual(kwargs, {"draws": 2000, "seed": 0})
-        row = next(r for r in self.env["rows"] if r["contrast"] == "coupled_mamba - concat")
-        self.assertEqual(row["input provenance"], "qualified legacy reference reuse")
-        self.assertEqual(row["note"], "")
+        row = next(r for r in self.env["rows"] if r["Comparison"] == "Shared recurrence minus Concatenation")
+        self.assertEqual(row["Input provenance"], "qualified legacy reference reuse")
+        self.assertEqual(row["Issue"], "")
         self.assertEqual((legacy, modern), before)
         self.assertEqual(files_before, {p: p.read_bytes() for p in self.folder.rglob("*.json")})
 
@@ -305,7 +392,7 @@ class DesignReadingTests(unittest.TestCase):
         found = self.inventory()
         self.assertIsNone(found["best single"])
         self.assertIn("unimodal:dna", found)
-        self.assertTrue(self.env["coverage_rows"][0]["selection issue"])
+        self.assertTrue(self.env["coverage_rows"][0]["Selection issue"])
         self.bootstrap.assert_not_called()
 
     def test_approved_source_is_rechecked_after_inventory_before_bootstrap(self):
@@ -316,8 +403,8 @@ class DesignReadingTests(unittest.TestCase):
         self.inventory()
         path.write_bytes(path.read_bytes() + b"\n")
         self.execute("design-bootstrap-display")
-        row = next(r for r in self.env["rows"] if r["contrast"] == "coupled_mamba - concat")
-        self.assertTrue(row["note"])
+        row = next(r for r in self.env["rows"] if r["Comparison"] == "Shared recurrence minus Concatenation")
+        self.assertTrue(row["Issue"])
         self.bootstrap.assert_not_called()
 
     def test_legacy_design_is_never_given_a_reference_source(self):
@@ -329,8 +416,8 @@ class DesignReadingTests(unittest.TestCase):
         self.inventory()
         self.assertNotIn("coupled_mamba", self.env["reference_sources"]["fixture"])
         self.execute("design-bootstrap-display")
-        row = next(r for r in self.env["rows"] if r["contrast"] == "coupled_mamba - concat")
-        self.assertTrue(row["note"])
+        row = next(r for r in self.env["rows"] if r["Comparison"] == "Shared recurrence minus Concatenation")
+        self.assertTrue(row["Issue"])
         self.bootstrap.assert_not_called()
 
     def test_reader_checks_content_not_filename_and_preserves_native_fallback(self):
@@ -427,16 +514,21 @@ class DesignReadingTests(unittest.TestCase):
         self.execute("design-bootstrap-display")
         self.bootstrap.assert_called_once()
         rows = self.env["rows"]
-        self.assertEqual(next(r for r in rows if r["contrast"] == "coupled_mamba - concat")["note"], "")
-        self.assertEqual(next(r for r in rows if r["contrast"] == "coupled_mamba - best single")["note"], "missing")
+        self.assertEqual(next(r for r in rows if r["Comparison"] == "Shared recurrence minus Concatenation")["Issue"], "")
+        self.assertEqual(next(r for r in rows if r["Comparison"] == "Shared recurrence minus Validation-selected single")["Issue"], "Fit unavailable")
 
     def test_saved_mode_never_opens_streams_or_requests_producer_identity(self):
-        self.env["run_identity"] = SimpleNamespace(execution_records=Mock(
-            side_effect=AssertionError("Producer identity requested in saved mode")))
-        self.execute("12088db5")
+        forbidden = Mock(side_effect=AssertionError("Producer called in saved mode"))
+        self.env["blf_cache_recovery"] = SimpleNamespace(
+            write_recovery_record=forbidden, execution_records=forbidden)
+        for read_saved_results in (True, False):
+            with self.subTest(read_saved_results=read_saved_results):
+                self.env["READ_SAVED_RESULTS"] = read_saved_results
+                self.execute("e1ca48b5")
+                self.execute("12088db5")
         self.env["blf"].BenchmarkStreams.open.assert_not_called()
         self.env["train"].run.assert_not_called()
-        self.env["run_identity"].execution_records.assert_not_called()
+        forbidden.assert_not_called()
 
     def test_training_wires_existing_identity_adapter_without_changing_fit_requests(self):
         streams = SimpleNamespace(close=Mock())
@@ -444,8 +536,9 @@ class DesignReadingTests(unittest.TestCase):
         records = {"run_identity": {"fixture": True}, "producer": {"fixture": True}}
         producer = Mock(return_value=records)
         fit = Mock()
-        self.env.update(READ_SAVED_RESULTS=False,
-                        run_identity=SimpleNamespace(execution_records=producer),
+        self.env.update(READ_SAVED_RESULTS=False, RUN_TRAINING=True,
+                        blf_cache_recovery=SimpleNamespace(execution_records=producer),
+                        RECOVERY_RECORDS={"fixture": self.folder / "cache-recovery.json"},
                         blf=SimpleNamespace(BenchmarkStreams=SimpleNamespace(open=opened)),
                         train=SimpleNamespace(run=fit), DEVICE="cpu")
         self.execute("12088db5")

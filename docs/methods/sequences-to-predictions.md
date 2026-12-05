@@ -177,7 +177,7 @@ A kernel restart also discards analysis objects. The current layerwise embedding
 
 ### Reusing cached token embeddings for fusion
 
-**Worked example.** Take a retained benchmark row with a 600-nucleotide sequence. Swap RiNALMo into the RNA slot and keep the original NT v2 100M and ESM-2 8M. Each frozen encoder produces its own array for that sequence, with one row per content token and one column per feature.
+**Worked example.** Take a retained benchmark row with a 600-nucleotide sequence. Replace RNA-FM with RiNALMo Mega and keep NT v2 100M multi-species and ESM-2 8M. Each frozen encoder produces its own array for that sequence, with one row per content token and one column per feature.
 
 | Encoder | What each token represents in this example | Cached array for one sequence |
 | --- | --- | --- |
@@ -207,11 +207,11 @@ corpora are recorded here.
 | mRNA-FM | ~240M | coding sequences, codon tokens | coding |
 | CaLM | 86M | European Nucleotide Archive cDNA | coding |
 
-**Which RiNALMo.** RiNALMo ships in three sizes. Micro has 33M parameters, Mega has 148M, and Giga has 651M. This project uses `multimolecule/rinalmo-mega` pinned at revision `5e3a682eb856148fe81f12a25301962c9ffaf0ed`. The registry rounds its display name to RiNALMo 150M. The cached embedding width of 640 matches Mega. The paper's headline results use Giga.
+**Which RiNALMo.** RiNALMo ships in three sizes. Micro has 33M parameters, Mega has 148M, and Giga has 651M. This project uses **RiNALMo Mega**, `multimolecule/rinalmo-mega` pinned at revision `5e3a682eb856148fe81f12a25301962c9ffaf0ed`. The registry and some saved outputs retain the rounded label **RiNALMo 150M**. The cached embedding width of 640 matches Mega. The paper's headline results use Giga.
 
-**Native single-encoder comparisons.** In the three-seed Encoder Swaps results, the fungal expression differences versus native RNA-FM are +0.133 test Spearman each for mRNA-FM and CaLM and +0.127 for RiNALMo. Both DNA swaps score below the native DNA encoder they replace. On E. coli, the differences versus native RNA-FM are +8.2 percentage points of test accuracy for mRNA-FM, +6.6 for CaLM and +5.6 for RiNALMo. The swaps change pretraining data, tokenization, model size and embedding width together. The [Encoder Swaps findings](../../Code/stage4/README.md#rna-fm-and-mrna-fm-connecting-pretraining-to-the-fusion-question) trace those comparisons to their references.
+**Native single comparisons.** In the three-seed Encoder Swaps results, the fungal expression differences versus the RNA-FM native single are +0.133 test Spearman each for mRNA-FM and CaLM and +0.127 for RiNALMo Mega. Both DNA swaps score below the native DNA encoder they replace. On E. coli, the differences versus the RNA-FM native single are +8.2 percentage points of test accuracy for mRNA-FM, +6.6 for CaLM and +5.6 for RiNALMo Mega. The swaps change pretraining data, tokenization, model size and embedding width together. The [Encoder Swaps findings](../../Code/stage4/README.md#rna-fm-and-mrna-fm-connecting-pretraining-to-the-fusion-question) trace those comparisons to their references.
 
-**Why it matters for the fusion question.** A stronger RNA-only predictor changes the reference that fusion must improve on. For example, on fungal expression, mRNA-FM concatenation scores higher than the original RNA-FM concatenation, while its paired interval against native mRNA-FM includes zero. This leaves the direction of the additional fusion difference unresolved for that comparison.
+**Why it matters for the fusion question.** A stronger RNA-only predictor changes the reference that fusion must improve on. On fungal expression, mRNA-FM concatenation scores higher than RNA-FM concatenation. Its paired interval against the mRNA-FM native single includes zero, leaving the direction of the additional fusion difference unresolved.
 
 ## Linear probing
 

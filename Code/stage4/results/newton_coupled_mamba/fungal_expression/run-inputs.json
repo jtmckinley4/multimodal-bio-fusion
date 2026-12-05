@@ -1,0 +1,242 @@
+{
+  "schema": "coupled-mamba-newton.run.v1",
+  "benchmark": "fungal_expression",
+  "source_snapshot_sha256": "142faa748df6a931abead8879fb8e522d6fc4c8baa9b64ede601154d492cc74f",
+  "dataset_sha256": "062ae05475ca565763dc5c72951580afc85340cabfbc1c4c0329cd0640b068bb",
+  "encoders": {
+    "dna": "ntv2_100m",
+    "rna": "rnafm",
+    "prot": "esm2_8m"
+  },
+  "caches": {
+    "dna": {
+      "shard_version": 1,
+      "encoder": "ntv2_100m",
+      "checkpoint": "InstaDeepAI/nucleotide-transformer-v2-100m-multi-species",
+      "revision": "f34324c6fde36a4f635f0f1f06cac5d25acd6798",
+      "max_len": 2048,
+      "dtype": "float16",
+      "n_sequences": 3138,
+      "chunk_size": 256,
+      "n_shards": 13,
+      "input_sha256": "61b2b2cc227aab0ab4a46a5269758ed631c0294b1d51ab1b89f6e240c819d972",
+      "width": 512,
+      "array_dtype": "<f2",
+      "shards": [
+        {
+          "name": "shard_00000.npz",
+          "sha256": "33ca46ded77269e84f4da43c3f213d40754a700d1faeb9a395738bd64ab68a1e"
+        },
+        {
+          "name": "shard_00001.npz",
+          "sha256": "c1517ced4ad3b85164b88a023a1f753a88cc7017f063f9fe5c420766ef0fcd4e"
+        },
+        {
+          "name": "shard_00002.npz",
+          "sha256": "014b632a1e9f3623e6da1a5da1c89799d06ffaa0032c275d69b963c6a45b8eb7"
+        },
+        {
+          "name": "shard_00003.npz",
+          "sha256": "7293036f8f551b7f59ab36ad2312785a6608b99724cfccfcbb543947083044a4"
+        },
+        {
+          "name": "shard_00004.npz",
+          "sha256": "42c7eb7cfaf6cc07365316e3dbc9fa4f5b10f1a6ac681204949c14ce7b4759e3"
+        },
+        {
+          "name": "shard_00005.npz",
+          "sha256": "e016194932e1f421679a90511946693d03b321a643aa8e635bfb84aabe037c70"
+        },
+        {
+          "name": "shard_00006.npz",
+          "sha256": "a29987b8e7203cbceaca7316d0b08e753b09ab22b8ce86cb45132f703e18eec9"
+        },
+        {
+          "name": "shard_00007.npz",
+          "sha256": "1a40fa30de7305818695dccd4b81f61dc14067ead42ab6276a41846ee4050f68"
+        },
+        {
+          "name": "shard_00008.npz",
+          "sha256": "ade371f4ba18f5932bae04b417acf89975f998f2049a2d16a6c16a6c132a2cef"
+        },
+        {
+          "name": "shard_00009.npz",
+          "sha256": "6ba41214d8390c8cee0c592d7af83be0b82466b0382fc5b5ba9d546cfa62d89b"
+        },
+        {
+          "name": "shard_00010.npz",
+          "sha256": "853e24d4b5d7ab91eb55e4d45107564da0ef5803c4da30244ddbab0ce87f9343"
+        },
+        {
+          "name": "shard_00011.npz",
+          "sha256": "17434a8acfe8514ce07aef942a4290ee49f8610a445e7ff5fd998aff5c0e65fe"
+        },
+        {
+          "name": "shard_00012.npz",
+          "sha256": "f3639f60d9e7887a779d7d68706384a2c50c4fb91c615ed8a554202c5d0aceae"
+        }
+      ]
+    },
+    "rna": {
+      "shard_version": 1,
+      "encoder": "rnafm",
+      "checkpoint": "multimolecule/rnafm",
+      "revision": "",
+      "max_len": 1024,
+      "dtype": "float16",
+      "n_sequences": 3138,
+      "chunk_size": 256,
+      "n_shards": 13,
+      "input_sha256": "be62ca949c397582d3169c619fe21dacac46244f4e1050222215a474dd02ecc9",
+      "width": 640,
+      "array_dtype": "<f2",
+      "shards": [
+        {
+          "name": "shard_00000.npz",
+          "sha256": "814e4a57de06af71d58ab4d54f9a52820d9a0d34652590906c07886761616d42"
+        },
+        {
+          "name": "shard_00001.npz",
+          "sha256": "8c1c8f912704d5fa81a60fe311bb19c81de70850de36f2b3810ec9d90deb37c3"
+        },
+        {
+          "name": "shard_00002.npz",
+          "sha256": "969d78f5263a7402401a6cd80aba536977fac1b3ea2cf13a3d56f84eac66683d"
+        },
+        {
+          "name": "shard_00003.npz",
+          "sha256": "8d4d9b34874d04f5ee0284a56a36438fc9713062d734a17915b88f5a2e3563ed"
+        },
+        {
+          "name": "shard_00004.npz",
+          "sha256": "8d55f5e306d2184eb8a70f806e26df6e7ab3b1a7adaf2cdd45d7eb25aa95069d"
+        },
+        {
+          "name": "shard_00005.npz",
+          "sha256": "2a91a0b66954ad8eae2fd1b32bf11679b694364aa3ef9ee3dfd1d7a0775939e3"
+        },
+        {
+          "name": "shard_00006.npz",
+          "sha256": "dda1ad4d81d73562a9e65d9cea69971a73573073b4dbf4d20ed9ba33711e2496"
+        },
+        {
+          "name": "shard_00007.npz",
+          "sha256": "abe08b0f8cd8564095885cdf9f60b0af91bdf1d5962084577eedb76fec077ae3"
+        },
+        {
+          "name": "shard_00008.npz",
+          "sha256": "eb5a95344e6c5b8aa266f0df9ea9895cd7ae1f5ea6743f628aea697bbba389cd"
+        },
+        {
+          "name": "shard_00009.npz",
+          "sha256": "f4e5245d2e77ec1e6c210c7dac1ceb1d38070a723e2855ca8cd59dbb832ee638"
+        },
+        {
+          "name": "shard_00010.npz",
+          "sha256": "807b61babe61aef3bfe3af08275c6c0318fedc6e80142954ca34d27984d4e396"
+        },
+        {
+          "name": "shard_00011.npz",
+          "sha256": "edb925a1021ac513c04588d9400aa87a731817264188bc1ba9acb5cb75c61cfb"
+        },
+        {
+          "name": "shard_00012.npz",
+          "sha256": "0e7a3b8cc1d4b6e0733ebcef499811c1d708ef160e358dee4a8bde2c92989479"
+        }
+      ]
+    },
+    "prot": {
+      "shard_version": 1,
+      "encoder": "esm2_8m",
+      "checkpoint": "facebook/esm2_t6_8M_UR50D",
+      "revision": "",
+      "max_len": 1024,
+      "dtype": "float16",
+      "n_sequences": 3138,
+      "chunk_size": 256,
+      "n_shards": 13,
+      "input_sha256": "4b935a2a4cdedbb12477872f8ae27c85add58c1ef04c024b458413be8952bfb3",
+      "width": 320,
+      "array_dtype": "<f2",
+      "shards": [
+        {
+          "name": "shard_00000.npz",
+          "sha256": "a6845a6b3e111b0a46b6ae8311fd101af58aad3d4d4136dfb33b792aa41b227b"
+        },
+        {
+          "name": "shard_00001.npz",
+          "sha256": "ecfe0bf05bca64f59c8a283563cb8277716776087ea5fb5c24c62d0eaa3d5f16"
+        },
+        {
+          "name": "shard_00002.npz",
+          "sha256": "b3dd7d9005dc1eff98a8f91d8a643d020a894a6ae959e24f9af73f2e1b962f2a"
+        },
+        {
+          "name": "shard_00003.npz",
+          "sha256": "1b37676e6e134d7d55105acdb7a4d00d4f1b171ce521bc07cf38a5f77a56af95"
+        },
+        {
+          "name": "shard_00004.npz",
+          "sha256": "cbddeff7f886fb0ee4be0f69f8f5f027b0ec12e83b9dfcd8a56b9a04ddcf3c69"
+        },
+        {
+          "name": "shard_00005.npz",
+          "sha256": "9d98a6858c4587c21cc64a16afda79eb9c750d2c376a3af956870c80b318f9da"
+        },
+        {
+          "name": "shard_00006.npz",
+          "sha256": "88faba5a7befac08bd1c54cbefc24135b2fabc65d824f0fbbc693b8586ea3a3d"
+        },
+        {
+          "name": "shard_00007.npz",
+          "sha256": "1d192d4a6798cacf2f84a3c310fdc8152de92dab0070b88a8b6784e83bf53d30"
+        },
+        {
+          "name": "shard_00008.npz",
+          "sha256": "c2ff92407c2493149e7f6f8913015cd006f2fa14895a19b3cb2c265b1919df74"
+        },
+        {
+          "name": "shard_00009.npz",
+          "sha256": "00fe4c7d1b0fbed2dcc268573e8adc99e1446d57978b21871bbaf247048d4345"
+        },
+        {
+          "name": "shard_00010.npz",
+          "sha256": "04d83a9a1b4e51021fe88c90c4f25de0cbbd66be61ef9d9bb7d87f2bb25e19cb"
+        },
+        {
+          "name": "shard_00011.npz",
+          "sha256": "c0a65b6b64bd631a4e6be915ccba8d02c3153519889b9ea9069219694fa5820f"
+        },
+        {
+          "name": "shard_00012.npz",
+          "sha256": "2b9c02d882a56fffc4cbf5b09985950ec03d52b56acd9a4c1c2d792c721490ba"
+        }
+      ]
+    }
+  },
+  "settings": {
+    "lr": 3e-05,
+    "weight_decay": 1e-05,
+    "batch_size": 32,
+    "max_epochs": 500,
+    "early_stopping_patience": 20,
+    "plateau_patience": 5,
+    "entropy_lambda": 0.0,
+    "channels": 100,
+    "tconv": "equation"
+  },
+  "designs": [
+    "mamba_bottleneck",
+    "coupled_mamba",
+    "uncoupled_mamba"
+  ],
+  "gpu": "NVIDIA H100 PCIe",
+  "cuda": "12.6",
+  "python": "3.11.18",
+  "packages": {
+    "numpy": "2.3.5",
+    "pandas": "3.1.1",
+    "scipy": "1.16.3",
+    "torch": "2.10.0+cu126"
+  }
+}

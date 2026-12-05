@@ -1,6 +1,6 @@
 # Encoder swaps on Newton
 
-The encoder-swap notebook compares what changes when we replace one DNA, RNA or protein encoder at a time. It already contains the saved [four-benchmark findings](../../../Code/stage4/encoder_swaps.ipynb#Newton-three-seed-findings) and [E. coli RNA comparison](../../../Code/stage4/encoder_swaps.ipynb#E.-coli-RNA-follow-up). For account access, file transfers, Conda and job monitoring, follow the [shared Newton guide](../README.md).
+The encoder-swap notebook compares what changes when we replace one DNA, RNA or protein encoder at a time. It already contains the saved [four-benchmark findings](../../../Code/stage4/encoder_swaps.ipynb#Four-benchmark-encoder-swap-findings) and [E. coli RNA comparison](../../../Code/stage4/encoder_swaps.ipynb#RNA-encoder-swaps-on-E.-coli). For account access, file transfers, Conda and job monitoring, follow the [shared Newton guide](../README.md).
 
 [Prepare the original panel](#prepare-the-original-panel) · [Prepare the E. coli RNA extension](#prepare-the-e-coli-rna-extension) · [Fit the E. coli RNA-only controls](#fit-the-e-coli-rna-only-controls) · [RNA Encoder Swaps on three benchmarks](#rna-encoder-swaps-on-three-benchmarks) · [Update an existing workspace](#update-an-existing-workspace)
 
@@ -26,7 +26,7 @@ If the required embeddings are missing, transfer the benchmark and encoder folde
 
 ## Prepare the E. coli RNA extension
 
-The extension runs the existing MIL gated and concatenation heads with RNAErnie and ERNIE-RNA on the same E. coli split. It keeps the DNA and protein encoders, codon grid and historical MIL penalty (0.01). The RiNALMo comparison comes from the original Newton batch.
+The extension runs the existing MIL gated and concatenation heads with RNAErnie and ERNIE-RNA on the same E. coli split. It keeps NT v2 100M multi-species, ESM-2 8M, the codon grid and the historical MIL penalty (0.01). The RiNALMo Mega reference fits come from the four-benchmark Newton batch.
 
 From the repository root on your computer, prepare the extension as a separate upload folder. Omit `--destination` to preview this package and its input checks.
 
@@ -34,7 +34,7 @@ From the repository root on your computer, prepare the extension as a separate u
 python -B execution/arcc/prepare.py encoder_swaps --experiment ecoli_ernie --destination "../ARCC E. coli RNA Extension"
 ```
 
-[Upload the folder's contents](../README.md#upload-to-newton) to the extension workspace. Point `ARCC_REFERENCE_ROOT` to the original workspace containing `outputs/phaseB/ecoli_proteins/rinalmo/` and `ARCC_CACHE_ROOT` to its readable E. coli DNA and protein embedding caches.
+[Upload the folder's contents](../README.md#upload-to-newton) to the extension workspace. Point `ARCC_REFERENCE_ROOT` to the four-benchmark workspace containing `outputs/phaseB/ecoli_proteins/rinalmo/` and `ARCC_CACHE_ROOT` to the E. coli DNA and protein embedding caches.
 
 ```bash
 export ARCC_PROJECT_ROOT="$HOME/multi-modal_fusion_ecoli_ernie"
@@ -89,7 +89,7 @@ sbatch --job-name="encoder-swaps-${ARCC_BENCHMARK}-seed${ARCC_SEED}" \
 
 Expect 42 fit records per benchmark and seed, 504 across the full panel. From `ARCC_OUTPUT_ROOT`, download the fit and prediction JSONs in `phaseA/` and `phaseB/` and the matching `logs/` records. Keep those paths under `outputs/` in a distinct local result folder. [Download results](../README.md#download-results)
 
-Keep the current workspace's `source-snapshot.json` with the launch evidence. The notebook checks a separate snapshot of the original validation selection. Copy the upload's `evidence/selection-source-snapshot.json` to `provenance/source-snapshot.json` under the local result folder. Keep `RESULT_SET = "newton_h100_seeds012"` and point `FOUR_BENCHMARK_WORKSPACE` to that folder containing `outputs/`, or leave it at `None` for the repository default. [Saved result layout and settings](../../../Code/stage4/RUNBOOK.md#select-a-returned-result-set)
+Keep the current workspace's `source-snapshot.json` with the launch evidence. The notebook checks a separate snapshot of the original validation selection. Copy the upload's `evidence/selection-source-snapshot.json` to `provenance/source-snapshot.json` under the local result folder. Keep `RESULT_SET = "newton"` and point `FOUR_BENCHMARK_WORKSPACE` to that folder containing `outputs/`, or leave it at `None` for the repository default. [Saved result layout and settings](../../../Code/stage4/RUNBOOK.md#select-a-returned-result-set)
 
 To calculate a report from previously saved full-panel predictions on Newton, use the optional [CPU report wrapper](newton_report.sbatch.example). For inspection, keep the notebook's default [saved-results settings](../../../Code/stage4/RUNBOOK.md#read-saved-results-without-starting-work).
 
@@ -121,7 +121,7 @@ sbatch --job-name="ecoli-ernie-train-seed${ARCC_SEED}" \
 
 From `ARCC_OUTPUT_ROOT`, download the fit and prediction JSONs in `phaseB/` and the matching `logs/` records. Put them under `outputs/ecoli_ernie/` in a separate local result folder and keep the source snapshot for those launches. Keep `extension_embeddings/` on Newton. [Download results](../README.md#download-results)
 
-To read a new return, keep `READ_SAVED_RESULTS = True` and set `ECOLI_FOLLOWUP_WORKSPACE` to the extension's local folder containing `outputs/`. `FOUR_BENCHMARK_WORKSPACE` selects the original cohort used as its reference. Either setting can remain `None` to use that study's repository default. The default four-benchmark Newton view can read both returns together; select `EXPERIMENT = "ecoli_ernie"` for a focused view. [Verified extension return](../../../docs/run-records.md#2026-11-19-verified-newton-return-for-e-coli-gates-and-attention)
+To read a new return, keep `READ_SAVED_RESULTS = True` and set `ECOLI_FOLLOWUP_WORKSPACE` to the extension's local folder containing `outputs/`. `FOUR_BENCHMARK_WORKSPACE` selects the result set that supplies the RiNALMo Mega reference fits. Either setting can remain `None` to use that study's repository default. The default four-benchmark Newton view can read both returns together. Select `EXPERIMENT = "ecoli_ernie"` for a focused view. [Verified extension return](../../../docs/run-records.md#2026-11-19-verified-newton-return-for-e-coli-gates-and-attention)
 
 ## Fit the E. coli RNA-only controls
 
@@ -232,11 +232,11 @@ When ready to queue, use the [Newton launcher](newton_nucleicbert.sbatch.example
 )
 ```
 
-Return the nine JSONs with predictions under `outputs/ecoli_nucleicbert/phaseB/`, the launch logs, and the source snapshot. On your computer, place them under `Code/stage4/results/newton_ecoli_nucleicbert/`, preserving the `outputs/` paths. The [E. coli RNA follow-up](../../../Code/stage4/encoder_swaps.ipynb#E.-coli-RNA-follow-up) adds NucleicBERT to the raw accuracy table and the gain plot after verifying all nine fits.
+Return the nine JSONs with predictions under `outputs/ecoli_nucleicbert/phaseB/`, the launch logs, and the source snapshot. On your computer, place them under `Code/stage4/results/newton_ecoli_nucleicbert/`, preserving the `outputs/` paths. The [E. coli RNA follow-up](../../../Code/stage4/encoder_swaps.ipynb#RNA-encoder-swaps-on-E.-coli) adds NucleicBERT to the raw accuracy table and the gain plot after verifying all nine fits.
 
 ## RNA Encoder Swaps on three benchmarks
 
-The `rna_encoder_swaps` profile extends Gantt and Details task 24 to CoV-Vac, fungal expression, and mRNA stability with RNAErnie, ERNIE-RNA, and NucleicBERT. Each benchmark and RNA encoder has one extraction and three training seeds. Each training seed fits MIL with the benchmark’s historical validation-selected entropy penalty, concatenation, and the native RNA-only baseline. The launcher reads the published-split BLF cohort already selected by the project’s 999-nt filter. It compares the ordered cohort and original DNA and protein caches with the retained RiNALMo seed-0 concatenation fit, and checks that the RNA tokenizer preserves one token per base before extraction. [Research project plan](../../../docs/Research_Project_Plan_Gantt.xlsx)
+The `rna_encoder_swaps` profile extends Gantt and Details task 24 to CoV-Vac, fungal expression, and mRNA stability with RNAErnie, ERNIE-RNA, and NucleicBERT. Each benchmark and RNA encoder has one extraction and three training seeds. Each training seed fits MIL gated with the benchmark’s historical validation-selected entropy penalty, concatenation, and the native RNA-only predictor. The launcher uses the supplied split after applying the project’s 999-nt filter. It checks that the ordered rows and the NT v2 100M multi-species and ESM-2 8M caches match the retained RiNALMo Mega seed-0 concatenation fit. It checks that the RNA tokenizer preserves one token per base before extraction. [Research project plan](../../../docs/Research_Project_Plan_Gantt.xlsx)
 
 | Benchmark key | Retained train / validation / test rows | Maximum sequence length |
 | --- | ---: | ---: |
@@ -244,7 +244,7 @@ The `rna_encoder_swaps` profile extends Gantt and Details task 24 to CoV-Vac, fu
 | `fungal_expression` | 2,153 / 555 / 430 | 999 nt |
 | `mrna_stability` | 16,742 / 3,608 / 3,579 | 999 nt |
 
-The full matrix has nine RNA caches and 81 fits. The stability runs use the published overlapping split for comparison to the original sweep. Use the grouped-stability experiment for claims about unseen sequences. Estimate disk space and measure resource use on one benchmark and encoder before launching the full matrix, especially stability.
+The full matrix has nine RNA caches and 81 fits. The stability runs use the overlapping supplied split to match the four-benchmark Encoder Swaps evaluation. Use Grouped Stability to assess generalization to unseen exact sequences. Estimate disk space and measure resource use on one benchmark and encoder before launching the full matrix, especially stability.
 
 Prepare an isolated folder on your computer and transfer its contents in binary mode using the usual WinSCP route. The package contains the three CSVs and historical MIL selection records. Point `ARCC_REFERENCE_ROOT` to the completed encoder-swap workspace and `ARCC_CACHE_ROOT` to its benchmark embeddings. Reuse the same pinned [RNAErnie and ERNIE-RNA snapshots](#prepare-the-e-coli-rna-extension) and [NucleicBERT checkpoint](#nucleicbert-on-e-coli) already used for E. coli.
 

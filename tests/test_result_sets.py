@@ -51,6 +51,14 @@ class ResultSetTests(unittest.TestCase):
         self.assertFalse(selected.swaps.exists())
         self.assertTrue(all(selected.root in p.parents for v in selected.originals.values() for p in v))
 
+    def test_newton_alias_preserves_the_canonical_result_set(self):
+        for workspace in (None, self.root / "returned"):
+            with self.subTest(workspace=workspace):
+                self.assertEqual(
+                    resolve_swap_results(self.code, "newton", workspace=workspace),
+                    resolve_swap_results(self.code, "newton_h100_seeds012", workspace=workspace),
+                )
+
     def test_explicit_return_location_and_invalid_or_overlapping_roots(self):
         selected = resolve_swap_results(self.code, "newton_h100_seeds012",
                                         workspace=self.root / "returned")

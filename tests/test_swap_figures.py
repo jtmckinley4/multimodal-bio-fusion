@@ -1,11 +1,17 @@
 """Check encoder-swap figures using only synthetic saved-report summaries."""
 
+from contextlib import redirect_stdout
 from copy import deepcopy
+from io import StringIO
+import json
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 import matplotlib
+import numpy as np
 import pandas as pd
 
 matplotlib.use("Agg")
@@ -16,6 +22,7 @@ from matplotlib.figure import Figure
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "Code"))
+from shared_code.encoders import ENCODERS
 from shared_code.fusion import swap_figures
 
 
@@ -72,6 +79,74 @@ class SwapFigureTests(unittest.TestCase):
                          ["CoV-Vac", "Fungal expression", "E. coli", "mRNA stability"])
         self.assertEqual((reports, labels), before)
         return figure
+
+    def test_newton_overview_figures_and_lookup_use_the_same_report(self):
+        notebook = json.loads((ROOT / "Code/stage4/encoder_swaps.ipynb").read_text(encoding="utf-8"))
+        cells = {cell["id"]: "".join(cell["source"]) for cell in notebook["cells"]}
+        reports = {}
+        for benchmark, encoder in (("mrna_stability", "mrnafm"), (ECOLI, "rinalmo"),
+                                   (FUNGAL, "mrnafm"), ("cov_vac_degradation", "rinalmo")):
+            scale = 100 if benchmark == ECOLI else 1
+            units = "accuracy percentage points" if benchmark == ECOLI else "Spearman"
+            reference = "unimodal:prot" if benchmark == FUNGAL else "unimodal:rna"
+            rows = [
+                dict(summary_row(encoder, "complementarity", f"{head} vs validation-selected single",
+                                 head, f"{encoder}/{reference}", gap * scale, 0.005 * scale, 0.1 * scale),
+                     first_score=(0.70 + gap) * scale, second_score=0.70 * scale, seed_sd=0.01 * scale)
+                for head, gap in (("concat", 0.02), ("mil", 0.03), ("cross", 0.04))
+            ]
+            if benchmark == FUNGAL:
+                rows.append(dict(rows[0], kind="replacement", comparison="concat vs original concat",
+                                 second="original/concat", second_score=0.68, difference=0.04))
+            reports[benchmark] = saved_report(benchmark, units, rows)
+            reports[benchmark]["identity"]["best_singles"] = {encoder: reference}
+
+        before = deepcopy(reports)
+        displayed = []
+        state = dict(
+            READ_SAVED_RESULTS=True, EXPERIMENT="encoder_swaps", np=np, pd=pd, plt=plt,
+            RESULT_PATHS=SimpleNamespace(name="newton_h100_seeds012"),
+            SAVED_COMPARISON_REPORTS=reports, swap_figures=swap_figures, display=displayed.append,
+            ORIGINAL={"dna": "ntv2_100m", "rna": "rnafm", "prot": "esm2_8m"},
+            ENCODERS=ENCODERS, SWAPS=[("rna", "rinalmo"), ("rna", "mrnafm")],
+            RUN_ERNIE_RNA_SINGLES=False, FOCUSED_RNA_EXPERIMENTS=(),
+        )
+        with redirect_stdout(StringIO()), patch.object(plt, "show") as show:
+            for cell in ("swaps-selection", "b9d38750", "swaps-newton-views", "swaps-paired-lookup"):
+                exec(compile(cells[cell], f"synthetic:{cell}", "exec"), state)
+        show.assert_called_once()
+        overview, lookup = displayed
+        order = [label.split(", ", 1)[0] for label in overview.index]
+        self.assertEqual(len(state["figures"]), 3)
+        for figure in state["figures"]:
+            self.addCleanup(plt.close, figure)
+            self.assertEqual([axis.get_title() for axis in figure.axes], order)
+        reference_column = "Validation-selected single (score)"
+        self.assertEqual(overview.loc["E. coli, RiNALMo Mega", reference_column],
+                         "RiNALMo Mega native single (70.00%)")
+        self.assertEqual(overview.loc["E. coli, RiNALMo Mega", "MIL gated"], "73.00%")
+        fungal = overview.loc["Fungal expression, mRNA-FM"]
+        selected = lookup.loc[("mRNA-FM", "Concatenation vs validation-selected single")]
+        self.assertEqual(selected["Reference"], "ESM-2 8M native single")
+        self.assertEqual(fungal[reference_column],
+                         f"{selected['Reference']} ({selected['Reference mean test score']:.4f})")
+        self.assertEqual(fungal["Concatenation"], f"{selected['Predictor mean test score']:.4f}")
+        self.assertEqual(lookup.loc[("mRNA-FM", "Concatenation vs BioLangFusion reference"), "Reference"],
+                         "Concatenation with NT v2 100M multi-species, RNA-FM, and ESM-2 8M")
+        comparison_figure = state["figures"][1]
+        fungal_axis = comparison_figure.axes[order.index("Fungal expression")]
+        plotted_values = [text.get_text() for text in fungal_axis.texts]
+        self.assertIn(f"{selected['Test score difference']:+.3f}", plotted_values)
+        self.assertEqual(reports, before)
+
+        # The overview and figures require the declared three-seed report.
+        reports[FUNGAL]["identity"]["seeds"] = [0, 1]
+        with redirect_stdout(StringIO()) as status, patch.object(plt, "show") as show:
+            exec(cells["b9d38750"], state)
+            exec(cells["swaps-newton-views"], state)
+        show.assert_not_called()
+        self.assertIn(FUNGAL, status.getvalue())
+        self.assertEqual(displayed[-1].loc["Fungal expression, mRNA-FM", reference_column], "Unavailable")
 
     def test_native_and_fusion_grids_select_their_own_contrasts_and_units(self):
         def rows(scale):
@@ -169,7 +244,7 @@ class SwapFigureTests(unittest.TestCase):
         baseline = [50.981, 52.433, 51.112]
         gated = [55.612, 52.433, 48.329]
         predictors = [
-            ("RNA-only", [*baseline, sum(baseline) / 3]),
+            ("Native single", [*baseline, sum(baseline) / 3]),
             ("MIL gated", [*gated, sum(gated) / 3]),
             ("Concatenation", [52.045, float("nan"), 51.112, 51.579]),
         ]
@@ -210,7 +285,7 @@ class SwapFigureTests(unittest.TestCase):
                                   "+1.06", "—", "+0.00", "—"])
                 self.assertEqual([label.get_text() for label in numbers.get_xticklabels()],
                                  ["Seed 0", "Seed 1", "Seed 2", "Mean"])
-                self.assertIn("(percentage points)", numbers.get_title())
+                self.assertEqual(numbers.get_title(), "Gain over the same encoder’s native single (pp)")
                 figure.canvas.draw()
                 seed_key, endpoint_key = figure.legends
                 self.assertEqual(seed_key.get_title().get_text(), "Seed and mean")
@@ -218,7 +293,7 @@ class SwapFigureTests(unittest.TestCase):
                                  ["Seed 0", "Seed 1", "Seed 2", "Three-seed mean"])
                 self.assertEqual(endpoint_key.get_title().get_text(), "Line endpoints")
                 self.assertEqual([text.get_text() for text in endpoint_key.get_texts()],
-                                 ["RNA-only (open)", "Fusion (filled)"])
+                                 ["Native single (open)", "Fusion (filled)"])
                 self.assertLess(seed_key.get_window_extent().x1, endpoint_key.get_window_extent().x0)
 
     def test_ecoli_plot_pairs_rinalmo_with_its_own_rna_only_source(self):
@@ -294,8 +369,9 @@ class SwapFigureTests(unittest.TestCase):
         shown = "\n".join(text.get_text() for text in [
             *figure.texts, *axis.texts, *axis.get_yticklabels(), axis.title,
         ])
-        self.assertIn("mRNA-FM RNA-only at 58.25% mean test accuracy across seeds 0–2", shown)
-        self.assertIn("Seeds where fusion\nscored higher", shown)
+        self.assertIn("mRNA-FM native single at 58.25% mean test accuracy across seeds 0–2", shown)
+        self.assertIn("Seeds above\nmRNA-FM", shown)
+        self.assertIn("Dots show mean accuracy differences across three seeds.", shown)
         raw_scores = {text.get_text(): text.get_position()[1] for text in axis.texts
                       if text.get_text().endswith("%")}
         self.assertEqual(raw_scores, {f"{row['first_score']:.2f}%": points[row["difference"]]
