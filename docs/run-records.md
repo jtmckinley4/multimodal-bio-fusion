@@ -261,6 +261,11 @@ The saved individual mRNA-FM score is 0.466 versus 0.304 for CaLM and 0.291 for 
 - Interpretation limits: residualization and PCA-band fits use all rows before later evaluation; assignment ranges are not confidence intervals. These exports retain a result state and do not validate a scientific conclusion or declare a research stage complete.
 
 
+### 2026-12-06 stability-figure-refresh: readability and matching tables
+
+- Execution: the standalone Stability exporter rendered eight PNGs and eight SVGs from the [October 7 numeric snapshot](figures/stability/results.json), SHA-256 `54241667101bfa84059ae766be5a69924000e7285fef43b19dbbc14df0e386a6`. The export ran in a separate Python process using NumPy 2.3.5, pandas 2.3.3 and Matplotlib 3.10.9. It executed the tagged plotting cells. The research notebook and its Jupyter kernel were not rerun.
+- Evidence: all ten CSVs were byte-identical to the existing export, including the full pair metrics and fold-assignment gains. The [figure manifest](figures/stability/manifest.json) records the plotting source and artifact hashes. The [figure archive](../Code/stage1/Stage1_stability.ipynb#Figure-exports-from-completed-results) displays compact tables from five matching CSVs and links to the full CSV beside each plot. The earlier [saved notebook displays](figures/stability/notebook-displays.json) remain a separate record.
+
 ### 2026-10-07 shared-figure-snapshots: local completed stability and GTEx results
 
 - Execution: the user completed and saved both notebooks in VS Code, then authorized figure exports. Existing stability objects were captured at 2026-10-07T14:15:23.831469+00:00; GTEx objects at 2026-10-07T14:12:12.927934+00:00. Original scientific calculation start/end times are not reconstructed. Only result serialization, plotting and bounded composition-design numerical diagnostics were performed by this task; no encoder inference, probe fit, whole-notebook rerun or kernel restart.
