@@ -1456,3 +1456,17 @@ The last three do not depend on one machine. In the assistant's [run in the virt
 **Checks.** The three new checks and the five of `test_dapseq_paired_report.py` pass in the virtual machine on Julian's computer under Python 3.13.18. The links of this entry and of the edited files resolve. Python 3.11 was not tried on either machine.
 
 **Limits.** The proposals were written by the assistant and approved by Julian as a list; Chase has reviewed none of them, and ADR 0008 changes how results are presented only once it is accepted. Nothing was committed or pushed.
+
+## 2026-12-06 Stage 2 status lines state Mina's confirmation
+
+Julian said on December 6, in the project's assistant conversation, that Mina has approved the Stage 2 framing: the definition of alignment, the decision that follows from it, and the definition of fusion benefit. This closes the question the [reading entry](#2026-12-06-in-depth-manuscript-read-page-by-page-with-corrections-to-text-and-figures) left open. The assistant has no record of when or in what words she approved it, and the [meeting notes](notes/Mina_Meeting_Notes.md) do not record it. No result changed.
+
+**What changed.**
+
+- [`overleaf_indepth_2026-12-06.tex`](notes/overleaf_indepth_2026-12-06.tex), SHA-256 `20fdff051e42c981e4e7782bfaf71b7fea758cf9a7ae59499d493c10c5fb3a25`: the Stage 2 row of the status table reads "Decided; framing confirmed by Mina" and no longer lists the confirmation as remaining, and the Stage 2 status line states the confirmation.
+- [`overleaf_short_2026-12-06.tex`](notes/overleaf_short_2026-12-06.tex), the full short draft, SHA-256 `2b844725c3143338a349a557c597add23f03944c34690af97e9b5df5182ad35b`: the Stage 2 status line states the confirmation. It had also called the confirmation the first question for the meeting.
+- The 37-page short draft has no Stage 2 section and is unchanged. Earlier dated drafts keep their wording.
+
+**Checks.** Both drafts compile in the assistant's workspace with no undefined reference, at 141 and 55 pages as before. Page 8 of the in-depth PDF, with the status table, was inspected. The PDFs beside the drafts were rebuilt: SHA-256 `5f99b9ecaa7ca02a64391301b47fe092b161fb634022954c9a4b45aa5e9392a9` and `43e3522d1c6d41cf9d933b51f66b11f5031746ab38d4479b786198c77c5a7b08`.
+
+**Limits.** The Overleaf projects change only when Julian pastes a draft. Julian committed and pushed the earlier work of this date as `afb3f9a`; these changes are not committed.
