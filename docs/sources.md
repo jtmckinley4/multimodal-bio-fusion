@@ -224,6 +224,14 @@ Section 5.3 gives **six** recommendations: comparable experimental conditions, m
 
 **Version reconciliation, November 11, 2026:** The repository's `CoupledMamba.pdf` is the 13-page arXiv:2405.18014v2 preprint dated 29 May 2024, marked under review. The linked NeurIPS 2024 final paper is 25 pages; the personal reading collection contains that final version. They are versions of one work, not interchangeable source files. Name the version used when checking architecture or results; this identity check did not replace either PDF or revalidate the project implementation.
 
+### Shazeer: GLU variants
+
+[Shazeer (2020), GLU Variants Improve Transformer, arXiv:2002.05202](https://arxiv.org/abs/2002.05202).
+
+**Why retain it:** Mina asked on December 2 whether gates other than softmax and sigmoid, GELU for example, could improve the gated head. This paper replaces the sigmoid of a gated linear unit with other functions, GELU among them, in the Transformer's feed-forward layers. It is a candidate reading of her comment and a possible form for one more gate variant beside the softmax and sigmoid gates of the gate study (`Gantt`/`Details` task 46).
+
+**Reading scope and limits, December 4 and 5, 2026:** Abstract only. That Mina meant this paper is the assistant's guess, asked back in the notes of slide 21 of the [December 9 deck](notes/Slides/Mina_Progress_2026-12-09.pptx). The paper concerns feed-forward layers in language models, not weights over modalities, and does not show that a GELU gate helps fusion. No such gate exists in the code and none is approved. [December 9 deck record](run-records.md#2026-12-05-december-9-deck-answering-the-comments-on-the-december-1-deck)
+
 ### Peng et al.: Balanced multimodal learning
 
 [Balanced Multimodal Learning via On-the-fly Gradient Modulation](https://arxiv.org/pdf/2203.15332), CVPR 2022, introduction, Figure 1 and method.
@@ -381,6 +389,14 @@ The [Zenodo base checkpoint](https://zenodo.org/records/16989562) identifies the
 
 **Citation reconciliation, November 11, 2026:** Keep the RNA-FM paper citation for its reported experiments and cite the author documentation and checkpoint configuration separately for mRNA-FM-specific claims. Sharing a repository does not make the RNA-FM paper evidence for every mRNA-FM training detail. This review did not identify a separate mRNA-FM paper that resolves those gaps.
 
+### RiNALMo model cards: micro, mega and giga
+
+[multimolecule/rinalmo-giga](https://huggingface.co/multimolecule/rinalmo-giga) on Hugging Face, whose variants table also lists the micro and mega checkpoints (`multimolecule/rinalmo-micro`, `multimolecule/rinalmo-mega`).
+
+**Why retain it:** The project's RiNALMo encoder is the mega checkpoint, the only size in the [encoder registry](../Code/shared_code/encoders.py). Mina asked on December 2 for micro inside the fusion and giga alone on E. coli, to separate RiNALMo's size from what the DNA and protein streams add. The card's table gives micro 12 layers, width 480 and 33.48M parameters; mega 30 layers, width 640 and 148.04M; and giga 33 layers, width 1,280 and 650.88M. It names RNAcentral, Rfam, Ensembl and GenBank nucleotide sequences as the pretraining data, about 36 million non-coding RNAs.
+
+**Reading scope and limits, December 4 and 5, 2026:** The variants table and pretraining description of the giga card were read through a summarizing fetch. The table states a maximum of 1,022 tokens; whether that value applies to all three sizes was not confirmed. The micro and giga checkpoints were not downloaded, loaded or run, and each needs a registry entry at a pinned revision and a loading check before any fit. The 18 E. coli fits proposed on slide 4 of the [December 9 deck](notes/Slides/Mina_Progress_2026-12-09.pptx) are not approved or scheduled. [December 9 deck record](run-records.md#2026-12-05-december-9-deck-answering-the-comments-on-the-december-1-deck)
+
 ### ProtTrans and ESM-2: Interpreting protein encoder swaps
 
 Elnaggar et al.'s [ProtTrans paper](https://arxiv.org/abs/2007.06225), the [Rostlab/prot_bert model card](https://huggingface.co/Rostlab/prot_bert), and its [configuration at the project's pinned revision](https://huggingface.co/Rostlab/prot_bert/blob/7a894481acdc12202f0a415dd567f6cfdb698908/config.json); Lin et al.'s [ESM-2 paper](https://doi.org/10.1126/science.ade2574) and the [official model and dataset tables](https://github.com/facebookresearch/esm#pre-trained-models). The [paper catalog](../Papers/README.md) already identifies both works; this entry adds their use in the swap comparison.
@@ -528,6 +544,14 @@ Elnaggar et al.'s [ProtTrans paper](https://arxiv.org/abs/2007.06225), the [Rost
 **Why retain it:** These references informed the November 6 [matched Stage 4 probes](../Code/stage4/RUNBOOK.md#run-focused-reports-and-cpu-probes): shared actual partitions, training-only scaling during selection, explicit validation-MSE penalty selection, and an untouched test partition. The new helper uses the supplied or explicitly constructed train/validation/test partitions, not the example's nested `GridSearchCV`. Fixed constituent contrasts avoid selecting the comparison reference by test score.
 
 **Reading scope and limits:** The model-selection explanation and grouped-data section were read on November 6, 2026. They motivate the separation of roles; they do not establish biological independence of our groups, repair the LucaOne supplied split's sequence overlap, or validate a project result. Historical probe scores remain records of their earlier procedures.
+
+### Park and Marcotte, RPISeq and later work: How pair tasks are split
+
+[Park and Marcotte (2012), Flaws in evaluation schemes for pair-input computational predictions](https://doi.org/10.1038/nmeth.2259), with its [author manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC3531800); [Muppirala, Honavar and Dobbs (2011), RPISeq](https://doi.org/10.1186/1471-2105-12-489), the source of RPI2241; [Peng et al. (2019), RPITER](https://doi.org/10.3390/ijms20051070); [Yi et al. (2020), RPI-SE](https://doi.org/10.1186/s12859-020-3406-0); [Matus et al. (2024), RNA-Protein Interaction Classification via Sequence Embeddings](https://ml.informatik.uni-freiburg.de/wp-content/uploads/2024/03/2024_ICLR_GEM_RPI-1.pdf), which introduces RPIembeddor; and [Huang et al. (2021), Therapeutics Data Commons](https://arxiv.org/abs/2102.09548).
+
+**Why retain them:** Mina asked on December 2 how other papers test binding tasks and what holding out means. Park and Marcotte report that pair-input methods score much higher on test pairs that share a component with training pairs than on pairs that share none. That is the reason the partner tasks report RNA-held-out, protein-held-out and both-held-out splits, as steps 7 and 8 of [Mina's revised protocol](#minas-revised-biological-fusion-protocol) ask. RPISeq built RPI2241 from structures in PRIDB, made its negatives by random pairing, and evaluated with 10-fold cross-validation over pairs. RPITER reports five-fold cross-validation on RPI2241 and four other benchmarks, and RPI-SE on RPI369, RPI488 and RPI1807. Matus et al. test on RNA families absent from training. The Therapeutics Data Commons paper suggests cold-drug and cold-target splits for DAVIS and KIBA. Together they support one statement on slide 18 of the [December 9 deck](notes/Slides/Mina_Progress_2026-12-09.pptx): published RPI2241 scores come from random splits of pairs and cannot be set beside the project's held-out scores.
+
+**Reading scope and limits, December 4 and 5, 2026:** Read through summarizing fetches and search excerpts, not in full: Park and Marcotte's abstract and the opening of the author manuscript; RPISeq's dataset construction, negative sampling, evaluation protocol and reported scores; the evaluation protocols of RPITER and RPI-SE; the split description of Matus et al.; and the DAVIS and KIBA dataset entries of the Therapeutics Data Commons paper. RPISeq's abstract gives AUCs of 0.96 and 0.92, while the fetched summary of its Results gives 0.97 for the random forest on RPI2241, so take the number from the paper's own table before it enters a manuscript. Neither RPISeq nor RPITER describes keeping molecules apart between folds; that is an absence in what was read, not a statement by the authors. The description of DeepDTA-style benchmarks as random splits was not traced to a source here. None of these papers chose the project's splits, which follow Mina's protocol; they describe how published scores were obtained. No PDF copies were added. [December 9 deck record](run-records.md#2026-12-05-december-9-deck-answering-the-comments-on-the-december-1-deck)
 
 ## Organizing and checking research software
 

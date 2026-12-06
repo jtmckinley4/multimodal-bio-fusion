@@ -46,7 +46,7 @@ SWAPS = [("nt500m", "NT 500M", DNA), ("hyenadna", "HyenaDNA", DNA), ("rinalmo", 
          ("mrnafm", "mRNA-FM", RNA), ("calm", "CaLM", RNA), ("esm2_35m", "ESM-2 35M", PROT),
          ("esm2_150m", "ESM-2 150M", PROT), ("protbert", "ProtBERT", PROT)]
 CONTRASTS = [("cross vs concat", "cross-attention minus concatenation", CROSS, -0.17),
-             ("mil vs concat", "gated head minus concatenation", GATED, 0.17)]
+             ("mil vs concat", "MIL gated minus concatenation", GATED, 0.17)]
 
 method = {}
 for f in glob.glob(os.path.join(REPORTS, "*.json")):
@@ -81,8 +81,8 @@ for ax, (b, name, unit) in zip(axes, BENCH):
         ax.spines[side].set_visible(False)
     ax.tick_params(axis="y", length=0)
     c, g = counts["cross vs concat"], counts["mil vs concat"]
-    ax.text(0.0, 1.02, f"cross: {c['ahead']} ahead, {c['tie']} tie, {c['behind']} behind\n"
-                        f"gated: {g['ahead']} ahead, {g['tie']} tie, {g['behind']} behind",
+    ax.text(0.0, 1.02, f"cross: {c['ahead']} ahead, {c['behind']} behind (of {sum(c.values())})\n"
+                        f"MIL gated: {g['ahead']} ahead, {g['behind']} behind (of {sum(g.values())})",
             transform=ax.transAxes, fontsize=6.5, color=INK2, va="bottom", linespacing=1.35)
 axes[0].set_yticklabels([lab for _, lab, _ in order], fontsize=7.4)
 for tick, (_, _, colour) in zip(axes[0].get_yticklabels(), order):
@@ -92,7 +92,7 @@ for ax in axes[1:]:
 handles = [Line2D([], [], color=c, marker="o", ms=5, mfc=c, mec=c, lw=1.1, label=lab)
            for _, lab, c, _ in CONTRASTS]
 handles.append(Line2D([], [], color=MUTED, marker="o", ms=5, mfc=SURFACE, mec=MUTED, lw=0,
-                      label="open marker: interval crosses zero"))
+                      label="open marker: interval includes zero"))
 fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.55, 0.0), ncol=3, fontsize=7.2,
            handlelength=1.6, columnspacing=1.6)
 for ext in ("pdf", "png"):

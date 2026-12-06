@@ -82,7 +82,7 @@ The [shared reference implementation](../shared_code/fusion/isoformer_reference.
 
 ## Coupled Mamba: establish the adapted reference and controls
 
-The [Coupled Mamba notebook](coupled_mamba_reference.ipynb) compares No recurrence, Separate recurrence, and Shared recurrence. Separate recurrence versus No recurrence shows what changes when the Mamba blocks are added. Shared recurrence versus Separate recurrence tests whether sharing state changes the score with those blocks held fixed. The saved Newton comparison covers all four benchmarks on the supplied splits at training seeds 0–2. It also shows Concatenation, MIL gated, Cross-attention, and the validation-selected single.
+The [Coupled Mamba notebook](coupled_mamba_reference.ipynb) compares No recurrence, Separate recurrence, and Shared recurrence. Separate recurrence versus No recurrence shows what changes when the Mamba blocks are added. Shared recurrence versus Separate recurrence tests whether sharing state changes the score with those blocks held fixed. The saved Newton comparison covers all four benchmarks on the supplied splits at training seeds 0–2. It also shows Concatenation, MIL gated, Cross-attention, and the validation-selected single. An optional three-seed paired report compares each design with Concatenation, Cross-attention, and the validation-selected single on the same test rows.
 
 The [shared implementation](../shared_code/fusion/coupled_mamba.py) records the project's deviations: mean rather than summed pooled state, a codon-grid time axis, reduced state size/layer count and Mamba-style discretization. It is an adapted reference, not evidence of a full published reproduction. Its corresponding DNA/RNA/protein streams do not by themselves establish inputs or controls for independently paired RNA–protein or protein–ligand examples.
 
@@ -90,7 +90,7 @@ The [Gantt and Details sheets](../../docs/Research_Project_Plan_Gantt.xlsx), tas
 
 ## Reading, execution and retained evidence
 
-Saved outputs can be read without executing cells. The experiment notebooks default to reading available records or metadata, with missing evidence reported rather than computed. Keep separate pilot, repeat and analysis switches off for this route. Mamba's bootstrap requires its own switch. The new IsoFormer reference runs only synthetic tensor examples. The [runbook](../stage4/RUNBOOK.md#read-saved-results-without-starting-work) explains the experiment modes.
+Saved outputs can be read without executing cells. The experiment notebooks default to reading available records or metadata, with missing evidence reported rather than computed. Keep separate pilot, repeat and analysis switches off for this route. Mamba's seed-0 bootstrap and its three-seed paired report each require their own switch. The new IsoFormer reference runs only synthetic tensor examples. The [runbook](../stage4/RUNBOOK.md#read-saved-results-without-starting-work) explains the experiment modes.
 
 The notebooks explain and assemble the references; [shared fusion code](../shared_code/fusion/) supplies reused extraction, grid, head and training operations. [Software tests](../../tests/README.md) check controlled cases, while notebooks and [run records](../../docs/run-records.md) retain research evidence. Gantt/Details tasks 16/17/41/44 retain the baseline and reference work; task 25 covers proposed attention comparisons.
 

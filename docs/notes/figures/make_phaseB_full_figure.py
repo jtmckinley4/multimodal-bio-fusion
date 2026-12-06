@@ -55,7 +55,7 @@ ORIGINAL = {
     "ecoli_proteins": {"dna": 47.75, "rna": 50.70, "prot": 50.14},
     "mrna_stability": {"dna": 0.5391, "rna": 0.5517, "prot": 0.5311},
 }
-HEADS = [("concat", "concat"), ("mil", "gated"), ("cross", "cross")]
+HEADS = [("concat", "concat"), ("mil", "MIL gated"), ("cross", "cross")]
 # Swaps where validation chose a single encoder that scores below another eligible single encoder
 # on test, so the differences are measured against a weak reference. Fungal with ProtBERT:
 # validation chose ProtBERT alone (0.761 on test) while NT v2 100M alone scores 0.813. Stability
@@ -141,13 +141,13 @@ def panel_grid(ax, big=1.0, title=True):
     ax.set_ylim(-0.1, top + 1.7)
     ax.axis("off")
     if title:
-        ax.set_title("b   Fusion minus the best single encoder, one seed, 95% paired interval", loc="left")
+        ax.set_title("b   Fusion minus the validation-selected single, one seed, 95% paired interval", loc="left")
 
 
 def legend_grid(fig, y, big=1.0):
     from matplotlib.patches import Patch
     hs = [Patch(facecolor=WIN, label="fusion ahead, resolved"), Patch(facecolor=LOSS, label="fusion behind, resolved"),
-          Patch(facecolor=TIE, label="tie: interval crosses zero"),
+          Patch(facecolor=TIE, label="interval includes zero"),
           Patch(facecolor=SURFACE, edgecolor=AXIS, ls="--", label="original encoders, seed 0, for reference")]
     fig.legend(handles=hs, loc="lower center", bbox_to_anchor=(0.5, y), ncol=4, fontsize=7.2 * big, handlelength=1.4, columnspacing=1.4)
 
@@ -160,7 +160,7 @@ panel_alone(axa)
 fig.text(0.01, 0.995, "a   Each swapped encoder read alone (filled) against the encoder it replaces (open)", fontsize=9, fontweight="bold", color=INK, va="top")
 axb = fig.add_subplot(gs[1, :])
 panel_grid(axb, title=False)
-fig.text(0.01, 0.525, "b   Fusion minus the best single encoder validation chose, one seed, 95% paired interval", fontsize=9, fontweight="bold", color=INK, va="top")
+fig.text(0.01, 0.525, "b   Fusion minus the validation-selected single, one seed, 95% paired interval", fontsize=9, fontweight="bold", color=INK, va="top")
 legend_grid(fig, 0.0)
 for ext in ("pdf", "png"):
     fig.savefig(os.path.join(OUT, f"r34_phaseB_full.{ext}"), dpi=220, bbox_inches="tight")

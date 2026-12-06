@@ -93,7 +93,7 @@ fig.legend(handles=[h1, h2, h3], loc="lower center", bbox_to_anchor=(0.5, 1.0), 
 ya, yb = y[4], y[5]
 ax.add_patch(FancyArrowPatch((0.517, ya - 0.28), (0.587, yb + 0.28), arrowstyle="-|>", mutation_scale=8,
                              color=MUTED, lw=0.9, connectionstyle="arc3,rad=-0.3", zorder=4))
-ax.text(0.02, (ya + yb) / 2, "Selected single:\nESM-2 to mRNA-FM\n+7.0 pp accuracy", ha="left", va="center", fontsize=6.0 * F, color=MUTED, linespacing=1.2)
+ax.text(0.02, (ya + yb) / 2, "Selected single:\nESM-2 to mRNA-FM,\n+7.0 pp", ha="left", va="center", fontsize=6.0 * F, color=MUTED, linespacing=1.2)
 
 # ---------------------------------------------------------------- (b) the difference
 bx.set_title("b   Fusion minus selected single, 95% interval")

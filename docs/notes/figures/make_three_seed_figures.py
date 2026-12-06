@@ -56,7 +56,7 @@ BENCH = [("fungal_expression", "Fungal", "Spearman difference"),
 SWAPS = [("nt500m", "NT 500M", DNA), ("hyenadna", "HyenaDNA", DNA), ("rinalmo", "RiNALMo", RNA),
          ("mrnafm", "mRNA-FM", RNA), ("calm", "CaLM", RNA), ("esm2_35m", "ESM-2 35M", PROT),
          ("esm2_150m", "ESM-2 150M", PROT), ("protbert", "ProtBERT", PROT)]
-HEADS = [("concat", "concat"), ("mil", "gated"), ("cross", "cross")]
+HEADS = [("concat", "concat"), ("mil", "MIL gated"), ("cross", "cross")]
 
 mean, seed = {}, {}
 for f in glob.glob(os.path.join(REPORTS, "*.json")):
@@ -83,7 +83,7 @@ def save(fig, name, **kw):
 FOUR = [("cov_vac_degradation", "hyenadna", "cross", "CoV-Vac, HyenaDNA\ncross-attention", "Spearman"),
         ("cov_vac_degradation", "rinalmo", "cross", "CoV-Vac, RiNALMo\ncross-attention", "Spearman"),
         ("ecoli_proteins", "rinalmo", "concat", "E. coli, RiNALMo\nconcatenation", "accuracy difference (pp)"),
-        ("ecoli_proteins", "rinalmo", "mil", "E. coli, RiNALMo\ngated head", "accuracy difference (pp)")]
+        ("ecoli_proteins", "rinalmo", "mil", "E. coli, RiNALMo\nMIL gated", "accuracy difference (pp)")]
 fig, axes = plt.subplots(1, 4, figsize=(7.6, 2.35), gridspec_kw={"wspace": 0.16})
 fig.subplots_adjust(left=0.165, right=0.99, top=0.80, bottom=0.27)
 ROWS = [(0, "seed 0"), (1, "seed 1"), (2, "seed 2"), (None, "three-seed mean")]
@@ -223,7 +223,7 @@ save(fig, "seeds_encoder_alone_slide", bbox_inches="tight")
 
 # ------------------------------------------------------------------ the operation question
 CONTRASTS = [("cross vs concat", "cross-attention minus concatenation", CROSS, -0.17),
-             ("mil vs concat", "gated head minus concatenation", GATED, 0.17)]
+             ("mil vs concat", "MIL gated minus concatenation", GATED, 0.17)]
 fig, axes = plt.subplots(1, 4, figsize=(7.6, 3.55), gridspec_kw={"wspace": 0.10})
 fig.subplots_adjust(left=0.115, right=0.995, top=0.76, bottom=0.215)
 order = SWAPS[::-1]

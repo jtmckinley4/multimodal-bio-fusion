@@ -141,8 +141,8 @@ def fig1():
                "attention on GTEx. No alignment loss by default.", ACCENT),
               (66.6, "Stage 4  ·  benchmarking + method test",
                "Must beat length, composition, concatenation\n"
-               "and the best single encoder. Then: do Stage 1\n"
-               "measures predict which pairs gain?", RNA)]
+               "and the validation-selected single. Then: do\n"
+               "Stage 1 measures predict which pairs gain?", RNA)]
     for x, head, body, colour in stages:
         box(x, 19.0, 32.8, 19.5, fc="#f2f1ed", ec=colour, lw=1.1)
         ax.text(x + 1.6, 34.6, head, ha="left", fontsize=8.6, fontweight="bold", color=colour)
@@ -314,7 +314,7 @@ def fig4():
     ax.set_title("a   Agreement peaks early and decays with depth")
     ax.tick_params(axis="x", length=0)
     tidy(ax, grid="y")
-    ax.text(0.5, 0.025, "dashed grey: same-family reference pairs", fontsize=6.6,
+    ax.text(0.5, 0.025, "dashed gray: same-family reference pairs", fontsize=6.6,
             color=MUTED, ha="center", transform=ax.transAxes)
 
     ax = axes[1]

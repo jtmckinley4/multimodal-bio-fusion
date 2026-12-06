@@ -749,7 +749,7 @@ def fig_blf_pipeline():
         arrow(ax, x + 15, 80, x + 15, 62)
     ax.text(50, 47, "codon grid, t = 1 ... L/3  (positional alignment: a token-location step)",
             ha="center", va="center", fontsize=6.6, color=MUTED, style="italic")
-    heads = ((2, "codon-aware\nconcatenation"), (35, "gated MIL attention\n+ entropy regularizer"), (68, "cross-modal\nmulti-head attention"))
+    heads = ((2, "codon-aware\nconcatenation"), (35, "MIL gated\n+ entropy regularizer"), (68, "cross-modal\nmulti-head attention"))
     for x, lab in heads:
         box(ax, x, 30, 30, 11, lab, fs=6.6)
         arrow(ax, x + 15, 52, x + 15, 41)
@@ -777,14 +777,14 @@ def fig_blf_pipeline():
     arrow(ax, 16.5, 58, 35, 49); arrow(ax, 50, 58, 50, 49); arrow(ax, 83.5, 58, 65, 49)
     box(ax, 35, 22, 30, 8.5, "prediction", fc="#e8e6df", ec=INK, fs=7.0, bold=True)
     arrow(ax, 50, 38, 50, 30.5)
-    box(ax, 8, 4, 84, 11, "always beside it: length and composition baseline,\nbest single encoder, same-modality ensemble", fs=6.3, colour=INK2, ls=(0, (3, 2)))
+    box(ax, 8, 4, 84, 11, "always beside it: length and composition baseline,\nvalidation-selected single, same-modality ensemble", fs=6.3, colour=INK2, ls=(0, (3, 2)))
 
     ax = axes[2]
     panel_title(ax, "c   Compared with")
     box(ax, 6, 70, 88, 20, "LucaOne (plan item 2)\none model, shared 39-token vocabulary\nfor nucleic acid and protein;\nembeds each input separately,\n1,280-token limit", fs=6.3, ec=INK, colour=INK)
     ax.text(50, 60, "jointly pretrained alternative to\nfusing separately pretrained encoders",
             ha="center", va="center", fontsize=6.3, color=MUTED, style="italic", linespacing=1.3)
-    box(ax, 6, 30, 88, 20, "then the project's designs:\nCoupled Mamba on the codon grid\n(Gantt 20 to 21), then IsoFormer-\nstyle cross-attention (Gantt 25),\nfrom January", fs=6.3, ec=INK, colour=INK)
+    box(ax, 6, 30, 88, 20, "then the project's designs:\nCoupled Mamba on the codon grid\n(Gantt 20 to 21), then IsoFormer-\nstyle cross-attention (Gantt 25)", fs=6.3, ec=INK, colour=INK)
     ax.text(50, 20, "scored against the reproduced heads,\nLucaOne, and IsoFormer on GTEx",
             ha="center", va="center", fontsize=6.3, color=MUTED, style="italic", linespacing=1.3)
     return fig
@@ -860,7 +860,7 @@ def fig_plan():
     card(xs[1], top, w, h, "Item 1  Priority 1, Phase B",
          "Change the encoders only: same\nsplits, grid, heads, TextCNN and\nevaluation; one encoder swapped\nat a time (CaLM or other codon\nmodels, mRNA-FM, ProtBERT, other\nDNA encoders), then triples, on\nFungal, E. coli, mRNA stability,\nAb1 (CoV-Vac if feasible).\nTier 2, Gantt 24.", fs=6.1)
     card(xs[2], top, w, h, "Item 2  Priority 2",
-         "LucaOne, jointly pretrained and\nfrozen; same folds and head on\nstability and GTEx. Verify the\n1,280-token limit and sequence\ntypes first. Compare with the best\nsingle encoder and the best fusion;\nreport cost and truncation.\nTier 2, Gantt 41.", fs=6.1)
+         "LucaOne, jointly pretrained and\nfrozen; same folds and head on\nstability and GTEx. Verify the\n1,280-token limit and sequence\ntypes first. Compare with the\nvalidation-selected single and best\nfusion; report cost and truncation.\nTier 2, Gantt 41.", fs=6.1)
     card(xs[3], top, w, h, "Item 3  Priority 3",
          "Full-transcript half-life (Saluki\nhuman, mouse; LBKWK half-life).\nGate: UTRs, CDS coordinates,\nlabels, grouped splits. CDS only\nvs CDS + 3' UTR vs full transcript,\n+ protein for the CDS; length and\ncomposition baselines.\nTier 3, Gantt 42, after the gate.", fs=6.1)
     card(xs[4], top, w, h, "Item 4  Priority 4",
@@ -875,7 +875,7 @@ def fig_plan():
          "After the project's designs, on a task where\nstructure plausibly acts. Protein: sequence vs\n+ ESMFold vs + AlphaFold2 features. RNA: sequence\nvs + predicted pairing (RNAfold vs EternaFold,\nMXfold2). Gains over sequence-only and simple\nstructure features. Tier 6, Gantt 38, March.", ec=AXIS)
     card(66.0, bot, 33.0, hb, "Item 7  Exploratory: multi-teacher distillation",
          "Six DNA, five RNA and four protein teachers (the\ntwelve Stage 1 encoders plus two DNA and one RNA)\ndistilled into one compact student per modality by\nmatching each teacher's cosine-similarity matrix\nthrough its own projection, then the students fused.\nThink it through now; Tier 6, Gantt 43, March.", ec=AXIS, ls=(0, (3, 2)))
-    ax.text(50, 6.0, "The research plan's seven items in its own order, before the project's designs (Gantt chart as of October 15; dates subject to change). Coupled Mamba (Gantt 20 to 21) and cross-attention (25) follow, from January.\nEvery result reports Δfusion = Perf(fused) minus the best single encoder, confidence intervals, and the baselines B0 to B5.",
+    ax.text(50, 6.0, "The research plan's seven items in its own order, before the project's designs (Gantt chart as of October 15; dates subject to change). Coupled Mamba (Gantt 20 to 21) and cross-attention (25) follow.\nEvery result reports Δfusion = Perf(fused) minus the validation-selected single, confidence intervals, and the baselines B0 to B5.",
             ha="center", va="center", fontsize=6.8, color=MUTED, style="italic", linespacing=1.4)
     return fig
 

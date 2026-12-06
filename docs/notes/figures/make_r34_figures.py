@@ -97,7 +97,7 @@ def forest(ax, rows, resolved_fill=True, markers=None):
 # Phase A reproduction, ours against published (Table tab:blf)
 def fig_reproduction():
     models = ["Nucleotide Transformer alone", "RNA-FM alone", "RNA-FM on the codon grid",
-              "ESM-2 8M alone", "Concatenation", "Gated MIL attention", "Cross-attention"]
+              "ESM-2 8M alone", "Concatenation", "MIL gated", "Cross-attention"]
     ours = {
         "Fungal expression":   [0.807, 0.722, 0.794, 0.706, 0.791, 0.801, 0.823],
         "CoV-Vac":             [0.779, 0.838, 0.823, 0.815, 0.799, 0.783, 0.836],
@@ -142,20 +142,20 @@ def fig_fusion_forest():
     mk = {"concat": "o", "gated": "s", "xattn": "^"}
     spear = [
         ("Fungal: concatenation", -0.015, -0.049, 0.017, "concat"),
-        ("Fungal: gated MIL", -0.005, -0.041, 0.031, "gated"),
+        ("Fungal: MIL gated", -0.005, -0.041, 0.031, "gated"),
         ("Fungal: cross-attention", 0.016, -0.014, 0.048, "xattn"),
         ("CoV-Vac: concatenation", -0.038, -0.066, -0.012, "concat"),
-        ("CoV-Vac: gated MIL", -0.055, -0.093, -0.019, "gated"),
+        ("CoV-Vac: MIL gated", -0.055, -0.093, -0.019, "gated"),
         ("CoV-Vac: cross-attention", -0.002, -0.026, 0.020, "xattn"),
         ("Stability, published split: concatenation", 0.007, -0.006, 0.019, "concat"),
-        ("Stability, published split: gated MIL", -0.001, -0.014, 0.012, "gated"),
+        ("Stability, published split: MIL gated", -0.001, -0.014, 0.012, "gated"),
         ("Stability, published split: cross-attention", 0.001, -0.012, 0.015, "xattn"),
         ("Stability, unseen sequences: concatenation", 0.040, -0.003, 0.083, "concat"),
         ("GTEx pilot: IsoFormer's aggregator, all three minus RNA", 0.047, 0.027, 0.069, "xattn"),
     ]
     ecoli = [
         ("Concatenation", 6.9, 4.2, 9.6, "concat"),
-        ("Gated MIL", 2.8, 0.9, 4.8, "gated"),
+        ("MIL gated", 2.8, 0.9, 4.8, "gated"),
         ("Cross-attention", 1.8, -0.9, 4.5, "xattn"),
     ]
     fig = plt.figure(figsize=(11.6, 4.0))
@@ -181,7 +181,7 @@ def fig_fusion_forest():
     handles = [Line2D([], [], marker="o", color=INK, ls="", ms=5, label="resolved (interval excludes zero)"),
                Line2D([], [], marker="o", mfc=SURFACE, mec=MUTED, color=MUTED, ls="", ms=5, label="interval includes zero"),
                Line2D([], [], marker="o", mfc=SURFACE, mec=INK2, color=INK2, ls="", ms=5, label="concatenation"),
-               Line2D([], [], marker="s", mfc=SURFACE, mec=INK2, color=INK2, ls="", ms=5, label="gated MIL"),
+               Line2D([], [], marker="s", mfc=SURFACE, mec=INK2, color=INK2, ls="", ms=5, label="MIL gated"),
                Line2D([], [], marker="^", mfc=SURFACE, mec=INK2, color=INK2, ls="", ms=5, label="cross-attention")]
     ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.0, -0.36), ncol=5, handletextpad=0.3, columnspacing=1.3)
     save(fig, "r34_fusion_forest")
@@ -216,12 +216,12 @@ def fig_gated_leak():
     ax.set_xlim(0, 1)
     ax.set_xlabel("modality weight, entropy weight 0.01 (seeds averaged)")
     tidy(ax, "x")
-    panel(ax, "a", "The gated head keeps one modality")
+    panel(ax, "a", "MIL gated keeps one modality")
     ax.legend(loc="lower left", bbox_to_anchor=(0.0, -0.36), ncol=3, handlelength=1.0, columnspacing=1.2)
     # (b) stability leak
     ax2 = fig.add_subplot(gs[1])
     models = ["Nucleotide Transformer alone", "RNA-FM alone", "RNA-FM on the codon grid", "ESM-2 8M alone",
-              "Concatenation", "Gated MIL, 0.01", "Gated MIL without entropy", "Cross-attention"]
+              "Concatenation", "MIL gated, 0.01", "MIL gated without entropy", "Cross-attention"]
     full = [0.539, 0.552, 0.547, 0.531, 0.558, 0.551, 0.558, 0.553]
     clean = [0.266, 0.319, 0.340, 0.314, 0.359, 0.353, 0.359, 0.347]
     yy = np.arange(len(models))[::-1]
@@ -297,10 +297,10 @@ def fig_phaseB():
         ("mRNA-FM alone minus RNA-FM alone", -0.021, -0.056, 0.013, "s"),
         ("CaLM alone minus RNA-FM alone", 0.011, -0.017, 0.041, "s"),
         ("Concatenation, mRNA-FM minus original", -0.043, -0.074, -0.011, "c"),
-        ("Concatenation, mRNA-FM minus its own best single", -0.054, -0.090, -0.019, "c"),
-        ("Gated head, mRNA-FM minus its own best single", -0.050, -0.085, -0.018, "c"),
-        ("Cross-attention, mRNA-FM minus its own best single", 0.009, -0.025, 0.043, "c"),
-        ("Concatenation, CaLM minus its own best single", -0.027, -0.053, -0.002, "c"),
+        ("Concatenation, mRNA-FM minus its validation-selected single", -0.054, -0.090, -0.019, "c"),
+        ("MIL gated, mRNA-FM minus its validation-selected single", -0.050, -0.085, -0.018, "c"),
+        ("Cross-attention, mRNA-FM minus its validation-selected single", 0.009, -0.025, 0.043, "c"),
+        ("Concatenation, CaLM minus its validation-selected single", -0.027, -0.053, -0.002, "c"),
     ]
     boot_ec = [
         ("", 8.0, 4.0, 11.8, "s"), ("", 6.9, 2.8, 10.8, "s"), ("", -1.7, -4.8, 1.5, "c"),
@@ -386,7 +386,7 @@ def fig_lucaone():
         ax.plot([x1, x1], [yy - 0.12, yy + 0.12], color=INK2, lw=0.8)
         ax.text(x0 - 0.006, yy, text, ha="right", va="center", fontsize=6.8, color=INK2)
     bracket(0.390, 0.483, -0.85, "both streams minus the three fused: +0.092 [+0.066, +0.120], resolved")
-    bracket(0.312, 0.483, -1.55, "minus the best single encoder: +0.170 [+0.137, +0.204], resolved")
+    bracket(0.312, 0.483, -1.55, "minus the test-selected single: +0.170 [+0.137, +0.204], resolved")
     ax.set_ylim(-2.1, len(rows) - 0.4)
     save(fig, "r34_lucaone")
 

@@ -66,4 +66,8 @@ After a reorganization, check entry pages and descriptions against the new file 
 
 Before handing over a workflow guide, read each path in order from its stated starting point. At each handoff, check where the reader is working, what they need from the previous step, and what this step produces. Use consistent names for files and folders across sections. Verify commands and paths against the current implementation. When feedback exposes an assumption or a missing step, reread the full guide and check other sections that rely on it.
 
+After replacing a term across a document, by hand or by script, read every sentence the replacement changed. A replacement can leave a phrase that repeats itself, a label that no longer matches its figure, or a reference renamed for a selection rule it did not use, such as a test-selected single called validation-selected. Leave quoted comments and predictions recorded before a result as written. The glossary lists the [replaced labels](../../../glossary.md#replaced-labels).
+
+A meeting deck can be renumbered until it is presented. When a slide is added to or removed from such a deck, search the notes and guides that cite its slide numbers and update them. Run records keep the numbers they recorded, and [ADR 0005](../../../adr/0005-keep-presented-decks-and-drafts-as-dated-files.md) covers a deck after its meeting.
+
 Check supported claims and follow the [documentation checks and reporting guidance](../../../AGENTS.md#checks-and-handoff). A small edit needs only the relevant checks, not a separate report.

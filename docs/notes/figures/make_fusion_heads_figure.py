@@ -121,7 +121,7 @@ note(ax, 9.7, 1.72, "Nothing is discarded. The TextCNN decides\nwhich features o
 
 # ====================================================================== (b)
 ax = axes[1]
-ax.set_title("b   Gated MIL attention: one weight per modality for the whole sequence")
+ax.set_title("b   MIL gated: one weight per modality for the whole sequence")
 rows = three_streams(ax, 0.3, 2.95)
 alphas_ex = [0.11, 0.00, 0.89]
 # mean over codons -> summary boxes
@@ -199,7 +199,7 @@ arrow(ax, (ux + 0.7, 1.55), (ux + 0.7, 1.38), lw=0.9)
 
 fig.text(0.02, 0.012, "All three heads start from the same input (three streams on the codon grid, one vector per codon per modality) "
          "and end in the same fixed TextCNN (convolutions over 3, 4 and 5 codons, a max over positions, one linear layer).\n"
-         "Expressiveness: gated attention (three numbers per sequence) < concatenation (every feature, position by position) "
+         "Expressiveness: MIL gated (three numbers per sequence) < concatenation (every feature, position by position) "
          "< cross-attention (every feature, any position to any position).", fontsize=6.6, color=INK2, va="bottom")
 
 for ext in ("pdf", "png"):
