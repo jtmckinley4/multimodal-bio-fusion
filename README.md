@@ -126,10 +126,10 @@ The primary half-life target is a consensus stability component, not time in hou
 To reproduce the Newton runs, use the [recorded package versions](execution/arcc/requirements.txt) and [Newton session setup](execution/arcc/README.md#set-up-your-newton-session). For desktop notebooks, install PyTorch through its [official selector](https://pytorch.org/get-started/locally/) for your operating system and backend, then install these dependencies:
 
 ```sh
-python -m pip install numpy pandas scipy scikit-learn umap-learn matplotlib biopython "transformers==5.15.1" multimolecule einops ipykernel ViennaRNA pyarrow
+python -m pip install numpy pandas scipy scikit-learn umap-learn matplotlib biopython "transformers==5.15.1" multimolecule einops ipykernel nbformat ViennaRNA pyarrow
 ```
 
-Use Python 3.12 or 3.13, the versions the saved notebooks record. The [checks](tests/README.md) run under Python 3.13, and Python 3.10 lacks functions the code uses. Five of the Newton recipe checks also import `nbformat`, which the install line does not list.
+Use Python 3.12 or 3.13, the versions the saved notebooks record. The [checks](tests/README.md) run under Python 3.13, and Python 3.10 lacks functions the code uses. The Newton recipe checks use `nbformat` to read and validate notebook files.
 
 `ViennaRNA` is imported as `RNA` for folding calculations in the [mRFP notebook](Code/stage1/mrfp_representation_control.ipynb). Its calculation mode also uses pooled embeddings from [Stage 1's control analysis](Code/stage1/Stage1_stability.ipynb); reading saved results requires neither ViennaRNA nor those embeddings.
 
@@ -147,7 +147,7 @@ Loading downloads missing checkpoints into the usual [Hugging Face user cache](h
 
 ### Reading implementation code
 
-In the [stability](Code/stage1/Stage1_stability.ipynb#Implementation-displays) and [GTEx](Code/stage1/Stage1_gtex.ipynb#Implementation-displays) notebooks, `SHOW_IMPLEMENTATION = False` makes `show_source` display function links. Set it to `True`, run the setting and rerun a display cell for expanded source; these cells do not run the analyses. The display describes current code, not proof of which version produced a saved result.
+With `SHOW_IMPLEMENTATION = False`, the [stability notebook](Code/stage1/Stage1_stability.ipynb#Implementation-displays) skips its implementation appendix display, and the [GTEx notebook](Code/stage1/Stage1_gtex.ipynb#Implementation-displays) shows compact function links beside the methods. To see full source in either notebook, set the switch to `True`, run the settings cell, and run the relevant display cell. These cells read the current source without running the analyses. Use the saved-result records to identify the code that produced a result.
 
 After editing the helper, reload `shared_code.notebook` and reimport `show_source`, or restart and rerun Setup. The [helper](Code/shared_code/notebook.py) retains full listings by default when `full` is omitted. Links assume a stage-folder notebook; use the displayed function and line number if a viewer does not jump to the line.
 

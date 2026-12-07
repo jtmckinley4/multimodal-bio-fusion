@@ -1,27 +1,29 @@
 # 0008. State the number of resampled groups beside every paired interval
 
-**Status.** Proposed by Julian on December 6, 2026 for saved reports, decks, manuscripts, and notebook summaries. It extends [ADR 0006](0006-show-named-references-beside-every-reported-result.md). Chase has not reviewed it. The floor of 20 groups is a starting value for Chase and Mina to confirm.
+**Status.** Accepted for reporting the resampling unit and group count in saved reports, decks, manuscripts, and notebook summaries. The proposed 20-group cutoff remains provisional for review with Mina. Julian proposed this decision on December 6, 2026. It extends [ADR 0006](0006-show-named-references-beside-every-reported-result.md).
 
 ## Context
 
-The [DAP-seq paired report](../docs/run-records.md#2026-12-06-paired-intervals-for-the-dap-seq-panel) resamples whole groups of test pairs, as the RPI2241 report does. With protein held out, the DAP-seq test pairs come from 4 transcription-factor families. Four groups can be drawn in only 35 distinct combinations, so the 2.5th and 97.5th percentiles are set by a handful of them. One comparison on that split, bilinear minus pooled concatenation, reads +0.038 with bounds of +0.030 and +0.053, which looks like a resolved gain. The report stores `groups` with every comparison, and neither the calculation nor a display treats a small count differently. RPI2241 resamples 61 to 272 groups. DAVIS, KIBA, and NPInter-matched will go through the same calculation.
+The [DAP-seq paired report](../docs/run-records.md#2026-12-06-paired-intervals-for-the-dap-seq-panel) resamples whole groups of test pairs, as the RPI2241 report does. With protein held out, the DAP-seq test pairs come from four transcription-factor families. Drawing four groups with replacement gives 35 distinct unordered combinations. Bilinear minus pooled concatenation has an observed difference of +0.038 AUROC with bounds of +0.030 and +0.053. With both partners held out, the report resamples the same test pairs by either four transcription-factor families or 350 genomic bins. The RPI2241 report uses 61 to 272 groups across its comparisons.
 
-We considered leaving this to a sentence beside each table, which is what the December 9 deck and the December 6 manuscripts do. We also considered withholding the bounds in the calculation, as it already does when a draw has an undefined AUROC.
+The December 9 deck and December 6 manuscripts use a note beside the table to explain the limited family count. The existing paired report separately withholds bounds when a draw has an undefined AUROC.
 
 ## Decision
 
-Wherever a 95% paired interval appears, state how many groups were resampled and what a group is, in the same table, caption, or sentence.
+Wherever a 95% paired interval appears, name the resampling unit and state the number of distinct test groups available for resampling in the same table, caption, or sentence. For example, give the count as “350 genomic bins.” Record the group count separately from the number of requested and valid draws.
 
-When fewer than 20 groups were resampled, do not present the bounds as a 95% interval and do not describe the difference as above zero, below zero, or resolved. Show the difference, the differences at each training seed, and the group count, and say that the test set has too few groups for an interval. The saved report keeps what it computed.
+### Proposed cutoff for Mina’s review
 
-The floor is a convention. Twenty is proposed because below it one group is more than 5% of what is resampled, so a single unusual group can move a 2.5% tail by itself.
+The proposal would withhold the 95% bounds and any classification based on their position relative to zero when the test set has fewer than 20 resampling groups. The display would show the observed difference, the differences by training seed, and the group count with an explanation that the test set has too few groups for an interval under this rule. Twenty is a candidate reporting convention. Its choice and application are pending Mina’s review.
+
+If the rule is adopted, distinguish a small group count from undefined metric draws and from missing or untrained fits. Each condition answers a different question about the available evidence. Record any change to interval eligibility in a new report version and preserve the saved v1 reports.
 
 ## Consequences
 
-A reader can tell a wide test set from a narrow one without opening the report. Some held-out splits of the pair tables will have no interval to show, which is the accurate outcome when a split leaves a handful of groups. Displays that predate this record show the 4-family bounds with their group count and a sentence that they are not read as resolved. Marking such rows in the calculation needs a new report version, because a saved report is never replaced.
+The count lets readers see how many groups support an interval. The proposed cutoff would affect 22 of the 44 DAP-seq comparisons across the protein-held-out view and the both-held-out view that resamples families. The both-held-out view using genomic bins would meet the proposed group requirement. Check fit completion separately. The run record flags the DNA-held-out Interleaved Mamba comparisons because two fits did not train.
 
 ## Code and checks
 
-- [`partner_reporting._paired_rows`](../Code/shared_code/fusion/partner_reporting.py) records `groups` for each comparison, and [`test_partner_reporting.py`](../tests/test_partner_reporting.py) covers the bounds it withholds for undefined AUROC draws. That check is the nearest one to extend if the calculation starts to mark rows under the floor.
+- [`partner_reporting._paired_rows`](../Code/shared_code/fusion/partner_reporting.py) records `groups` for each comparison. [`test_partner_reporting.py`](../tests/test_partner_reporting.py) covers how it handles undefined AUROC draws and is the nearest check to extend if a group-count rule is adopted.
 - The glossary entry for the [95% paired interval](../glossary.md#scores-and-uncertainty) points here.
-- No automated check covers decks or manuscripts. Read each interval table for its group count before a meeting.
+- In deck and manuscript reviews, check that every paired interval shows the count and resampling unit together.

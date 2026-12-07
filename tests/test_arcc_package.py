@@ -33,7 +33,7 @@ class ArccPackageTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
-        self.parent = Path(self.temporary.name)
+        self.parent = Path(self.temporary.name).resolve()
         self.source = self.parent / "maintained"
         self.selection = self.parent / "original-selection"
         self.destination = self.parent / "new-execution"

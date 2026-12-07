@@ -21,7 +21,7 @@ class SwapResultTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.folder = Path(self.temp.name)
+        self.folder = Path(self.temp.name).resolve()
 
     def save(self, name, variant="concat", config=None, **fields):
         record = dict(benchmark="fixture", variant=variant,

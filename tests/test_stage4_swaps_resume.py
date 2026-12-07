@@ -40,7 +40,7 @@ class SwapResumeNotebookTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.code = self.root / "Code"
         self.original_dir = self.code / "stage4/results/phaseA" / BENCHMARK
         self.swap_root = self.code / "stage4/results/phaseB"
@@ -102,7 +102,10 @@ class SwapResumeNotebookTests(unittest.TestCase):
         return SimpleNamespace(test_score=0.4)
 
     def namespace(self, seed=0):
-        env = dict(
+        env = {"blf": SimpleNamespace(ENCODER_OF_MODALITY=ORIGINAL)}
+        for cell_id in ("swaps-run-mode", "swaps-settings"):
+            exec(compile(self.sources[cell_id], "fixture setup:" + cell_id, "exec"), env)
+        env.update(
             EXPERIMENT="encoder_swaps", RUN_TRAINING=True,
             READ_SAVED_RESULTS=False, SEED=seed, SELECTION_SEED=0,
             CACHE_REUSE_ONLY=False, CHECKPOINT_VALIDATOR=forbidden, FIT_PRODUCER=None,
@@ -111,7 +114,7 @@ class SwapResumeNotebookTests(unittest.TestCase):
             CACHE_ROOT=self.code / "stage3/embeddings", RESULTS_ROOT=self.swap_root,
             ORIGINAL_RESULTS={BENCHMARK: [self.original_dir]}, BENCHMARK_ROWS={},
             RESULT_PATHS=SimpleNamespace(fixed_historical_selection=False, selection_snapshot=None),
-            SWAPS=SWAPS, swap_plan=swap_plan,
+            SWAPS=SWAPS, swap_plan=swap_plan, swap_results=swap_results,
             CHUNK_SIZE=256, DTYPE=np.float16,
             tokens=SimpleNamespace(grid_resolution=lambda key: "nucleotide", summarize=forbidden,
                                    CacheVerification=lambda: object(), inspect_cache=forbidden,
@@ -124,12 +127,7 @@ class SwapResumeNotebookTests(unittest.TestCase):
             CACHE_VERIFICATION=object(),
             time=time, pd=pd, np=np, json=json, display=lambda value: None,
         )
-        env["cache_directory"] = lambda benchmark, key: env["CACHE_ROOT"] / benchmark / key
-        env["cache_is_read_only"] = lambda key: False
-        env["requested_variants"] = lambda modality, key: swap_results.swap_variants(
-            modality, grid=env["tokens"].grid_resolution(key) != "codon",
-        )
-        for cell_id in ("swaps-stream-defs", "swaps-training-defs"):
+        for cell_id in ("swaps-selection", "swaps-stream-defs", "swaps-training-defs"):
             exec(compile(self.sources[cell_id], "fixture orchestration definitions", "exec"), env)
         env["open_fit_streams"] = self.fake_open
         return env
@@ -203,8 +201,7 @@ class SwapResumeNotebookTests(unittest.TestCase):
 
     def test_nondefault_recipe_reaches_planning_and_both_result_readers(self):
         env = self.namespace(seed=2)
-        env.update(BATCH_SIZE=7, MAX_EPOCHS=17, CHANNELS=23, TCONV="appendix",
-                   swap_results=swap_results)
+        env.update(BATCH_SIZE=7, MAX_EPOCHS=17, CHANNELS=23, TCONV="appendix")
         expected = {**RECIPE, "batch_size": 7, "max_epochs": 17,
                     "channels": 23, "tconv": "appendix", "seed": 2}
         empty_plan = SimpleNamespace(runs=[], issues=[], rows=lambda: [],
@@ -464,7 +461,7 @@ class SwapResumeNotebookTests(unittest.TestCase):
                                       val_score=0.95 if seed == 0 else 0.02, test_score=0.23)
         env = self.namespace(1)
         self.execute_plan(env)
-        env.update(swap_results=swap_results, ENCODERS={
+        env.update(ENCODERS={
             key: SimpleNamespace(label=key) for key in (*ORIGINAL.values(), "rinalmo")
         })
         env["train"].Result = SimpleNamespace(load=lambda path: SimpleNamespace(
@@ -488,8 +485,9 @@ class SwapResumeNotebookTests(unittest.TestCase):
         table = env["benchmark_score_table"](BENCHMARK)
         self.assertEqual(original_reads, [1, 0])
         self.assertEqual(table.loc[("none", "BioLangFusion's own"), "validation-selected single score"], 0.88)
-        self.assertEqual(table.loc[("rna", "rinalmo"), "validation-selected single"], "unimodal:rna")
-        self.assertEqual(table.loc[("rna", "rinalmo"), "validation-selected single score"], 0.23)
+        replacement = ("rna", "RiNALMo Mega")
+        self.assertEqual(table.loc[replacement, "validation-selected single"], "unimodal:rna")
+        self.assertEqual(table.loc[replacement, "validation-selected single score"], 0.23)
 
         env["RESULT_PATHS"].fixed_historical_selection = True
         env["FIT_PLANS"][BENCHMARK].selected_singles.update(
