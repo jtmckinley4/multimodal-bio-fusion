@@ -640,6 +640,7 @@ def summarize(cache_dir):
 # vocabulary such as DNABERT-2's has no fixed rate and is deliberately absent.
 NUCLEOTIDES_PER_TOKEN = {
     "rnafm": 1, "rinalmo": 1, "hyenadna": 1,     # one token per nucleotide
+    "rinalmo_micro": 1, "rinalmo_giga": 1,
     "rnaernie": 1, "ernierna": 1, "nucleicbert": 1,
     "mrnafm": 3, "calm": 3,                      # one token per codon
 }

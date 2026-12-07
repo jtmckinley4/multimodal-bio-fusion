@@ -82,6 +82,13 @@ ENCODERS = {
         # tables by it; the checkpoint path and the note above identify the variant exactly.
         Encoder("rinalmo", "RiNALMo 150M", "RNA", "multimolecule/rinalmo-mega", "rna", 1024,
                 revision="5e3a682eb856148fe81f12a25301962c9ffaf0ed"),
+        # The other two sizes, with Mega's tokenizer and 1,022-token limit. They are fitted
+        # on E. coli only, beside Mega, to separate what RiNALMo's size contributes from
+        # what the DNA and protein streams contribute.
+        Encoder("rinalmo_micro", "RiNALMo Micro 33M", "RNA", "multimolecule/rinalmo-micro", "rna",
+                1024, revision="ad782877b5a334ebf7b6b9854a76837fabb25deb"),
+        Encoder("rinalmo_giga", "RiNALMo Giga 651M", "RNA", "multimolecule/rinalmo-giga", "rna",
+                1024, revision="2a71f6f98fb41dd2e6542a5e131d3778111d1468"),
         Encoder("mrnafm", "mRNA-FM", "RNA", "multimolecule/mrnafm", "rna", 1024, codon=True),
         Encoder("calm", "CaLM", "RNA", "multimolecule/calm", "rna", 1026,
                 revision="63fb4125a6139353defa40cbdb0c2f5e76a8cc75", codon=True),

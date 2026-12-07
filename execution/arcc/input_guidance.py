@@ -119,6 +119,29 @@ def describe_inputs(recipe, experiment="full"):
                 "python -B run_gtex_mamba.py --verify-inputs",
             ],
         }
+    if recipe == "rinalmo_sizes":
+        return {
+            "packaged": [
+                "Three-stream trainer, encoder registry, command-line launcher, Slurm wrapper, "
+                "six-row batch plan, Python package versions and the E. coli benchmark CSV. "
+                "No notebook, embeddings or reference fit is copied."
+            ],
+            "newton_needs": [
+                "Stage the pinned RiNALMo Micro and RiNALMo Giga weights, and the Nucleotide "
+                "Transformer v2 100M and ESM-2 8M weights, in the Hugging Face hub cache with "
+                "the guide's hf download commands.",
+                "Set ARCC_CACHE_ROOT to a directory for this recipe's E. coli caches and submit "
+                "the wrapper with --extract once on a GPU node. It builds four caches: DNA, "
+                "protein and one per RiNALMo size. Complete caches are read back, not rebuilt.",
+                "All six training jobs reuse those caches. New fit evidence belongs under "
+                "outputs/rinalmo-sizes-newton/ and logs under outputs/logs/. Preparation "
+                "updates manage source files only.",
+            ],
+            "verify": [
+                "python -B run_rinalmo_sizes.py --verify-only",
+                'python -B run_rinalmo_sizes.py --verify-inputs --cache-root "${ARCC_CACHE_ROOT:?}"',
+            ],
+        }
     if recipe == "coupled_mamba":
         return {
             "packaged": [
