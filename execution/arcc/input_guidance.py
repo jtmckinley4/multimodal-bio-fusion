@@ -89,6 +89,33 @@ def describe_inputs(recipe, experiment="full"):
                 'python -B run_prediction_heads.py --verify-inputs --cache-root "${ARCC_CACHE_ROOT:?}"',
             ],
         }
+    if recipe == "gtex_mamba":
+        return {
+            "packaged": [
+                "Three-stream trainer, the interleaved Mamba aggregation, the pilot cache "
+                "extraction, command-line launcher, Slurm wrapper, twelve-row batch plan, "
+                "Python package versions and the published GTEx pilot table. No notebook, "
+                "embeddings or previous fit is copied."
+            ],
+            "newton_needs": [
+                "Stage the pinned Nucleotide Transformer v2 100M and ESM-2 150M weights in "
+                "the Hugging Face hub cache with the guide's hf download commands. "
+                "Extraction runs offline.",
+                "Run the extraction job once on a GPU node. It embeds the pilot's DNA, RNA "
+                "and protein streams into inputs/gtex_caches/ and records the sources, crops "
+                "and runtime in extraction.json. The pilot's caches are not in the "
+                "repository, so no training job can start before it finishes.",
+                "All twelve training jobs reuse that one completed extraction. A fit is "
+                "refused if the pilot table or the recorded runtime changed after it.",
+                "New fit evidence belongs under outputs/gtex-mamba-newton/ and logs under "
+                "outputs/logs/. Preparation updates manage source files only; staged caches "
+                "and outputs remain outside the update inventory.",
+            ],
+            "verify": [
+                "python -B run_gtex_mamba.py --verify-only",
+                "python -B run_gtex_mamba.py --verify-inputs",
+            ],
+        }
     if recipe == "coupled_mamba":
         return {
             "packaged": [

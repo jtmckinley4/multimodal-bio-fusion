@@ -13,6 +13,9 @@ An easy way to follow the commands is to keep the guide for the experiment youâ€
 - [Coupled Mamba fits](coupled_mamba/README.md)
 - [Prediction-head fits](prediction_heads/README.md)
 - [DNA, ligand and NPInter partner-table fits](pair_tables/README.md)
+- [GTEx interleaved Mamba fits](gtex_mamba/README.md)
+
+New to Newton? [Your first Newton run](first_run.md) is the order to do things in, for the four recipes behind Mina's December 5 email, her prediction-head plan and her Overleaf comments.
 
 Already uploaded the workspace? [Start a new Newton session](#enter-the-uploaded-workspace) to use it. If youâ€™ve changed the files, go to [Update an existing workspace](#update-an-existing-workspace).
 

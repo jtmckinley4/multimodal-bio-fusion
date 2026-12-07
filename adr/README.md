@@ -16,6 +16,7 @@ Use [Run records](../docs/run-records.md#apply-the-provenance-workflow) for what
 | [0006. Show the named references beside every reported result](0006-show-named-references-beside-every-reported-result.md) | Proposed |
 | [0007. State current results in reader-facing files and keep change history in run records](0007-state-current-results-and-keep-history-in-run-records.md) | Proposed |
 | [0008. State the number of resampled groups beside every paired interval](0008-state-resampled-groups-beside-every-paired-interval.md) | Proposed |
+| [0009. Fit the matched reference, or say the comparison has none](0009-fit-the-matched-reference-or-say-the-comparison-has-none.md) | Proposed |
 
 ## Add or update a decision
 
