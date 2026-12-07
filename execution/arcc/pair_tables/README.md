@@ -1,10 +1,10 @@
 # DNA, ligand, NPInter and ROBIN partner-table fits on Newton
 
-This recipe covers RNA–protein interactions (Step 7, `npinter-matched`), protein–small-molecule affinity (Step 8, `davis` and `kiba`), the team’s DNA–protein binding extension (`dapseq`), and RNA–small-molecule binding from the ROBIN screen (`robin-rna`), which Mina asked for on 2026-12-05. The [Stage 4 protocol map](../../../Code/stage4/README.md#organize-the-preparation-notebooks-around-questions) gives Mina’s step names. Each table embeds every entity once, then fits six models for each of three splits and three training seeds, giving **54 fits in nine training jobs per table**, 270 fits across the five tables. RPI2241 has its own [Newton recipe](../partner_tasks/README.md).
+This recipe covers RNA–protein interactions (Step 7, `npinter-matched`), protein–small-molecule affinity (Step 8, `davis` and `kiba`), the team’s DNA–protein binding extension (`dapseq`), and RNA–small-molecule binding from the ROBIN screen, which Mina asked for on 2026-12-05, as hit calls (`robin-rna`) and as the microarray Z-score those calls were made from (`robin-rna-signal`). The [Stage 4 protocol map](../../../Code/stage4/README.md#organize-the-preparation-notebooks-around-questions) gives Mina’s step names. Each table embeds every entity once, then fits six models for each of three splits and three training seeds, giving **54 fits in nine training jobs per table**, 324 fits across the six tables. RPI2241 has its own [Newton recipe](../partner_tasks/README.md).
 
 Follow the [shared Newton guide](../README.md) for account access, binary file transfer, Conda, Slurm allocation and monitoring. The [partner-task notebook](../../../Code/stage4/partner_tasks.ipynb) explains the experiment and reads the results; use the dedicated launcher below for these batches. Repository-relative links in a copied README refer to the maintained checkout.
 
-## The five tables
+## The six tables
 
 | Table | Left side and encoder | Right side and encoder | Pairs | Prediction target |
 | --- | --- | --- | --- | --- |
@@ -13,14 +13,17 @@ Follow the [shared Newton guide](../README.md) for account access, binary file t
 | `kiba` | 229 proteins, ESM-2 150M | 2,068 ligands, ChemBERTa 77M | 117,657 | Measured KIBA score |
 | `npinter-matched` | 6,147 RNAs, RiNALMo Mega | 327 proteins, ESM-2 150M | 22,516 | Binding label (11,258 observed positives, 11,258 degree-matched sampled negatives) |
 | `robin-rna` | 25 structured RNAs, RiNALMo Mega | 4,818 compounds, ChemBERTa 77M | 6,812 | Binding label (3,406 measured hits, 3,406 measured non-hits) |
+| `robin-rna-signal` | 25 structured RNAs, RiNALMo Mega | 24,572 compounds, ChemBERTa 77M | 356,234 | Measured microarray Z-score (`Z_final`), not an affinity |
 
-DAP-seq pairs 201 bp DNA windows with transcription factors. Positive windows are centered on peak summits. Sampled negative windows come from the same chromosome, are GC matched, and are kept away from the factor’s recorded peaks. DNA windows group by 10 kb genomic bin and factors by family. The other tables group by exact sequence or exact SMILES. Binding tables are scored by AUROC and average precision (shown as AUPRC). Affinity tables use Spearman correlation, concordance index and RMSE. About 71% of the DAVIS labels sit at the assay floor of 5.0, so its rank scores need the caution the notebook describes.
+DAP-seq pairs 201 bp DNA windows with transcription factors. Positive windows are centered on peak summits. Sampled negative windows come from the same chromosome, are GC matched, and are kept away from the factor’s recorded peaks. DNA windows group by 10 kb genomic bin and factors by family. The other tables group by exact sequence or exact SMILES. Binding tables are scored by AUROC and average precision (shown as AUPRC). Affinity tables use Spearman correlation, concordance index and RMSE, and so does `robin-rna-signal`, whose continuous label is array signal and not an affinity. About 71% of the DAVIS labels sit at the assay floor of 5.0, so its rank scores need the caution the notebook describes.
 
-The 1,024-token setting lets RiNALMo Mega and ESM-2 150M keep up to 1,022 content tokens after framing tokens. For `npinter-matched`, 5,017 of the 6,147 RNA sequences (82%) exceed 1,022 nucleotides, with a median length of 2,209. Their embeddings represent the first 1,022 nucleotides. The same content limit is reached by 263 of 968 RPI2241 RNA cache entries. Among the proteins, 70 in DAVIS, 42 in KIBA and 41 in `npinter-matched` exceed 1,022 residues. No `robin-rna` entity reaches its limit on either side. Cache counts include entities that reach the limit exactly and entities that were truncated. Keep those counts with each result. With both partners held out, `npinter-matched` keeps 100 validation pairs and 351 test pairs, and `robin-rna` keeps 150 and 160 from 3,205 discarded crossing pairs; both are small enough that the dual-disjoint result is a different experiment from the single-sided ones rather than a stricter version of them.
+The 1,024-token setting lets RiNALMo Mega and ESM-2 150M keep up to 1,022 content tokens after framing tokens. For `npinter-matched`, 5,017 of the 6,147 RNA sequences (82%) exceed 1,022 nucleotides, with a median length of 2,209. Their embeddings represent the first 1,022 nucleotides. The same content limit is reached by 263 of 968 RPI2241 RNA cache entries. Among the proteins, 70 in DAVIS, 42 in KIBA and 41 in `npinter-matched` exceed 1,022 residues. No `robin-rna` or `robin-rna-signal` entity reaches its limit on either side. Cache counts include entities that reach the limit exactly and entities that were truncated. Keep those counts with each result. With both partners held out, `npinter-matched` keeps 100 validation pairs and 351 test pairs, and `robin-rna` keeps 150 and 160 from 3,205 discarded crossing pairs; both are small enough that the dual-disjoint result is a different experiment from the single-sided ones rather than a stricter version of them.
 
-`robin-rna` is the only table here whose negatives were measured. A zero in the ROBIN matrix is a compound that went onto the array against that target and did not bind, so the table carries `measured_negative` rows and adds no sampled negatives. The screen is 0.6% positive, so its non-hits are subsampled to one per hit of the same target, which makes the balance comparable with `dapseq` and `npinter-matched` and means a precision score on this table is not a precision score on the screen. Its 567,442 screened pairs and 46,858 unscreened cells are recorded in the table's `dataset.json`. Two of the 27 RNA targets are not in the table: `RRE2B_MeA` writes two methylated adenosines as `(m6A)`, and `ENE_A9` is two strands in one field. Targets group by name without a `_wt`, `_mut`, `_SS` or `_MeA` suffix, which keeps the KLF6 and proline point mutants and the two BCL_XL constructs together, giving 22 groups over 25 targets. Compounds group by exact SMILES. Nothing on either side reaches the token limit: the longest target is 84 nucleotides and the longest SMILES string 284 characters, so `robin-rna` is the one RNA table here with no truncation to carry beside its result.
+`robin-rna` is the only table here whose negatives were measured. A zero in the ROBIN matrix is a compound that went onto the array against that target and did not bind, so the table carries `measured_negative` rows and adds no sampled negatives. The screen is 0.6% positive, so its non-hits are subsampled to one per hit of the same target, which makes the balance comparable with `dapseq` and `npinter-matched` and means a precision score on this table is not a precision score on the screen. Its 567,442 screened pairs and 46,858 unscreened cells are recorded in the table's `dataset.json`. Two of the 27 RNA targets are not in the table: `RRE2B_MeA` writes two methylated adenosines as `(m6A)`, and `ENE_A9` is two strands in one field. Targets group by name without a `_wt`, `_mut`, `_SS` or `_MeA` suffix, which keeps the KLF6 and proline point mutants and the two BCL_XL constructs together, giving 22 groups over 25 targets. Compounds group by exact SMILES. Nothing on either side reaches the token limit: the longest target is 84 nucleotides and the longest SMILES string 284 characters, so `robin-rna` is one of the two RNA tables here with no truncation to carry beside its result.
 
-Start with `dapseq`. It is the task Mina asked for first, and each table runs independently. `robin-rna` is the cheapest of the five, 6,812 pairs and 4,843 entities, so it is the quickest way to a complete nine-job panel. `npinter-matched` is the lowest priority because of the truncation above.
+`robin-rna-signal` is the same screen read as a measurement. Its label is `Z_final`, the Z-score the release thresholded to call its hits, for every screened pair of the same 25 targets whose treated-spot coefficient of variation is under 130% in absolute value. That cap is this project's and the release states none: it removes 211,208 of the 567,442 screened pairs, 1,201 of them for having no recorded CV, and it is set where it removes no pair the release calls a hit. The 356,234 pairs left run from -61.97 to 55.38 with mean 0.016 and standard deviation 1.41, and 3,644 of them (1.0%) reach the published threshold of 3. Read a score on this table with two things in mind. First, a Z-score under no binding is unit-variance noise, and 98% of these labels lie within 3 of zero, so most of the variance is not signal a model could explain and a rank correlation here will be low even for a model that ranks every binder correctly. Second, the hit calls are not the threshold alone: 238 pairs in this table reach it and are called non-hits by the release, under a further criterion it does not publish, so this table and `robin-rna` ask opposite things of a model on those pairs. Neither table contains the other. All 3,406 hits of `robin-rna` are here, 1,190 of its 3,406 non-hits are removed by the cap, and one of its non-hits is at the threshold here. Targets, dropped targets and groups are the ones `robin-rna` uses, and the longest SMILES string is 374 characters. With both partners held out it keeps 8,698 validation and 7,673 test pairs from 167,272 discarded crossing pairs. Every count is in the table's `dataset.json`.
+
+Start with `dapseq`. It is the task Mina asked for first, and each table runs independently. `robin-rna` is the cheapest of the six, 6,812 pairs and 4,843 entities, so it is the quickest way to a complete nine-job panel. `robin-rna-signal` is the largest, about three times KIBA's pairs, so queue it after `robin-rna` has returned a timing. `npinter-matched` is the lowest priority because of the truncation above.
 
 ## Stage the tables
 
@@ -33,6 +36,7 @@ Preparation copies source only. After the upload folder exists, copy the built t
 | `Code/stage4/data/pairs/kiba/` | `inputs/kiba/` |
 | `Code/stage4/data/pairs/npinter-matched/` | `inputs/npinter-matched/` |
 | `Code/stage4/data/pairs/robin-rna/` | `inputs/robin-rna/` |
+| `Code/stage4/data/pairs/robin-rna-signal/` | `inputs/robin-rna-signal/` |
 
 Each folder holds `dataset.json`, `pairs.csv`, `groups.json` and the two entity files. The launcher compares the parsed pairs and labels, split row order and ordered encoder inputs with the [input identity](input-identity.json). [`record_table_identity.py`](record_table_identity.py) is what produced each of those entries from the built table, and `--check` re-derives one without writing, which is how to find out whether a rebuilt table has gone out of step with the record before uploading anything:
 
@@ -46,7 +50,7 @@ python -B execution/arcc/pair_tables/record_table_identity.py robin-rna --check
 ```powershell
 $upload = "../ARCC Pair Tables Newton"
 python -B execution/arcc/prepare.py pair_tables --destination "$upload"
-foreach ($table in "dapseq", "davis", "kiba", "npinter-matched", "robin-rna") {
+foreach ($table in "dapseq", "davis", "kiba", "npinter-matched", "robin-rna", "robin-rna-signal") {
   Copy-Item -LiteralPath "Code/stage4/data/pairs/$table" -Destination "$upload/inputs" -Recurse
 }
 ```
@@ -64,7 +68,7 @@ ARCC Pair Tables Newton/
   source-snapshot.json
   Code/shared_code/
   inputs/
-    dapseq/   davis/   kiba/   npinter-matched/   robin-rna/
+    dapseq/   davis/   kiba/   npinter-matched/   robin-rna/   robin-rna-signal/
     pair_entities/            written by extraction
   outputs/
     logs/
@@ -108,7 +112,7 @@ hf download multimolecule/rinalmo-mega --revision 5e3a682eb856148fe81f12a2530196
   config.json tokenizer_config.json vocab.txt model.safetensors
 ```
 
-`dapseq` needs HyenaDNA and ESM-2 150M; `davis` and `kiba` need ESM-2 150M and ChemBERTa; `npinter-matched` needs RiNALMo and ESM-2 150M; `robin-rna` needs RiNALMo and ChemBERTa, both already in the four commands above, so it adds no download. The ESM-2 150M and RiNALMo revisions are the ones the RPI2241 extraction pinned, so those two downloads find the files already staged. The HyenaDNA, RiNALMo and ChemBERTa revisions are the ones in the encoder registry. ChemBERTa publishes its weights at this revision as `pytorch_model.bin` only. Run `hf download` on Newton itself: this version of the hub client keeps the downloaded files in a shared `blobs` folder beside the `models--*` folders, so copying a `models--*` folder from another machine leaves broken links.
+`dapseq` needs HyenaDNA and ESM-2 150M; `davis` and `kiba` need ESM-2 150M and ChemBERTa; `npinter-matched` needs RiNALMo and ESM-2 150M; `robin-rna` and `robin-rna-signal` need RiNALMo and ChemBERTa, both already in the four commands above, so they add no download. The ESM-2 150M and RiNALMo revisions are the ones the RPI2241 extraction pinned, so those two downloads find the files already staged. The HyenaDNA, RiNALMo and ChemBERTa revisions are the ones in the encoder registry. ChemBERTa publishes its weights at this revision as `pytorch_model.bin` only. Run `hf download` on Newton itself: this version of the hub client keeps the downloaded files in a shared `blobs` folder beside the `models--*` folders, so copying a `models--*` folder from another machine leaves broken links.
 
 ## Embed the entities once per table
 
@@ -130,7 +134,7 @@ The job writes `inputs/pair_entities/<table>/extraction.json` before the first s
 
 ## Submit the nine training jobs for a table
 
-`batches.tsv` lists the 45 table, split and seed combinations, nine per table, counted from row 0:
+`batches.tsv` lists the 54 table, split and seed combinations, nine per table, counted from row 0:
 
 | Table | Rows |
 | --- | --- |
@@ -139,6 +143,7 @@ The job writes `inputs/pair_entities/<table>/extraction.json` before the first s
 | `kiba` | 18 to 26 |
 | `npinter-matched` | 27 to 35 |
 | `robin-rna` | 36 to 44 |
+| `robin-rna-signal` | 45 to 53 |
 
 Queue one array per table with its extraction as the success dependency. Each job requests one H100 and the launcher checks the allocated GPU. Set `PAIR_MAX_CONCURRENT` to the number of H100s this array may hold at once, taking other Newton work into account.
 
@@ -154,12 +159,12 @@ Each job fits the two single-partner baselines, pooled concatenation, bilinear s
 
 The training-label baseline predicts from each partner’s training labels without reading sequences. For binding, the degree baseline multiplies the two partners’ smoothed shares of positive training pairs. For affinity, the baseline averages their smoothed mean training affinities.
 
-No timing exists for these tables on any machine. KIBA has about 85,000 training pairs with proteins up to the token cap, so size its walltime from the `dapseq` and `davis` logs before submitting it. `robin-rna` is the smallest, about 4,800 training pairs over 25 short RNAs and 4,818 short SMILES strings, so run it first if a walltime estimate is needed cheaply.
+No timing exists for these tables on any machine. KIBA has about 85,000 training pairs with proteins up to the token cap, so size its walltime from the `dapseq` and `davis` logs before submitting it. `robin-rna` is the smallest, about 4,800 training pairs over 25 short RNAs and 4,818 short SMILES strings, so run it first if a walltime estimate is needed cheaply. `robin-rna-signal` has about 250,000 training pairs with one side held out, roughly three times KIBA's, over the same 25 short RNAs and 24,572 short SMILES strings, so size its walltime from the KIBA and `robin-rna` logs. Its extraction embeds all 24,572 compounds, against the 4,818 that `robin-rna` reads, and the two tables keep separate caches.
 
 A table's first training job creates `outputs/pair-tables-newton/<table>/run-inputs.json`, binding the source snapshot, the table, the extraction record and cache files, all three splits, the settings and the observed environment. Later jobs for that table must match it. A retry reuses arms already completed in this Newton run; a fit without the link to this run is refused, and a new extraction cannot replace the caches of a table that already has a run record.
 
 ## Retain and return the new evidence
 
-Each fit is saved at `outputs/pair-tables-newton/<table>/held_out_<split>/<arm>__seed<seed>.json`. Scheduler logs are `outputs/logs/pairs-<job-id>.out` and `.err`; the package environment is saved as `outputs/logs/environment-<job-id>.txt`. Expect six completed fit records per job and 54 per table, 270 across the five tables; a submission or job count is not evidence that a grid completed.
+Each fit is saved at `outputs/pair-tables-newton/<table>/held_out_<split>/<arm>__seed<seed>.json`. Scheduler logs are `outputs/logs/pairs-<job-id>.out` and `.err`; the package environment is saved as `outputs/logs/environment-<job-id>.txt`. Expect six completed fit records per job and 54 per table, 324 across the six tables; a submission or job count is not evidence that a grid completed.
 
 Return the whole `outputs/pair-tables-newton/` directory, including each `run-inputs.json`, with the scheduler and environment logs, `input-identity.json`, `source-snapshot.json`, each table's `extraction.json` and each cache's `entities.json`, and the matching source package. The cache shards can stay on Newton. Place the returned fits in their own local folder, such as `Code/stage4/results/newton_pair_tables/`. Statistical comparison and interpretation are a separate analysis of the saved predictions. `npinter-matched` supports the RNA and protein comparison in `Gantt`/`Details` task 47 and the affinity tables support task 48. The DNA with binding protein and RNA with small molecule tables have no Gantt ID yet; both follow Mina's requests. Preparation does not mark any task complete.

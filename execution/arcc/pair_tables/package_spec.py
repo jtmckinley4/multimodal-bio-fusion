@@ -44,8 +44,9 @@ SHARED = (
     "Code/shared_code/fusion/token_embeddings.py",
 )
 # DNA with binding protein, the two protein with ligand affinity tables, the larger RNA
-# with binding protein table, then RNA with small molecule.
-TABLES = ("dapseq", "davis", "kiba", "npinter-matched", "robin-rna")
+# with binding protein table, then RNA with small molecule twice: the hit calls, and the
+# microarray Z-score they were made from.
+TABLES = ("dapseq", "davis", "kiba", "npinter-matched", "robin-rna", "robin-rna-signal")
 DIRECTORIES = ("inputs", "outputs/logs", "outputs/pair-tables-newton")
 
 

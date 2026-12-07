@@ -1,0 +1,128 @@
+{
+  "schema": "pair-dataset.v2",
+  "name": "robin-rna-signal",
+  "kind": "affinity",
+  "summary": {
+    "name": "robin-rna-signal",
+    "kind": "affinity",
+    "pairs": 356234,
+    "left_entities": 25,
+    "right_entities": 24572,
+    "left_groups": 22,
+    "right_groups": 24503,
+    "pairs_per_left": [
+      5658,
+      18303
+    ],
+    "pairs_per_right": [
+      2,
+      25
+    ],
+    "provenance": {
+      "measured_positive": 356234
+    },
+    "density": 0.579902,
+    "note": "Small-molecule microarray Z-score (Z_final) for 25 RNA targets against a 24572-compound library, one value per screened pair whose treated-spot CV is under 130 in absolute value. That cap is this project's and removes 211208 of 567442 screened pairs. The label is array signal in standard deviations and is not an affinity. The release calls a hit from Z_final of at least 3 and a further criterion it does not publish: 238 pairs in this table reach the threshold and are called non-hits.",
+    "endpoint": "microarray Z-score (Z_final)",
+    "label_range": [
+      -61.9729,
+      55.3837
+    ],
+    "label_mean": 0.0159,
+    "label_sd": 1.4054,
+    "at_floor": 1,
+    "at_floor_share": 0.0
+  },
+  "groups": {
+    "file": "groups.json",
+    "rule": {
+      "left": "declared by the builder",
+      "right": "declared by the builder"
+    },
+    "counts": {
+      "left": 22,
+      "right": 24503
+    },
+    "known_gap": "similar but non-identical sequences are not grouped unless the builder grouped them; cluster by identity before the reported runs"
+  },
+  "sides": {
+    "left": {
+      "modality": "rna",
+      "file": "rna.fasta",
+      "written_as": "T mapped to U",
+      "entities": 25
+    },
+    "right": {
+      "modality": "ligand",
+      "file": "ligand.smi",
+      "written_as": "SMILES, as published",
+      "entities": 24572
+    }
+  },
+  "negative_sampling": null,
+  "construction": {
+    "source": "ROBIN small-molecule microarray release (Yazdani et al., MIT license)",
+    "signal_file": {
+      "name": "SMM_Zscore_CV.csv",
+      "sha256": "0a9b3c0d6c8918b3c3d66c6d11b939092118581af94ac048734f2e3f743d7945"
+    },
+    "biomolecule": "RNA",
+    "label": "Z_final, as published, one value per pair",
+    "targets_screened": 27,
+    "targets_kept": 25,
+    "library_compounds": 24572,
+    "screened_pairs": 567442,
+    "unscreened_pairs_excluded": 46858,
+    "cv_cap": {
+      "column": "CV_treated, percent",
+      "kept_when": "absolute value below 130",
+      "max_abs_cv": 130.0,
+      "declared_by": "this project; the release states no cap",
+      "pairs_removed": 211208,
+      "of_which_cv_missing": 1201,
+      "pairs_kept": 356234,
+      "mean_label_kept": 0.0159,
+      "mean_label_removed": -0.0292,
+      "share_at_threshold_kept": 0.010229,
+      "share_at_threshold_screened": 0.008778
+    },
+    "hit_calls": {
+      "published_threshold": "Z_final of at least 3",
+      "further_criterion": "applied by the release and not published",
+      "screened": {
+        "called_hits": 3406,
+        "at_threshold": 4981,
+        "at_threshold_called_non_hit": 1575,
+        "called_hits_below_threshold": 0
+      },
+      "in_this_table": {
+        "called_hits": 3406,
+        "at_threshold": 3644,
+        "at_threshold_called_non_hit": 238
+      },
+      "observed_rule": {
+        "rule": "Z_final >= 3 and Z_score_treated >= 3 and 0 <= CV_treated < 130",
+        "screened_pairs_where_rule_and_call_differ": 0,
+        "standing": "counted on this release at build time; not stated by its authors"
+      },
+      "hit_call_table": {
+        "table": "robin-rna",
+        "pairs": 6812,
+        "hits_absent_from_signal_table": 0,
+        "non_hits_absent_from_signal_table": 1190,
+        "non_hits_at_threshold_in_signal_table": 1
+      }
+    },
+    "group_rule": "target name without a _wt, _mut, _SS or _MeA suffix; ligands by exact SMILES"
+  },
+  "duplicates_removed": 0,
+  "dropped_records": {
+    "count": 2,
+    "reason": "a sequence carried letters its alphabet does not have, or was empty; the record was not repaired",
+    "headers": [
+      "ENE_A9: AAAAAAAAA AND GGCUGGGUUUUUCCUUCGAAAGAAGGUUUUUAUCCCAGUC",
+      "RRE2B_MeA: UGGGCGCAGUGUCAUUG(M6A)CGCUG(M6A)CGGUACA"
+    ]
+  },
+  "note": "Small-molecule microarray Z-score (Z_final) for 25 RNA targets against a 24572-compound library, one value per screened pair whose treated-spot CV is under 130 in absolute value. That cap is this project's and removes 211208 of 567442 screened pairs. The label is array signal in standard deviations and is not an affinity. The release calls a hit from Z_final of at least 3 and a further criterion it does not publish: 238 pairs in this table reach the threshold and are called non-hits."
+}

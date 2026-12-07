@@ -52,7 +52,7 @@ Claude outputs/
 # Stage 4 partner tasks: entity embedding caches, which are derived and over a gigabyte.
 # Rebuild them with partner_tasks.ipynb at RUN_EXTRACTION = True; they depend only on the
 # built tables and the encoder revision, both of which are recorded.
-# The built tables themselves (Code/stage4/data/pairs, 31 MB) ARE tracked: rebuilding them
+# The built tables themselves (Code/stage4/data/pairs, 60 MB) ARE tracked: rebuilding them
 # needs external downloads (RPIMotif, Harvard Dataverse 5219748 and 5255037, GSE60143 with
 # TAIR10) that can change under us, and the tables are the scientific artifact.
 /Code/stage4/cache/

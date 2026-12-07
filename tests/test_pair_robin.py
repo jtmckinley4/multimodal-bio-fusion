@@ -1,9 +1,12 @@
-"""Checks on the ROBIN table builder: which cells become labels, and how targets group."""
+"""Checks on the ROBIN table builders: which cells become labels, and how targets group."""
 
+import json
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "Code"))
@@ -12,6 +15,9 @@ from shared_code.fusion import pair_robin, pair_sources  # noqa: E402
 
 SOURCES = ROOT / "Code/stage4/data/robin"
 TRACKED = ROOT / "Code/stage4/data/pairs/robin-rna"
+TRACKED_SIGNAL = ROOT / "Code/stage4/data/pairs/robin-rna-signal"
+# The signal file as downloaded from the ROBIN repository at commit 2174e609.
+SIGNAL_SHA256 = "0a9b3c0d6c8918b3c3d66c6d11b939092118581af94ac048734f2e3f743d7945"
 
 # Four targets: two RNA variants of one another, one RNA that stands alone, one DNA. The
 # fifth carries a methylated base written the way the release writes it.
@@ -34,6 +40,40 @@ c-04,CCCl,0,0,,0,0
 c-05,CCBr,0,1,0,0,0
 c-06,CCF,0,0,0,0,1
 """
+
+
+# The signal behind the matrix above, as (Z_final, Z_score_treated, CV_treated) per screened
+# cell. A cell not named here is an ordinary one: a hit sits clear of every bound and a
+# non-hit sits near zero. The named cells are the ones the builder has to treat differently.
+ORDINARY = {1: (4.0, 3.5, 15.0), 0: (0.5, 0.4, 12.0)}
+NAMED = {
+    ("KLF6_wt", "c-03"): (5.2, 4.0, 140.0),    # over the threshold, called a non-hit, too noisy
+    ("KLF6_wt", "c-04"): (3.5, 1.0, 20.0),     # over the threshold, called a non-hit, quiet
+    ("KLF6_wt", "c-05"): (-0.4, -0.2, -35.0),  # mean below background: a negative CV
+    ("KLF6_wt", "c-06"): (0.2, 0.1, None),     # screened, with no CV recorded
+    ("KLF6_mut", "c-01"): (0.1, 0.0, 250.0),   # replicates that disagree about a mean near zero
+}
+
+
+def signal_text(named=NAMED, unscreened=()):
+    """The signal file that belongs with ``HITS``, with any cells named differently."""
+    lines = HITS.strip().splitlines()
+    targets = [column[: -len("_hit")] for column in lines[0].split(",")[2:]]
+    header = ["Name", "Smile"]
+    for target in targets:
+        header += [f"{target}_CV_treated", f"{target}_Z_final", f"{target}_Z_score_treated"]
+    rows = [",".join(header)]
+    for line in lines[1:]:
+        compound, smile, *cells = line.split(",")
+        row = [compound, smile]
+        for target, cell in zip(targets, cells):
+            if cell == "" or (target, compound) in unscreened:
+                row += ["", "", ""]
+                continue
+            z, z_treated, cv = named.get((target, compound), ORDINARY[int(cell)])
+            row += ["" if cv is None else str(cv), str(z), str(z_treated)]
+        rows.append(",".join(row))
+    return "\n".join(rows) + "\n"
 
 
 class RobinBuilderTests(unittest.TestCase):
@@ -131,6 +171,127 @@ class RobinBuilderTests(unittest.TestCase):
             pair_robin.build_robin_pairs(broken)
 
 
+class RobinSignalBuilderTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.data = Path(temporary.name)
+        (self.data / "SMM_Sequence_Table_hit_rates.csv").write_text(TARGETS, encoding="utf-8")
+        (self.data / "SMM_Target_Hits.csv").write_text(HITS, encoding="utf-8")
+        (self.data / "SMM_Zscore_CV.csv").write_text(signal_text(), encoding="utf-8")
+
+    def labels(self, frame):
+        return {(row.left, row.right): row.label for row in frame.pairs.itertuples(index=False)}
+
+    def test_every_kept_pair_carries_its_z_score_and_is_declared_as_one(self):
+        frame = pair_robin.build_robin_signal(self.data)
+        labels = self.labels(frame)
+        self.assertEqual(frame.name, "robin-rna-signal")
+        self.assertEqual(frame.kind, "affinity")
+        self.assertEqual((frame.modality("left"), frame.modality("right")), ("rna", "ligand"))
+        self.assertEqual(set(frame.pairs["endpoint"]), {"microarray Z-score (Z_final)"})
+        self.assertEqual(set(frame.pairs["provenance"]), {"measured_positive"})
+        # A hit and a non-hit are both rows, each with the value the array gave.
+        self.assertEqual(labels[("TERRA", "c-01")], 4.0)
+        self.assertEqual(labels[("TERRA", "c-03")], 0.5)
+        self.assertEqual(labels[("KLF6_wt", "c-04")], 3.5)
+        # Unscreened cells are absent, exactly as in the hit-call table.
+        self.assertNotIn(("TERRA", "c-02"), labels)
+        self.assertNotIn(("TERRA", "c-04"), labels)
+        self.assertEqual(frame.construction["screened_pairs"], 16)
+        self.assertEqual(frame.construction["unscreened_pairs_excluded"], 2)
+
+    def test_the_cap_removes_noisy_and_unmeasured_pairs_and_counts_them(self):
+        frame = pair_robin.build_robin_signal(self.data)
+        labels = self.labels(frame)
+        cap = frame.construction["cv_cap"]
+        self.assertEqual(cap["max_abs_cv"], 130.0)
+        self.assertIn("this project", cap["declared_by"])
+        self.assertNotIn(("KLF6_wt", "c-03"), labels)     # CV 140
+        self.assertNotIn(("KLF6_mut", "c-01"), labels)    # CV 250
+        self.assertNotIn(("KLF6_wt", "c-06"), labels)     # no CV to hold against the cap
+        # A negative CV is a mean below background, and its size is what the cap reads.
+        self.assertEqual(labels[("KLF6_wt", "c-05")], -0.4)
+        self.assertEqual((cap["pairs_removed"], cap["of_which_cv_missing"], cap["pairs_kept"]),
+                         (3, 1, 13))
+        self.assertEqual(len(frame.pairs), 13)
+        # The cap takes more low-signal pairs or more high-signal ones, and says which.
+        self.assertAlmostEqual(cap["mean_label_removed"], (5.2 + 0.2 + 0.1) / 3, places=4)
+
+    def test_the_cap_is_a_declared_setting_and_a_pair_at_the_cap_is_out(self):
+        tight = pair_robin.build_robin_signal(self.data, max_abs_cv=20)
+        self.assertNotIn(("KLF6_wt", "c-04"), self.labels(tight))    # CV exactly 20
+        self.assertIn(("TERRA", "c-01"), self.labels(tight))         # CV 15
+        self.assertEqual(tight.construction["cv_cap"]["max_abs_cv"], 20.0)
+        loose = pair_robin.build_robin_signal(self.data, max_abs_cv=300)
+        self.assertEqual(loose.construction["cv_cap"]["pairs_removed"], 1)
+        self.assertIn(("KLF6_wt", "c-03"), self.labels(loose))
+        with self.assertRaisesRegex(ValueError, "cap must be positive"):
+            pair_robin.build_robin_signal(self.data, max_abs_cv=0)
+
+    def test_pairs_over_the_threshold_that_the_release_calls_non_hits_are_counted(self):
+        calls = pair_robin.build_robin_signal(self.data).construction["hit_calls"]
+        self.assertEqual(calls["screened"], {"called_hits": 5, "at_threshold": 7,
+                                             "at_threshold_called_non_hit": 2,
+                                             "called_hits_below_threshold": 0})
+        # One of the two fails the cap; the other stays, and the two tables disagree on it.
+        self.assertEqual(calls["in_this_table"], {"called_hits": 5, "at_threshold": 6,
+                                                  "at_threshold_called_non_hit": 1})
+        self.assertIn("not published", calls["further_criterion"])
+        self.assertEqual(calls["observed_rule"]["screened_pairs_where_rule_and_call_differ"], 0)
+
+    def test_a_call_the_observed_rule_does_not_reproduce_is_counted_not_hidden(self):
+        # A quiet pair over both thresholds that the release nevertheless calls a non-hit.
+        named = {**NAMED, ("KLF6_wt", "c-04"): (3.5, 3.2, 20.0)}
+        (self.data / "SMM_Zscore_CV.csv").write_text(signal_text(named), encoding="utf-8")
+        calls = pair_robin.build_robin_signal(self.data).construction["hit_calls"]
+        self.assertEqual(calls["observed_rule"]["screened_pairs_where_rule_and_call_differ"], 1)
+
+    def test_both_tables_keep_drop_and_group_the_same_targets(self):
+        signal = pair_robin.build_robin_signal(self.data)
+        binary = pair_robin.build_robin_pairs(self.data, negatives_per_positive=9)
+        self.assertEqual(signal.left_sequences, binary.left_sequences)
+        self.assertEqual(signal.dropped_records, binary.dropped_records)
+        self.assertEqual({name: signal.group_of("left", name) for name in signal.left_sequences},
+                         {name: binary.group_of("left", name) for name in binary.left_sequences})
+        self.assertEqual(signal.group_of("left", "KLF6_wt"), signal.group_of("left", "KLF6_mut"))
+        dna = pair_robin.build_robin_signal(self.data, biomolecule="DNA")
+        self.assertEqual((dna.name, set(dna.pairs["left"])), ("robin-dna-signal", {"KRAS"}))
+
+    def test_neither_table_contains_the_other(self):
+        signal = pair_robin.build_robin_signal(self.data)
+        binary = pair_robin.build_robin_pairs(self.data, negatives_per_positive=9)
+        self.assertEqual(pair_robin.call_agreement(signal, binary), {
+            "table": "robin-rna", "pairs": 16,
+            "hits_absent_from_signal_table": 0,
+            "non_hits_absent_from_signal_table": 3,
+            "non_hits_at_threshold_in_signal_table": 1})
+
+    def test_files_that_describe_different_screens_are_refused(self):
+        (self.data / "SMM_Zscore_CV.csv").write_text(
+            signal_text(unscreened={("KLF6_wt", "c-01")}), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "disagree on which compounds were screened"):
+            pair_robin.build_robin_signal(self.data)
+        (self.data / "SMM_Zscore_CV.csv").write_text(
+            signal_text().replace("c-06,CCF", "c-07,CCF"), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "different compounds"):
+            pair_robin.build_robin_signal(self.data)
+        (self.data / "SMM_Zscore_CV.csv").write_text(
+            signal_text().replace("TERRA_Z_score_treated", "TERRA_Z_other"), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "every target needs"):
+            pair_robin.build_robin_signal(self.data)
+
+    def test_the_written_table_reads_back_as_the_same_continuous_table(self):
+        frame = pair_robin.build_robin_signal(self.data)
+        metadata = pair_sources.write_pair_dataset(frame, self.data / "out")
+        stored = pair_sources.read_pair_dataset(self.data / "out")
+        self.assertEqual(stored.kind, "affinity")
+        self.assertEqual(self.labels(stored), self.labels(frame))
+        self.assertEqual(metadata["summary"]["endpoint"], "microarray Z-score (Z_final)")
+        self.assertEqual(metadata["construction"]["cv_cap"]["pairs_removed"], 3)
+        self.assertEqual(len(metadata["construction"]["signal_file"]["sha256"]), 64)
+
+
 class TrackedRobinTableTests(unittest.TestCase):
     """The tracked table is what Newton stages, so it has to come back from its sources."""
 
@@ -161,6 +322,51 @@ class TrackedRobinTableTests(unittest.TestCase):
         self.assertEqual((frame.modality("left"), frame.modality("right")), ("rna", "ligand"))
         # Every target is far short of the 1,022-token content limit the recipe reads under.
         self.assertLess(max(len(text) for text in frame.left_sequences.values()), 1022)
+
+
+    @unittest.skipUnless((SOURCES / "SMM_Zscore_CV.csv").is_file() and TRACKED_SIGNAL.is_dir(),
+                         "the ROBIN signal file is not here")
+    def test_the_tracked_signal_table_rebuilds_from_the_tracked_sources(self):
+        self.assertEqual(pair_robin.file_sha256(SOURCES / "SMM_Zscore_CV.csv"), SIGNAL_SHA256)
+        rebuilt = pair_robin.build_robin_signal(SOURCES, biomolecule="RNA")
+        stored = pair_sources.read_pair_dataset(TRACKED_SIGNAL)
+        self.assertEqual(stored.name, rebuilt.name)
+        for column in ("left", "right", "provenance", "endpoint"):
+            self.assertEqual(stored.pairs[column].tolist(), rebuilt.pairs[column].tolist())
+        np.testing.assert_array_equal(stored.pairs["label"].to_numpy(float),
+                                      rebuilt.pairs["label"].to_numpy(float))
+        self.assertEqual(stored.left_sequences, rebuilt.left_sequences)
+        self.assertEqual(stored.right_sequences, rebuilt.right_sequences)
+        for side in ("left", "right"):
+            self.assertEqual({name: stored.group_of(side, name)
+                              for name in stored.sequences(side)},
+                             {name: rebuilt.group_of(side, name)
+                              for name in rebuilt.sequences(side)})
+        recorded = json.loads((TRACKED_SIGNAL / "dataset.json").read_text(encoding="utf-8"))
+        hit_call_table = recorded["construction"]["hit_calls"].pop("hit_call_table")
+        self.assertEqual(recorded["construction"], rebuilt.construction)
+        self.assertEqual(hit_call_table, pair_robin.call_agreement(
+            rebuilt, pair_robin.build_robin_pairs(SOURCES, biomolecule="RNA")))
+
+    @unittest.skipUnless(TRACKED_SIGNAL.is_dir() and TRACKED.is_dir(),
+                         "the built tables are not here")
+    def test_the_tracked_signal_table_shares_its_targets_and_keeps_every_called_hit(self):
+        signal = pair_sources.read_pair_dataset(TRACKED_SIGNAL)
+        binary = pair_sources.read_pair_dataset(TRACKED)
+        self.assertEqual(signal.kind, "affinity")
+        self.assertEqual(signal.left_sequences, binary.left_sequences)
+        self.assertEqual({name: signal.group_of("left", name) for name in signal.left_sequences},
+                         {name: binary.group_of("left", name) for name in binary.left_sequences})
+        agreement = pair_robin.call_agreement(signal, binary)
+        # The cap was set where it removes no pair the release calls a hit, and the two
+        # tables still disagree: neither count below is zero by construction.
+        self.assertEqual(agreement["hits_absent_from_signal_table"], 0)
+        self.assertGreater(agreement["non_hits_absent_from_signal_table"], 0)
+        recorded = json.loads((TRACKED_SIGNAL / "dataset.json").read_text(encoding="utf-8"))
+        calls = recorded["construction"]["hit_calls"]
+        self.assertGreater(calls["in_this_table"]["at_threshold_called_non_hit"], 0)
+        self.assertEqual(calls["observed_rule"]["screened_pairs_where_rule_and_call_differ"], 0)
+        self.assertLess(max(len(text) for text in signal.right_sequences.values()), 510)
 
 
 if __name__ == "__main__":

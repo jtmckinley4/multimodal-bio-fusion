@@ -42,13 +42,14 @@ def describe_inputs(recipe, experiment="full"):
     if recipe == "pair_tables":
         return {
             "packaged": [
-                "Partner-task Python helpers, command-line launcher, Slurm wrapper, 45-row "
+                "Partner-task Python helpers, command-line launcher, Slurm wrapper, 54-row "
                 "batch plan, source/input identity records, the identity recorder and Python "
                 "package versions. No notebook, table, embeddings or previous fit is copied."
             ],
             "newton_needs": [
                 "Stage the built tables from Code/stage4/data/pairs/ at inputs/dapseq/, "
-                "inputs/davis/, inputs/kiba/, inputs/npinter-matched/ and inputs/robin-rna/, "
+                "inputs/davis/, inputs/kiba/, inputs/npinter-matched/, inputs/robin-rna/ and "
+                "inputs/robin-rna-signal/, "
                 "each with dataset.json, pairs.csv, groups.json and both entity files. One "
                 "table is enough to start.",
                 "Stage the pinned HyenaDNA large, ESM-2 150M, ChemBERTa 77M and RiNALMo Mega "

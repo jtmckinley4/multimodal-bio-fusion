@@ -44,3 +44,12 @@ robin-rna	right	2	6
 robin-rna	both	0	6
 robin-rna	both	1	6
 robin-rna	both	2	6
+robin-rna-signal	left	0	6
+robin-rna-signal	left	1	6
+robin-rna-signal	left	2	6
+robin-rna-signal	right	0	6
+robin-rna-signal	right	1	6
+robin-rna-signal	right	2	6
+robin-rna-signal	both	0	6
+robin-rna-signal	both	1	6
+robin-rna-signal	both	2	6
