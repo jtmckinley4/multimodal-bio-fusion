@@ -26,6 +26,7 @@ from .. import datasets as datasets_module
 from ..encoders import ENCODERS
 from .codon_grid import CODON_LENGTH, CodonGrid, mask_of
 from .heads import FUSIONS, SHARED_WIDTH
+from .run_identity import split_prediction_head
 from .textcnn import DEFAULT_CHANNELS, TextCNN
 from .token_embeddings import grid_resolution, summarize, tokens_for_length
 
@@ -263,13 +264,22 @@ class GriddedUnimodal(nn.Module):
 
 def build(streams, variant, channels=DEFAULT_CHANNELS, **kwargs):
     """A model by name: a fusion head, 'unimodal:<m>' for one stream as the encoder wrote
-    it, or 'unimodal-grid:<m>' for one stream after the codon grid; m is dna, rna, or prot."""
+    it, or 'unimodal-grid:<m>' for one stream after the codon grid; m is dna, rna, or prot.
+
+    A name may end in '@<head>', such as 'concat@attention_pooling', to replace the TextCNN
+    with a head from prediction_heads; without it the model is exactly what it was."""
+    variant, prediction_head = split_prediction_head(variant)
     if variant.startswith("unimodal:"):
-        return Unimodal(streams.widths, variant.split(":", 1)[1], streams.n_outputs,
-                        channels=channels)
-    if variant.startswith("unimodal-grid:"):
-        return GriddedUnimodal(streams.widths, variant.split(":", 1)[1], streams.n_outputs,
-                               channels=channels, tconv=kwargs.get("tconv", "appendix"),
-                               resolutions=streams.resolutions)
-    return BioLangFusion(streams.widths, variant, streams.n_outputs, channels=channels,
-                         resolutions=streams.resolutions, **kwargs)
+        model = Unimodal(streams.widths, variant.split(":", 1)[1], streams.n_outputs,
+                         channels=channels)
+    elif variant.startswith("unimodal-grid:"):
+        model = GriddedUnimodal(streams.widths, variant.split(":", 1)[1], streams.n_outputs,
+                                channels=channels, tconv=kwargs.get("tconv", "appendix"),
+                                resolutions=streams.resolutions)
+    else:
+        model = BioLangFusion(streams.widths, variant, streams.n_outputs, channels=channels,
+                              resolutions=streams.resolutions, **kwargs)
+    if prediction_head is not None:
+        from .prediction_heads import replace_head
+        replace_head(model, prediction_head, channels=channels)
+    return model

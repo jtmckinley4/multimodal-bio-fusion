@@ -11,6 +11,7 @@ An easy way to follow the commands is to keep the guide for the experiment youâ€
 - [Fusion mechanism experiments](fusion_studies/README.md)
 - [RPI2241 partner-task fits](partner_tasks/README.md)
 - [Coupled Mamba fits](coupled_mamba/README.md)
+- [Prediction-head fits](prediction_heads/README.md)
 - [DNA, ligand and NPInter partner-table fits](pair_tables/README.md)
 
 Already uploaded the workspace? [Start a new Newton session](#enter-the-uploaded-workspace) to use it. If youâ€™ve changed the files, go to [Update an existing workspace](#update-an-existing-workspace).

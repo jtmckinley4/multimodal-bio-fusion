@@ -118,6 +118,18 @@ def _cache_record(directory, meta, verification):
             "shards": [{"name": name, "sha256": shas[name]} for name in names]}
 
 
+def split_prediction_head(variant):
+    """Split 'concat@attention_pooling' into the model and its replacement prediction head.
+
+    A variant without '@' keeps the TextCNN and returns (variant, None), so every earlier
+    variant name means what it always has.
+    """
+    base, marker, head = variant.partition("@")
+    if marker and (not base or not head or "@" in head):
+        raise ValueError(f"Malformed prediction-head variant: {variant!r}")
+    return base, head or None
+
+
 def make_identity(*, benchmark, variant, config, inputs, model, loader):
     return validate_identity({"schema": SCHEMA, "benchmark": benchmark,
                               "variant": variant, "config": _config(config),
@@ -413,15 +425,17 @@ def blf_identity(*, rows, benchmark, variant, config, encoders, caches,
              for m, key in encoders.items()}
     _verify_cache_inputs(encoders, caches, texts)
     kwargs = dict(model_kwargs or {})
-    modalities = (variant.split(":", 1)[1],) if variant.startswith("unimodal") else MODALITIES
+    # The model part decides the streams and settings; a replacement head is recorded below.
+    base, prediction_head = split_prediction_head(variant)
+    modalities = (base.split(":", 1)[1],) if base.startswith("unimodal") else MODALITIES
     defaults = {"channels": config["channels"]}
-    if not variant.startswith("unimodal:"):
+    if not base.startswith("unimodal:"):
         defaults["tconv"] = config["tconv"]
-    if variant in ("concat", "mil", "cross"):
+    if base in ("concat", "mil", "cross"):
         defaults["out_width"] = 600
         defaults.update({"concat": {"dna_width": 600},
                          "mil": {"attention_width": 100, "shared_projection": False},
-                         "cross": {"n_heads": 4, "dropout": 0.1}}[variant])
+                         "cross": {"n_heads": 4, "dropout": 0.1}}[base])
     if set(kwargs) - set(defaults):
         raise ValueError(f"Unsupported BLF model settings: {sorted(set(kwargs) - set(defaults))}")
     defaults.update(kwargs)
@@ -435,6 +449,11 @@ def blf_identity(*, rows, benchmark, variant, config, encoders, caches,
              "n_outputs": int(labels.max()) + 1 if task == "classification" else 1,
              "textcnn": {"kernel_sizes": [3, 4, 5], "dropout": 0.2},
              "numerics": {"inputs": "float32", "parameters": "float32", "amp": False}}
+    if prediction_head is not None:
+        # The TextCNN is replaced, so its record gives way to the head that reads the stream.
+        del model["textcnn"]
+        model["prediction_head"] = {"name": prediction_head,
+                                    "module": "shared_code.fusion.prediction_heads"}
     return make_identity(benchmark=benchmark, variant=variant, config=config, inputs=inputs,
                          model=model, loader=blf_loader_spec(config, modalities))
 
@@ -564,7 +583,7 @@ def validate_model_request(identity, builder=None, model_kwargs=None):
         raise ValueError("Requested model builder differs from the run identity.")
     kwargs = dict(model_kwargs or {})
     if kind == "blf":
-        variant, config = identity["variant"], identity["config"]
+        variant, config = split_prediction_head(identity["variant"])[0], identity["config"]
         defaults = {"channels": config["channels"]}
         if not variant.startswith("unimodal:"):
             defaults["tconv"] = config["tconv"]

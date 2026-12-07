@@ -29,6 +29,7 @@ SCHEMAS = {
     "partner_tasks": ("partner-tasks.package.v1", None),
     "coupled_mamba": ("coupled-mamba.package.v1", None),
     "pair_tables": ("pair-tables.package.v1", None),
+    "prediction_heads": ("prediction-heads.package.v1", None),
 }
 SNAPSHOT = "source-snapshot.json"
 HISTORY = ".arcc-history"

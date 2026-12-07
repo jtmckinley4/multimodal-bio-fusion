@@ -1,0 +1,103 @@
+# Prediction-head fits on Newton
+
+This recipe tests whether the TextCNN prediction head limits what fusion can show. It refits five rows of the headline table with the TextCNN replaced by four other prediction heads, at three training seeds: **216 fits in fifteen training jobs**. It follows Mina Basirat's prediction-head plan of December 6, 2026, kept at [`docs/notes/Prediction_Head_Research_Plan (v4).docx`](../../../docs/notes/Prediction_Head_Research_Plan%20(v4).docx).
+
+Follow the [shared Newton guide](../README.md) for account access, binary file transfer, Conda, Slurm allocation and monitoring. This page gives the experiment-specific inputs and commands. The heads are defined in [`prediction_heads.py`](../../../Code/shared_code/fusion/prediction_heads.py).
+
+## What each job fits
+
+A job is one benchmark set at one training seed. It fits every head on the fused model and on each single encoder, so that a head which helps fusion can be told apart from a head which helps every input.
+
+| Set | Encoders | Fused model | Single encoders fitted | Fits per seed |
+| --- | --- | --- | --- | --- |
+| `ecoli_proteins` | BioLangFusion's own | Concatenation | DNA, RNA, protein | 16 |
+| `ecoli_proteins_mrnafm` | mRNA-FM in the RNA slot | Concatenation | RNA | 8 |
+| `cov_vac_degradation` | BioLangFusion's own | Cross-attention | DNA, RNA, protein | 16 |
+| `fungal_expression` | BioLangFusion's own | Cross-attention | DNA, RNA, protein | 16 |
+| `mrna_stability` | BioLangFusion's own | Concatenation | DNA, RNA, protein | 16 |
+
+The fused model of each set is the fusion head with the highest score in that row of the headline table. The mRNA-FM set shares its DNA and protein encoders with the E. coli set, so those two single-encoder fits are not repeated.
+
+| Head | Launcher name | What it changes |
+| --- | --- | --- |
+| H5 | `attention_pooling` | A network per position, four learned queries that each summarize the sequence, and the mean of the input as a skip path |
+| H1 | `textcnn_mean` | The TextCNN with mean pooling in place of max pooling |
+| H1 | `textcnn_mean_max` | The TextCNN with the mean and the max concatenated |
+| H4 | `mean_readout` | The mean over positions read by one hidden layer, with no convolution |
+
+Heads are fitted in that order within a job, which is the plan's priority order. The TextCNN itself (H0) is not refitted: its scores are the completed Newton reference fits at the same seeds, under the same settings. Each replacement head is sized to the TextCNN's parameter count at the same input width.
+
+The fusion and the prediction head are trained together, as in every existing fit. The plan's Stage A, a head trained on a frozen and already trained fusion, is a different protocol and is not what this recipe runs.
+
+The fit settings match the completed Newton reference fits: Adam with learning rate `0.00003` and weight decay `0.00001`, batch size 32, early stopping on validation with patience 20, 100 channels, and Equation 1's transposed convolution.
+
+## Inputs on Newton
+
+The upload folder carries the four benchmark CSVs. The token embeddings stay on Newton and are read in place. Point `ARCC_CACHE_ROOT` at the embeddings directory used for the encoder swaps; it needs these thirteen folders:
+
+```text
+$ARCC_CACHE_ROOT/
+  ecoli_proteins/{ntv2_100m,rnafm,esm2_8m,mrnafm}/
+  cov_vac_degradation/{ntv2_100m,rnafm,esm2_8m}/
+  fungal_expression/{ntv2_100m,rnafm,esm2_8m}/
+  mrna_stability/{ntv2_100m,rnafm,esm2_8m}/
+```
+
+Each cache must carry the ordered-input fingerprint and shard checksums written at extraction. The launcher compares that fingerprint with the rows in the packaged CSV and hashes every shard against its checksum before a fit starts.
+
+## Prepare the local upload folder
+
+On your computer, open a terminal at the repository root. Preview the package by omitting `--destination`, or create a new upload folder beside the repository:
+
+```powershell
+python -B execution/arcc/prepare.py prediction_heads --destination "../ARCC Prediction Heads Newton"
+```
+
+## Upload and verify on Newton
+
+Upload the folder's contents in binary mode to a new workspace. The example destination is separate from the other workspaces:
+
+```bash
+export ARCC_PROJECT_ROOT="$HOME/multi-modal-fusion/prediction-heads-newton"
+export ARCC_CACHE_ROOT="$HOME/multi-modal-fusion/encoder-swaps/Code/stage3/embeddings"
+```
+
+Follow [Set up your Newton session](../README.md#set-up-your-newton-session), enter this workspace, and check the uploaded sources:
+
+```bash
+cd "$ARCC_PROJECT_ROOT"
+python -B run_prediction_heads.py --verify-only
+```
+
+Then check the rows and caches through the Slurm wrapper on a compute node. Replace `PARTITION`, `QOS`, `CPUS`, `MEMORY` and `WALLTIME` with the approved values; memory needs units:
+
+```bash
+sbatch --partition=PARTITION --qos=QOS --cpus-per-task=CPUS --mem=MEMORY --time=WALLTIME \
+  newton_prediction_heads.sbatch --verify-inputs
+```
+
+## Train
+
+Start with one small fit to time the recipe, the H5 head on the fused E. coli model at seed 0:
+
+```bash
+sbatch --partition=PARTITION --qos=QOS --gres=gpu:1 --cpus-per-task=CPUS --mem=MEMORY --time=WALLTIME \
+  newton_prediction_heads.sbatch --set ecoli_proteins --seed 0 --head attention_pooling --arm concat
+```
+
+Then submit the fifteen rows of [`batches.tsv`](batches.tsv) as a job array. Rows 0 to 5 are the two E. coli sets, 6 to 8 CoV-Vac, 9 to 11 fungal expression and 12 to 14 mRNA stability, which is the largest:
+
+```bash
+sbatch --array=0-14 --partition=PARTITION --qos=QOS --gres=gpu:1 --cpus-per-task=CPUS --mem=MEMORY --time=WALLTIME \
+  newton_prediction_heads.sbatch
+```
+
+A job that stops can be submitted again: completed fits are read back and not retrained. To run only the first-priority head everywhere, add `--set NAME --seed N --head attention_pooling` in place of the array.
+
+## Outputs
+
+Each set writes to `outputs/prediction-heads-newton/<set>/`: one JSON per fit with its per-row test predictions, a weights file beside it, and `run-inputs.json`, which binds the set's three seed jobs to one source snapshot, dataset and set of caches. A fit file is named for the benchmark, the arm, the head and the seed, such as `ecoli_proteins__concat__head-attention_pooling__lambda0.0__ch100__equation__seed0.json`.
+
+## What the comparison needs afterward
+
+For each set and head, the fusion benefit is the fused score minus the single encoder that validation selects among DNA, RNA and protein under that head. The plan's quantity is that benefit minus the same benefit under the TextCNN, with a paired interval over groups of test rows. No report for it exists yet.

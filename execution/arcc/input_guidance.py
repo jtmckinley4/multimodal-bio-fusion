@@ -65,6 +65,29 @@ def describe_inputs(recipe, experiment="full"):
                 "python -B run_pair_tables.py --verify-inputs --table dapseq",
             ],
         }
+    if recipe == "prediction_heads":
+        return {
+            "packaged": [
+                "Three-stream trainer, replacement prediction heads, command-line launcher, "
+                "Slurm wrapper, fifteen-row batch plan, Python package versions and the "
+                "E. coli, CoV-Vac, fungal and stability benchmark CSVs. No notebook, "
+                "embeddings or reference fit is copied."
+            ],
+            "newton_needs": [
+                "Set ARCC_CACHE_ROOT to the embeddings directory containing ecoli_proteins/, "
+                "cov_vac_degradation/, fungal_expression/ and mrna_stability/. Each benchmark "
+                "needs ntv2_100m, rnafm and esm2_8m, and ecoli_proteins also needs mrnafm, "
+                "with meta.json and every recorded shard.",
+                "The caches need the input fingerprint and shard checksums written at "
+                "extraction. A cache without them is refused.",
+                "New fit evidence belongs under outputs/prediction-heads-newton/ and logs "
+                "under outputs/logs/. Preparation updates manage source files only.",
+            ],
+            "verify": [
+                "python -B run_prediction_heads.py --verify-only",
+                'python -B run_prediction_heads.py --verify-inputs --cache-root "${ARCC_CACHE_ROOT:?}"',
+            ],
+        }
     if recipe == "coupled_mamba":
         return {
             "packaged": [
