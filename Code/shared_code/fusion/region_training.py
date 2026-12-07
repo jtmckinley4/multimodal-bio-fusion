@@ -520,7 +520,7 @@ def make_identity(streams, config, settings, loaders, cache_records, *, batch_sl
 
 def _make_identity(streams, config, settings, cache_records, *, batch_slice_size=None):
     """Build identity after this operation's cohort/preparation boundary check."""
-    if streams.spec not in fit_panel(include_optional=True):
+    if streams.spec not in fit_panel(include_optional=True) + fit_panel(include_mamba=True):
         raise ValueError("Fit is outside the declared A6 panel")
     validate_batch_slice_size(streams.key, streams.spec, config, batch_slice_size)
     settings = _settings(settings)

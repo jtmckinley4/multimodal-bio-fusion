@@ -683,6 +683,23 @@ class RegionModelTests(unittest.TestCase):
                     study.run_fit(stream, changed, SETTINGS, temporary, "cpu", producer={"test": True})
                 self.assertEqual(path.read_bytes(), before)
 
+    def test_each_recurrence_arm_trains_and_saves_a_readable_fit(self):
+        """One real epoch per Mamba arm, so the identity and the trainer agree on the panel."""
+        config = train.TrainConfig(batch_size=2, tconv="equation", max_epochs=1)
+        for method, mask in study.MAMBA:
+            for encoder in ("rnafm", "rinalmo"):
+                spec = study.FitSpec(encoder, study.MAMBA_GRID, method, mask)
+                with self.subTest(spec=spec.key), tempfile.TemporaryDirectory() as temporary:
+                    stream = streams(spec)
+                    records = cache_records(stream)
+                    for key, cache in stream.caches.caches.items():
+                        cache.cache_dir = key
+                    with patch.object(run_identity, "cache_record", side_effect=lambda key: records[key]):
+                        result = study.run_fit(stream, config, SETTINGS, temporary, "cpu",
+                                               producer={"test": True}, log=lambda *_: None)
+                    self.assertEqual(result.extra_fields["identity"]["inputs"]["spec"], asdict(spec))
+                    self.assertTrue((Path(temporary) / spec.key / "seed0.json").is_file())
+
     def test_reuse_rejects_changed_cohort_counts_settings_and_cache_before_construction(self):
         stream = streams()
         config = train.TrainConfig(batch_size=2, tconv="equation")

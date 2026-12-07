@@ -1753,3 +1753,30 @@ Julian asked on December 7, in the project's assistant conversation, to queue ev
 **Checks.** In the virtual machine on Julian's computer under Python 3.13.18, `test_arcc_prediction_heads.py` has 10 checks, the new one covering the thirteen-cache plan and the refusal outside a Slurm job. All pass.
 
 **Limits.** No encoder ran in any check, so the extraction mode has not produced a cache. Its first real run is the Newton job, and `--verify-inputs` afterward is what confirms each cache against the packaged rows. Caches built this way are a separate extraction from the ones the reference TextCNN fits read, with the same registry encoders; RNA-FM, mRNA-FM and ESM-2 8M carry no pinned revision in the registry, so the downloaded revision is whatever the hub serves that day and is recorded in each cache. Not committed.
+
+## 2026-12-07 First Newton submission from Julian's account, one bad node, and a panel check that refused the recurrence arms
+
+Julian queued every recipe built from Mina's December 5 email and her prediction-head plan under his own ARCC account (`ju924813`, allocation `igaribay`) in the early hours of December 7. This entry records what was submitted, what failed and why, and one source fix that followed.
+
+**Submitted.** Four workspaces under `~/multi-modal-fusion/` on Newton, each verified against its source snapshot before submission.
+
+| Workspace | Jobs | Fits |
+| --- | --- | --- |
+| `gtex-mamba-newton` | extraction 1301912, array 1301913 rows 0 to 14 | 15 |
+| `pair-tables-newton` | `robin-rna` extraction 1301914 and array 1301915 rows 36 to 44; `robin-rna-signal` extraction 1302088 and array 1302089 rows 45 to 53 | 108 |
+| `prediction-heads-newton` | extraction 1301918, array 1301919 rows 0 to 14 | 264 |
+| `fusion-mechanisms` with `--region-mamba` | preparation 1302072 and 1302080, extraction 1302073 and 1302081, training 1302074 to 1302079 and 1302082 to 1302087 | 48 |
+
+The region inputs were staged at `inputs/mrnabench/` from the two Hugging Face tables and the Orthrus archive's `homology_maps_homologene.zip`, whose folder is renamed to `homology_maps`. `verify_inputs.py --scope regions` matched 3 of 3 data files and 15 of 15 encoder files. The region jobs write to `outputs/region-mamba` and the token caches to `token_caches`.
+
+**Node evc46.** Three jobs that landed on `evc46` stopped within seven minutes with "Expose one allocated CUDA GPU": GTEx rows 1 and 2 (1301913_1, 1301913_2) and the first `robin-rna-signal` extraction (1301916). Every job on another node received its GPU under the same options. The three were resubmitted with `--exclude=evc46` as 1302090, 1302109 and 1302088, and the pending jobs were updated to exclude the node. The reruns completed or are running.
+
+**State at 13:30 on December 7.** GTEx: 14 of 15 rows complete, one to three hours per interleaved fit and about two minutes per cross-attention reference fit. `robin-rna`: all nine rows complete. `robin-rna-signal`: one row complete in about ten hours, two running; the array's limit was raised from two to four concurrent rows. Prediction heads: the extraction built all thirteen caches in 24 minutes, which is the first real run of `--extract`; rows 0 to 11 are complete and rows 12 and 13 are running.
+
+**The recurrence arms never trained.** Preparation and extraction completed for both datasets, then all twelve training jobs stopped in about five minutes with `ValueError: Fit is outside the declared A6 panel`. `region_training._make_identity` checked the fit against `fit_panel(include_optional=True)`, which does not contain the recurrence arms, while `_validate_model_request` already accepted them. The existing tests built the recurrence models and counted their parameters but never passed one through `run_fit`, so the disagreement was not exercised.
+
+**What changed.** `_make_identity` accepts the same panel `_validate_model_request` does. `test_region_training.py` gained a check that trains each of the eight recurrence arms for one real epoch through `run_fit` on the synthetic cohort and reads the saved fit back.
+
+**Checks.** In the virtual machine on Julian's computer under Python 3.13.18, the unfixed source reproduced the Newton error on the synthetic cohort. With the fix, `test_region_training.py`, `test_region_mamba.py`, `test_arcc_fusion_studies.py` and `test_arcc_fusion_package.py` ran 76 checks and all pass.
+
+**Limits.** No recurrence arm has trained on Newton yet; the twelve jobs need resubmitting from an updated workspace, and the completed preparation and token caches are reused. Requested walltime is 24 hours for every job and was not timed beforehand. Newton is down from December 10 to 16, so long rows may be cut and resubmitted. Stage A of the prediction heads is not queued; it needs the fusion checkpoints. No returned fit has been read into a report, a manuscript table or a slide. Not committed.
