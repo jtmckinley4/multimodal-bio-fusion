@@ -1,0 +1,16 @@
+variant	seed	fits
+dna+rna+prot@interleaved_mamba	0	1
+dna+rna+prot@interleaved_mamba	1	1
+dna+rna+prot@interleaved_mamba	2	1
+dna+rna@interleaved_mamba	0	1
+dna+rna@interleaved_mamba	1	1
+dna+rna@interleaved_mamba	2	1
+dna+prot@interleaved_mamba	0	1
+dna+prot@interleaved_mamba	1	1
+dna+prot@interleaved_mamba	2	1
+rna+prot@interleaved_mamba	0	1
+rna+prot@interleaved_mamba	1	1
+rna+prot@interleaved_mamba	2	1
+rna+prot	0	1
+rna+prot	1	1
+rna+prot	2	1

@@ -1,0 +1,34 @@
+% Three small edits for the short Overleaf project, beyond the section in
+% overleaf_inflight_2026-12-07.tex. Paste each where its comment says, and
+% change nothing else in the file.
+%
+% ---------------------------------------------------------------------------
+% EDIT 1 of 3. The date line, near the top of the preamble.
+% Replace the existing \date{...} line with this one.
+% ---------------------------------------------------------------------------
+
+\date{December 7, 2026 (prepared for the December 9 meeting; results through December 6)}
+
+% ---------------------------------------------------------------------------
+% EDIT 2 of 3. Two rows for the priority checklist table.
+% Paste immediately above the \end{longtable} that closes the table labeled
+% tab:checklist, so they become its last two rows.
+% ---------------------------------------------------------------------------
+
+\addlinespace
+Not on the list: Mina's prediction-head plan of December 6
+& \textbf{Built, queued, not run} (Section~\ref{sec:inflight}): the plan's four replacement heads on all five rows of the headline table at three seeds, 264 fits in fifteen jobs, with the four critical ablations of H5 on mRNA stability and the fusion-gain report that computes $\Delta(H)$ and $I(H)$ with paired intervals. Stage A, the head trained on a frozen fusion, is built and needs the fusion checkpoints returned from Newton. \textbf{Left:} the attention entropy per sequence, a diagnostic pass over returned weights; H1's attention pooling and H2, which the plan marks conditional and optional
+& \texttt{prediction\_heads} \\
+\addlinespace
+Not on the list: Mina's December 5 email and her December 6 Overleaf comments
+& \textbf{Built, queued, not run} (Section~\ref{sec:inflight}): the two ROBIN tables, 108 fits in eighteen jobs, which supply the continuous RNA and small-molecule endpoint in place of R-SIM; the interleaved aggregation on the GTEx pilot, fifteen fits including one matched cross-attention reference the pilot never fitted; and the shared recurrence on half-life and translation efficiency, 48 fits. \textbf{Left:} R-SIM itself, which is behind an institutional request that has not been sent, and which matters because it has 483 RNA targets against ROBIN's 25
+& \texttt{pair\_tables}, \newline \texttt{gtex\_mamba}, \newline \texttt{fusion\_studies} \\
+
+% ---------------------------------------------------------------------------
+% EDIT 3 of 3. One item for the "What comes next" list.
+% Paste immediately after the item that begins
+%   \item \textbf{The runs under way on Newton.}
+% so it becomes the second item in that enumerate.
+% ---------------------------------------------------------------------------
+
+  \item \textbf{The runs queued but not started.} The five of Section~\ref{sec:inflight}, 483 fits in total: the prediction heads at 264, the two ROBIN tables at 108, the shared recurrence on the two full-transcript datasets at 48, the GTEx aggregation at 15, and Stage A at 48 if the fusion checkpoints come back. The prediction-head jobs read the benchmark embedding caches built for the encoder swaps and cannot build them, so they wait on access to that cache directory rather than on a GPU.

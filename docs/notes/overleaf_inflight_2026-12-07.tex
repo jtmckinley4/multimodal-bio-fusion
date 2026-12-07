@@ -1,0 +1,182 @@
+% Pasting this into the in-depth manuscript: its checklist is labeled sec:checklist, not
+% sec:plan, so change the one reference below to match before compiling there.
+%=====================================================================
+\section{What is queued on Newton, and where its numbers go}
+\label{sec:inflight}
+%=====================================================================
+
+Everything in this section is code that has been written, unit-tested, and queued or made queueable, with no score yet. It is here as a set of slots: each run below has the table its numbers go into, with the columns already chosen and every cell reading \textit{pending}, so a returned fit can be dropped into a table that was designed before anyone had seen the result. Nothing in this section is evidence, and no row of it is counted in Section~\ref{sec:plan}'s verdicts, where these items are marked \textbf{built}.
+
+Three of the five runs answer Mina's prediction-head plan of December 6; the other two answer her December 5 email and her Overleaf comments on the December 6 draft.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{L{4.3cm}L{5.6cm}cc}
+\toprule
+Run & What it decides & Fits & Jobs \\
+\midrule
+Prediction heads, Stage B & Whether the TextCNN prediction head is why fusion rarely passes the best single encoder & 264 & 15 \\
+\addlinespace
+Prediction heads, Stage A & The same question with the fusion frozen, so a head cannot pull the fusion with it & 48 & 3 \\
+\addlinespace
+ROBIN, two tables & Whether a continuous RNA--small-molecule endpoint behaves like a binary one & 108 & 18 \\
+\addlinespace
+GTEx interleaved Mamba & Whether the state-space aggregation helps where the streams do not align & 15 & 15 \\
+\addlinespace
+Region-aware recurrence & Whether the shared recurrence helps on half-life and translation efficiency & 48 & 6 \\
+\bottomrule
+\end{tabular}
+\caption{The five runs queued or queueable as of December 7, with their fit and job counts. Stage A's count assumes the fusion checkpoints are returned from Newton; without them it is a refit of every fusion rather than 48 head fits.}
+\label{tab:inflight}
+\end{table}
+
+\subsection{Prediction heads: the plan's Stage B, and its Stage A}
+\label{sec:headsrun}
+
+Mina's plan replaces the TextCNN with four other prediction heads and asks what each does to the fusion gain. Every fit this project has produced trains the fusion and the head together, which is the plan's Stage B; Stage A holds a trained fusion still and trains each head on one fixed fused representation, which is the comparison the plan puts first. Both stages are built. Table~\ref{tab:headsgain} is the comparison for either, read one stage at a time.
+
+The quantities are the plan's. For a head $H$, $\Delta(H)$ is the fused score minus its reference single-encoder score on the same test rows, and $I(H) = \Delta(H) - \Delta(H_0)$ is how much more the fused model gains with that head than with the TextCNN. A positive $I(H)$ is the plan's claim: the head, not the fusion, was the limit.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{L{3.6cm}L{1.5cm}cccc}
+\toprule
+Head & Plan item & Fused & Reference single & $\Delta(H)$ & $I(H)$ with 95\% paired interval \\
+\midrule
+TextCNN (the reference) & H0 & pending & pending & pending & 0 by definition \\
+Attention pooling with four queries and a mean skip & H5 & pending & pending & pending & pending \\
+TextCNN, mean pooling & H1 & pending & pending & pending & pending \\
+TextCNN, mean and max & H1 & pending & pending & pending & pending \\
+Mean readout, no convolution & H4 & pending & pending & pending & pending \\
+\bottomrule
+\end{tabular}
+\caption{The prediction-head comparison, to be filled one benchmark set and one stage at a time. The reference single is the validation-selected single encoder, chosen once from the saved seed-0 validation scores and then held fixed; taking the maximum over the candidate singles inside the bootstrap would re-select the winner in every draw and report $\Delta$ too large. The plan maximizes over the RNA and protein singles, and these sets fit a DNA single as well, so the primary $\Delta$ uses the plan's two candidates and a second one over all three is recorded as exploratory. Each interval resamples groups of test rows with the three training seeds averaged inside each draw; state the number of resampled groups beside it. Every head is sized to the TextCNN's parameter count at the same input width, so a difference is the head's shape and not its capacity.}
+\label{tab:headsgain}
+\end{table}
+
+The five rows of the headline table are refitted: \ec, \ec\ with mRNA-FM in the RNA slot, CoV-Vac, fungal expression, and mRNA stability. Each job fits every head on the fused model and on each single encoder, so a head that helps every input can be told apart from a head that helps fusion. The TextCNN itself is not refitted; its scores are the completed Newton reference fits at the same seeds and settings.
+
+\qpar{What Stage A needs that Stage B does not} The fusion checkpoint each fit writes beside its result. \texttt{.gitignore} excludes \texttt{*.checkpoint}, so those files have to be kept and returned from Newton deliberately. Without them Stage A means refitting every fusion from scratch, which is the difference between 48 head fits and a second full training run. Each Stage A result records the checkpoint's name and its SHA-256 and carries a stage field, so no Stage A score can be read as a jointly trained one.
+
+\subsection{The plan's ablations of H5, including its non-competing variant}
+\label{sec:h5abl}
+
+Four ablations, each changing one thing against attention pooling (Table~\ref{tab:h5abl}). They run on mRNA stability alone, not on all five sets: the plan asks for the heads to be prioritized on one named task with a weak fusion gain, and on the exact-sequence-grouped stability split no head beats its validation-selected single, which is that task. Running them everywhere would take the schedule past 400 fits to answer one question. Whether that is the right set is Mina's to say.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{L{4.2cm}L{5.4cm}cc}
+\toprule
+Ablation & What changes against attention pooling & Hidden size & Difference \\
+\midrule
+One query & One learned query in place of four & 260 & pending \\
+No mean skip & The mean of the input no longer bypasses the attention & 251 & pending \\
+Plain softmax & The Set Transformer block removed, softmax kept & 300 & pending \\
+Independent sigmoid & A sigmoid weight per position in place of the softmax & 300 & pending \\
+\bottomrule
+\end{tabular}
+\caption{The plan's critical ablations of H5 on mRNA stability, at three training seeds. Each hidden size is the smallest that reaches the TextCNN's parameter count at the same input width, so a difference is the change and not the size.}
+\label{tab:h5abl}
+\end{table}
+
+The last row is the one to read first. A softmax makes positions compete for a fixed total weight, and competition over modalities is the mechanism that collapsed this project's MIL gated head onto one stream. The independent sigmoid variant removes that competition over positions, so it asks whether the same thing happens along a sequence as happened across modalities. Its weights no longer sum to one, so each summary is their mean over real positions rather than their sum; without that, a long sequence would be summarized by a larger vector than a short one for no reason but its length.
+
+\qpar{The entropy the plan also asks for} Attention entropy per sequence, beside the scores. It is recorded by a diagnostic pass over the returned attention weights rather than by a training job, so it needs the fits back first and then costs no GPU time.
+
+\subsection{ROBIN: a continuous RNA and small-molecule endpoint beside a binary one}
+\label{sec:robinrun}
+
+Mina's December 5 email asks for four RNA and small-molecule datasets to be checked. R-SIM, the one she named for measured affinities, is behind an institutional request that has not been sent. The ROBIN release supplies a continuous endpoint instead, from the same small-molecule microarray experiment that supplies its binary hits, so both endpoints can be fitted on one set of RNA targets and compared (Table~\ref{tab:robin}).
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{L{3.1cm}L{3.9cm}cccc}
+\toprule
+Table & Endpoint & Pairs & RNA targets & Compounds & Fits \\
+\midrule
+\texttt{robin-rna} & Binding, measured hits against measured non-hits & 6{,}812 & 25 & 4{,}726 & 54 \\
+\addlinespace
+\texttt{robin-rna-signal} & The microarray $Z$-score, continuous & 219{,}951 & 24 & 24{,}427 & 54 \\
+\bottomrule
+\end{tabular}
+\caption{The two ROBIN tables, built from the release's own hit criterion, which reproduces all 567{,}442 of its published calls with no disagreement. Both use the release's reliability rule on the coefficient of variation, so a pair with a missing or negative value is excluded rather than kept. Each table is fitted at three holdouts and three training seeds, with the two single-partner models, pooled concatenation, bilinear scoring, cross-attention and interleaved Mamba in every job.}
+\label{tab:robin}
+\end{table}
+
+Both tables have 22 RNA groups after exact-sequence grouping. That is just above the floor of 20 resampled groups that ADR 0008 proposes for presenting a paired interval as an interval, so the RNA-held-out comparison will rest on 22 groups and has to be read as such. This is the strongest argument for R-SIM, which has 483 RNA targets against ROBIN's 25, and it is a reason to obtain that dataset rather than a reason to distrust these fits.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{L{3.4cm}cccc}
+\toprule
+Model & RNA held out & Compound held out & Both held out & Groups resampled \\
+\midrule
+Training-label baseline & pending & pending & pending & pending \\
+RNA only & pending & pending & pending & pending \\
+Ligand only & pending & pending & pending & pending \\
+Pooled concatenation & pending & pending & pending & pending \\
+Bilinear & pending & pending & pending & pending \\
+Cross-attention & pending & pending & pending & pending \\
+Interleaved Mamba & pending & pending & pending & pending \\
+\bottomrule
+\end{tabular}
+\caption{One of these tables per endpoint: average precision for \texttt{robin-rna} and test Spearman for \texttt{robin-rna-signal}, each averaged over three training seeds, with the fusion gain over the named single-partner model and its paired interval reported beside the model it is measured against. The training-label baseline predicts from each partner's training labels without reading a sequence or a SMILES string, and is what tells a fusion gain apart from a popularity effect.}
+\label{tab:robinresults}
+\end{table}
+
+\subsection{GTEx: the interleaved aggregation where the streams do not align}
+\label{sec:gtexmamba}
+
+Mina's Overleaf comment asks whether the recurrence that the region-aware benchmarks use also helps on GTEx. It cannot be the same recurrence. On the region-aware benchmarks the RNA and protein streams align position by position after codon pooling, so a shared recurrence can read both at one position in one step. The GTEx pilot's DNA window, transcript and protein are three lengths over three coordinate systems with no correspondence between positions, so the aggregation reads each stream's own sequence in turn and mixes them through the recurrence's state instead. That is the interleaved Mamba already used for the partner tables, now reading three streams.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{L{3.4cm}ccc}
+\toprule
+Streams & Interleaved Mamba & Cross-attention & Difference \\
+\midrule
+DNA + RNA + protein & pending & 0.499 & pending \\
+DNA + RNA & pending & 0.507 & pending \\
+DNA + protein & pending & 0.439 & pending \\
+RNA + protein & pending & pending & pending \\
+\bottomrule
+\end{tabular}
+\caption{Test Spearman averaged over the thirty tissues on the 2{,}000-transcript pilot, split by gene, frozen encoders, at three training seeds. The cross-attention column is the pilot's own aggregator: three of its four values are the completed pilot fits in Table~\ref{tab:iso}, at one seed, and RNA with protein is a row the pilot's six-row ablation never fitted, so it is fitted here with the pilot's aggregator to give that comparison its matched reference.}
+\label{tab:gtexmamba}
+\end{table}
+
+The three pairs are what make the claim readable: an aggregation that only helps when a particular stream is present is a claim about that stream and not about the aggregation. The pilot's batch schedule is kept unchanged, with all three streams setting the batch cost even when fewer are materialized, so a difference is the aggregation and the stream set rather than the batching. The pilot's caches are not in the repository, so this run begins by extracting them, which is one recorded GPU job that every fit then depends on.
+
+\qpar{What this run cannot settle} The pilot is 2{,}000 transcripts on one fixed split, so a difference between two aggregations on it is one split's worth of evidence and not a replication. The comparison also holds the frozen encoders, the crops, the batch schedule and the tissue targets fixed, which is what makes it an aggregation comparison and equally what keeps it from saying whether different encoders or a longer DNA window would matter more.
+
+\subsection{The shared recurrence on half-life and translation efficiency}
+\label{sec:regionmamba}
+
+Mina asked on December 5 for the project's recurrence on the two full-transcript datasets, not only on the coding-sequence benchmarks it was written for. The arms are the three designs that isolate the two things the recurrence could be doing, for two RNA encoders, plus a permuted region mask as a control (Table~\ref{tab:regionmamba}).
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{L{4.0cm}L{4.4cm}cc}
+\toprule
+Arm & What it isolates & Half-life & Translation efficiency \\
+\midrule
+Shared recurrence & The coupling, against the next row & pending & pending \\
+Separate recurrence & The recurrence, against the next row & pending & pending \\
+No recurrence & Neither; the bottleneck control & pending & pending \\
+Shared recurrence, permuted region mask & Whether the region indicator carries the gain & pending & pending \\
+\bottomrule
+\end{tabular}
+\caption{Pearson $r$ on the human sets at three training seeds, for RNA-FM and then for RiNALMo Mega, with the region indicator reaching the prediction head as its own input as it does for the existing masked-concatenation arm. The arms are offered on the pooled codon grid only: after pooling, the RNA and protein streams correspond codon by codon, which is the alignment the coupling rule needs, and a native nucleotide grid would be three times longer for nothing. The shared and separate designs have the same parameter count; the bottleneck is smaller because it has no recurrent layers at all.}
+\label{tab:regionmamba}
+\end{table}
+
+These fits go to their own output location so that the existing region-aware panel's evidence stays where it is, and the panel a job sees without the switch is the panel it saw before these arms existed.
+
+\FloatBarrier

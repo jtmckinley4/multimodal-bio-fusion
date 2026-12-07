@@ -1,0 +1,16 @@
+set	seed	fits
+ecoli_proteins	0	16
+ecoli_proteins	1	16
+ecoli_proteins	2	16
+ecoli_proteins_mrnafm	0	8
+ecoli_proteins_mrnafm	1	8
+ecoli_proteins_mrnafm	2	8
+cov_vac_degradation	0	16
+cov_vac_degradation	1	16
+cov_vac_degradation	2	16
+fungal_expression	0	16
+fungal_expression	1	16
+fungal_expression	2	16
+mrna_stability	0	32
+mrna_stability	1	32
+mrna_stability	2	32

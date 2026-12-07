@@ -16,9 +16,10 @@ from tempfile import NamedTemporaryFile
 
 
 WORKSPACE = Path(__file__).resolve().parent
-# DNA with binding protein, the two protein with ligand affinity tables, then the larger
-# RNA with binding protein table. batches.tsv keeps this order, nine rows per table.
-TABLES = ("dapseq", "davis", "kiba", "npinter-matched")
+# DNA with binding protein, the two protein with ligand affinity tables, the larger RNA
+# with binding protein table, then RNA with small molecule twice: the hit calls, and the
+# microarray Z-score they were made from. batches.tsv keeps this order, nine rows per table.
+TABLES = ("dapseq", "davis", "kiba", "npinter-matched", "robin-rna", "robin-rna-signal")
 SPLITS = ("left", "right", "both")
 SEEDS = (0, 1, 2)
 EXPECTED_GPU = "NVIDIA H100 PCIe"

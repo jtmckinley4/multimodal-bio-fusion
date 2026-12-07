@@ -23,8 +23,10 @@ ACTIVE = {
     "stage3/blf_appendix_comparison.ipynb",
     "stage3/gtex_frozen_fusion_reference.ipynb", "stage3/isoformer_reference.ipynb",
     "stage3/coupled_mamba_reference.ipynb",
+    "stage3/gtex_interleaved_mamba.ipynb",
     "stage4/anchor_correction.ipynb", "stage4/anchor_cross_attention.ipynb",
     "stage4/encoder_swaps.ipynb", "stage4/gate_diagnostics.ipynb",
+    "stage4/gate_and_anchor_walkthrough.ipynb",
     "stage4/grouped_stability.ipynb", "stage4/halflife_translation_efficiency.ipynb",
     "stage4/partner_tasks.ipynb", "stage4/region_aware_fusion.ipynb",
 }

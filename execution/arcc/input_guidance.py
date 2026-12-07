@@ -42,15 +42,16 @@ def describe_inputs(recipe, experiment="full"):
     if recipe == "pair_tables":
         return {
             "packaged": [
-                "Partner-task Python helpers, command-line launcher, Slurm wrapper, 36-row "
-                "batch plan, source/input identity records and Python package versions. "
-                "No notebook, table, embeddings or previous fit is copied."
+                "Partner-task Python helpers, command-line launcher, Slurm wrapper, 54-row "
+                "batch plan, source/input identity records, the identity recorder and Python "
+                "package versions. No notebook, table, embeddings or previous fit is copied."
             ],
             "newton_needs": [
                 "Stage the built tables from Code/stage4/data/pairs/ at inputs/dapseq/, "
-                "inputs/davis/, inputs/kiba/ and inputs/npinter-matched/, each with "
-                "dataset.json, pairs.csv, groups.json and both entity files. One table is "
-                "enough to start.",
+                "inputs/davis/, inputs/kiba/, inputs/npinter-matched/, inputs/robin-rna/ and "
+                "inputs/robin-rna-signal/, "
+                "each with dataset.json, pairs.csv, groups.json and both entity files. One "
+                "table is enough to start.",
                 "Stage the pinned HyenaDNA large, ESM-2 150M, ChemBERTa 77M and RiNALMo Mega "
                 "weights in the Hugging Face hub cache with the guide's hf download "
                 "commands. Extraction runs offline, embeds each table's entities once into "
@@ -63,6 +64,59 @@ def describe_inputs(recipe, experiment="full"):
                 "python -B run_pair_tables.py --verify-only",
                 "python -B run_pair_tables.py --verify-table",
                 "python -B run_pair_tables.py --verify-inputs --table dapseq",
+            ],
+        }
+    if recipe == "prediction_heads":
+        return {
+            "packaged": [
+                "Three-stream trainer, replacement prediction heads, command-line launcher, "
+                "Slurm wrapper, fifteen-row batch plan, Python package versions and the "
+                "E. coli, CoV-Vac, fungal and stability benchmark CSVs. No notebook, "
+                "embeddings or reference fit is copied."
+            ],
+            "newton_needs": [
+                "Set ARCC_CACHE_ROOT to the embeddings directory containing ecoli_proteins/, "
+                "cov_vac_degradation/, fungal_expression/ and mrna_stability/. Each benchmark "
+                "needs ntv2_100m, rnafm and esm2_8m, and ecoli_proteins also needs mrnafm, "
+                "with meta.json and every recorded shard.",
+                "The caches need the input fingerprint and shard checksums written at "
+                "extraction. A cache without them is refused.",
+                "With no readable cache directory, submit the wrapper with --extract once on "
+                "a GPU node: it builds all thirteen caches under ARCC_CACHE_ROOT from the "
+                "packaged CSVs, after the four checkpoints are staged with hf download.",
+                "New fit evidence belongs under outputs/prediction-heads-newton/ and logs "
+                "under outputs/logs/. Preparation updates manage source files only.",
+            ],
+            "verify": [
+                "python -B run_prediction_heads.py --verify-only",
+                'python -B run_prediction_heads.py --verify-inputs --cache-root "${ARCC_CACHE_ROOT:?}"',
+            ],
+        }
+    if recipe == "gtex_mamba":
+        return {
+            "packaged": [
+                "Three-stream trainer, the interleaved Mamba aggregation, the pilot cache "
+                "extraction, command-line launcher, Slurm wrapper, twelve-row batch plan, "
+                "Python package versions and the published GTEx pilot table. No notebook, "
+                "embeddings or previous fit is copied."
+            ],
+            "newton_needs": [
+                "Stage the pinned Nucleotide Transformer v2 100M and ESM-2 150M weights in "
+                "the Hugging Face hub cache with the guide's hf download commands. "
+                "Extraction runs offline.",
+                "Run the extraction job once on a GPU node. It embeds the pilot's DNA, RNA "
+                "and protein streams into inputs/gtex_caches/ and records the sources, crops "
+                "and runtime in extraction.json. The pilot's caches are not in the "
+                "repository, so no training job can start before it finishes.",
+                "All twelve training jobs reuse that one completed extraction. A fit is "
+                "refused if the pilot table or the recorded runtime changed after it.",
+                "New fit evidence belongs under outputs/gtex-mamba-newton/ and logs under "
+                "outputs/logs/. Preparation updates manage source files only; staged caches "
+                "and outputs remain outside the update inventory.",
+            ],
+            "verify": [
+                "python -B run_gtex_mamba.py --verify-only",
+                "python -B run_gtex_mamba.py --verify-inputs",
             ],
         }
     if recipe == "coupled_mamba":

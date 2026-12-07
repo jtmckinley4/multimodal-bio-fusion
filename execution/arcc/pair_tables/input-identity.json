@@ -130,7 +130,7 @@
         "provenance": {
           "measured_positive": 25772
         },
-        "pairs_sha256": "cfce481a833540585f04a7380c2917f08a8163c8834e9b7e5284fbf16be6f1c6"
+        "pairs_sha256": "8230c4bc7465ce159f462bb4fc13f386a0aa9d0a3870f058e10b7178f20cde6c"
       },
       "recorded_splits": {
         "left": {
@@ -409,6 +409,205 @@
           "revision": "a695f6045e2e32885fa60af20c13cb35398ce30c",
           "entities": 327,
           "input_sha256": "71452af223b85fd6fb2d5303563f3d275173f443fe9a3d2a9260f776f1ce4bba"
+        }
+      }
+    },
+    "robin-rna": {
+      "table": {
+        "name": "robin-rna",
+        "kind": "binding",
+        "modalities": {
+          "left": "rna",
+          "right": "ligand"
+        },
+        "pairs": 6812,
+        "entities": {
+          "left": 25,
+          "right": 4726
+        },
+        "provenance": {
+          "measured_positive": 3406,
+          "measured_negative": 3406
+        },
+        "pairs_sha256": "323999fcb69052321d12c81b09ed039a26073749519c90de6487a3e382823646"
+      },
+      "recorded_splits": {
+        "left": {
+          "held_out": "left",
+          "seed": 42,
+          "ratios": [
+            0.7,
+            0.15,
+            0.15
+          ],
+          "dropped": 0,
+          "rows": {
+            "train": 4630,
+            "val": 1064,
+            "test": 1118
+          },
+          "indices_sha256": {
+            "train": "501dad975add1370ae2b1319b4fd4288a668ebba02157a84f06fb056a4117ebe",
+            "val": "2c3d3afe57e5a024a5d5d84ea7b4895e34ca4c6775d6a9d3071ce7221050afcd",
+            "test": "c73a3acc85c606c4635ccf036762a4b947559f6cff1179d6d58b4f0cd07ed7e7"
+          }
+        },
+        "right": {
+          "held_out": "right",
+          "seed": 42,
+          "ratios": [
+            0.7,
+            0.15,
+            0.15
+          ],
+          "dropped": 0,
+          "rows": {
+            "train": 4742,
+            "val": 1080,
+            "test": 990
+          },
+          "indices_sha256": {
+            "train": "129c206e4dab593ee220847bb936c63bb2c8d6f8b5f1c0ee8fd3f7d6a33ef745",
+            "val": "2b2dec42b03867c5d3bda172d44404b3cbbe3980e5ab44d64ee2975297a37dc4",
+            "test": "1b6ae6a8a618270381fca0ffc1ce09f9d72ff5eb4155d2aebc55c8062d99c2be"
+          }
+        },
+        "both": {
+          "held_out": "both",
+          "seed": 42,
+          "ratios": [
+            0.7,
+            0.15,
+            0.15
+          ],
+          "dropped": 3306,
+          "rows": {
+            "train": 3171,
+            "val": 169,
+            "test": 166
+          },
+          "indices_sha256": {
+            "train": "99f5c0ff550c1b4c526670568f56289a92bcfc58274d4544082e0febc1dd917f",
+            "val": "69b9a54a08d5195956227fbb5b24ef74cefd54faf2a4a82d03bea9b575deaa61",
+            "test": "8fda66a8efd1c9772158a80a3d56687b2185bdbfda0096391492eeb6128f2868"
+          }
+        }
+      },
+      "entities": {
+        "left": {
+          "modality": "rna",
+          "encoder": "rinalmo",
+          "checkpoint": "multimolecule/rinalmo-mega",
+          "revision": "5e3a682eb856148fe81f12a25301962c9ffaf0ed",
+          "entities": 25,
+          "input_sha256": "fefe006fd44b33d0e120560dd7c9b8a2eed87aadce29c83b4d75c26b89e691b3"
+        },
+        "right": {
+          "modality": "ligand",
+          "encoder": "chemberta",
+          "checkpoint": "DeepChem/ChemBERTa-77M-MLM",
+          "revision": "ed8a5374f2024ec8da53760af91a33fb8f6a15ff",
+          "entities": 4726,
+          "input_sha256": "94199f424b571c6ee9c06097f1cf2aea0b90652fae40095ef080d2bfc0450b3a"
+        }
+      }
+    },
+    "robin-rna-signal": {
+      "table": {
+        "name": "robin-rna-signal",
+        "kind": "affinity",
+        "modalities": {
+          "left": "rna",
+          "right": "ligand"
+        },
+        "pairs": 219951,
+        "entities": {
+          "left": 25,
+          "right": 24427
+        },
+        "provenance": {
+          "measured_positive": 219951
+        },
+        "pairs_sha256": "fc9639098ff4e25de4fc4a70ec263a0ec3dbde390354bbeb8cfcd94819046596"
+      },
+      "recorded_splits": {
+        "left": {
+          "held_out": "left",
+          "seed": 42,
+          "ratios": [
+            0.7,
+            0.15,
+            0.15
+          ],
+          "dropped": 0,
+          "rows": {
+            "train": 153896,
+            "val": 34887,
+            "test": 31168
+          },
+          "indices_sha256": {
+            "train": "4640c5d5759ed155fdf2b58a44b99dddb1908bad03619b7c768091568c11a52a",
+            "val": "8ed1735ce6dda9bce52f554970aa4e047367c1681f0742c9df6ff49ca49ad77d",
+            "test": "b5be262e0e583dc6ba1b370b1eb9fdd15482ea126a537cf733dd07a1ab4e7e06"
+          }
+        },
+        "right": {
+          "held_out": "right",
+          "seed": 42,
+          "ratios": [
+            0.7,
+            0.15,
+            0.15
+          ],
+          "dropped": 0,
+          "rows": {
+            "train": 154208,
+            "val": 33045,
+            "test": 32698
+          },
+          "indices_sha256": {
+            "train": "dfea2c1cca49a18fb97cb4e15ed5cacf6978d162449e55583bcc2db44f47cffa",
+            "val": "cd0779ea694cf28cc81337161fa0f201793bd442e349d02536b7d22b6445edcd",
+            "test": "3ec86888e7bdd3d3676f1b83191c13f21c2394f12b6cd41d814d1351e9992d64"
+          }
+        },
+        "both": {
+          "held_out": "both",
+          "seed": 42,
+          "ratios": [
+            0.7,
+            0.15,
+            0.15
+          ],
+          "dropped": 102060,
+          "rows": {
+            "train": 108162,
+            "val": 5149,
+            "test": 4580
+          },
+          "indices_sha256": {
+            "train": "13c36bca3e997e89b3ad32c78d1ae4ae60a3d22f2faf127d23f7d5b987f9b63b",
+            "val": "545c89bb86baf1c91ef11d9851c1c74f131a3090fb208c34f7df0e54ec208525",
+            "test": "46a6e35df785cdd4dcefddf0d01c55ba9b9db1a54dc697dc08b6164ab6d8ff6b"
+          }
+        }
+      },
+      "entities": {
+        "left": {
+          "modality": "rna",
+          "encoder": "rinalmo",
+          "checkpoint": "multimolecule/rinalmo-mega",
+          "revision": "5e3a682eb856148fe81f12a25301962c9ffaf0ed",
+          "entities": 25,
+          "input_sha256": "fefe006fd44b33d0e120560dd7c9b8a2eed87aadce29c83b4d75c26b89e691b3"
+        },
+        "right": {
+          "modality": "ligand",
+          "encoder": "chemberta",
+          "checkpoint": "DeepChem/ChemBERTa-77M-MLM",
+          "revision": "ed8a5374f2024ec8da53760af91a33fb8f6a15ff",
+          "entities": 24427,
+          "input_sha256": "b9834abf4d9f4ca4a1690b7f7db0ad14328937faf4856a4e1c183969ee75c384"
         }
       }
     }
