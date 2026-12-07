@@ -18,7 +18,9 @@ from IPython.display import Markdown
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "Code"))
-from shared_code.fusion import run_identity, swap_plan, swap_results
+from shared_code.fusion import (
+    correction_experiment, run_identity, swap_plan, swap_reporting, swap_results,
+)
 from test_swap_results import ENCODERS, RECIPE
 
 
@@ -516,6 +518,177 @@ class DesignReadingTests(unittest.TestCase):
         rows = self.env["rows"]
         self.assertEqual(next(r for r in rows if r["Comparison"] == "Shared recurrence minus Concatenation")["Issue"], "")
         self.assertEqual(next(r for r in rows if r["Comparison"] == "Shared recurrence minus Validation-selected single")["Issue"], "Fit unavailable")
+
+    def three_seed_fixture(self):
+        """Invented Newton fits whose recorded rows match an invented benchmark file."""
+        frame = pd.DataFrame({
+            "sequence": ["AAA", "CCC", "GGG", "TTT", "ACG", "ACG"], "length": [3] * 6,
+            "Value": [0.0, 1.0, 1.0, 0.0, 1.0, 1.0],
+            "Split": ["train", "train", "val", "val", "test", "test"],
+        })
+        data_root = self.folder / "datasets"
+        data_root.mkdir()
+        (data_root / "fixture.csv").write_text("invented\n", encoding="utf-8")
+        context = swap_reporting.benchmark_context(
+            frame, task="regression", label_column="Value", split_column="Split")
+        references = self.references / "fixture"
+        references.mkdir()
+        manifest = self.designs / "run-inputs.json"
+        manifest.write_text("{}", encoding="utf-8")
+        binding = hashlib.sha256(manifest.read_bytes()).hexdigest()
+        for seed in (0, 1, 2):
+            for variant in ("concat", "mil", "cross", *self.env["SINGLE_VARIANTS"],
+                            *self.env["DESIGNS"]):
+                score = (seed + 1) / 10
+                record = invented_result(
+                    variant, val_score=0.8 if variant == "unimodal:rna" else 0.5, test_score=score)
+                # The stub scorer below reads the score back from the first prediction.
+                record["test_prediction"] = [score, score]
+                record["config"]["seed"] = record["identity"]["config"]["seed"] = seed
+                if variant == "mil":
+                    record["config"]["entropy_lambda"] = 0.01
+                    record["identity"]["config"]["entropy_lambda"] = 0.01
+                record["identity"]["inputs"].update(context, caches=dict(ENCODERS))
+                folder = references
+                if variant in self.env["DESIGNS"]:
+                    record["producer"] = {"mamba_execution": {"run_inputs_sha256": binding}}
+                    folder = self.designs
+                swap_plan.result_path(folder, "fixture", variant, record["config"]).write_text(
+                    json.dumps(record), encoding="utf-8")
+
+        intervals = Mock(side_effect=lambda task, truth, predictions, comparisons, **settings: [
+            {"comparison": label, "difference": 0.1, "ci_low": 0.01, "ci_high": 0.2,
+             "first_wins": 0.9, "rows": 2, "groups": 1}
+            for label, _, _ in comparisons
+        ])
+        # The report records a checksum of each analysis module, so the stubs need a source file.
+        stub_source = self.folder / "stub.py"
+        stub_source.write_text("", encoding="utf-8")
+        self.env["train"].seed_averaged_bootstrap = intervals
+        self.env["train"].score_rows = lambda task, truth, prediction: float(prediction[0])
+        self.env["train"].__file__ = str(stub_source)
+        self.env.update(
+            json=json, swap_reporting=swap_reporting, correction_experiment=correction_experiment,
+            datasets=SimpleNamespace(
+                __file__=str(stub_source),
+                DATASETS={"fixture": SimpleNamespace(
+                    task="regression", label_column="Value", split_column="Split",
+                    path="fixture.csv")},
+                blf_benchmark_rows=Mock(side_effect=lambda key, data_dir: frame),
+            ),
+            READ_NEWTON=True, RUN_BOOTSTRAP=False, RUN_ANALYSIS=False, SCORE_BENCHMARK="fixture",
+            NEWTON_RESULTS_ROOT=self.designs.parent, NEWTON_PHASE_A=self.references,
+            DATA_ROOT=data_root, REPORT_PATH=self.folder / "reports" / "three-seed.json",
+        )
+        self.inventory()
+        for cell_id in ("design-three-seed-contrasts", "design-three-seed-helpers"):
+            self.execute(cell_id)
+        return frame, intervals
+
+    def test_three_seed_report_needs_the_newton_view(self):
+        source = self.cells["mamba-execution-paths"].replace(
+            "RUN_ANALYSIS = False", "RUN_ANALYSIS = True", 1,
+        ).replace('RESULT_SET = "newton"', 'RESULT_SET = "historical"', 1)
+        with self.assertRaisesRegex(ValueError, "three-seed paired report needs"):
+            exec(compile(source, "synthetic:mamba-execution-paths", "exec"), self.env.copy())
+
+    def test_three_seed_report_pairs_every_seed_and_never_replaces_a_saved_report(self):
+        _, intervals = self.three_seed_fixture()
+        report_path = self.env["REPORT_PATH"]
+
+        # Default reading neither resamples nor reads benchmark rows.
+        self.execute("design-three-seed-report")
+        self.execute("design-three-seed-display")
+        self.assertIsNone(self.env["paired_report"])
+        self.assertEqual(self.env["interval_rows"], [])
+        intervals.assert_not_called()
+        self.env["datasets"].blf_benchmark_rows.assert_not_called()
+
+        self.env["RUN_ANALYSIS"] = True
+        self.execute("design-three-seed-report")
+        intervals.assert_called_once()
+        task, truth, predictions, comparisons = intervals.call_args.args
+        settings = intervals.call_args.kwargs
+        self.assertEqual((task, truth.tolist()), ("regression", [1.0, 1.0]))
+        self.assertEqual(set(predictions), {"mamba_bottleneck", "uncoupled_mamba", "coupled_mamba",
+                                            "concat", "cross", "unimodal:rna"})
+        self.assertEqual([run.tolist() for run in predictions["coupled_mamba"]],
+                         [[0.1, 0.1], [0.2, 0.2], [0.3, 0.3]])
+        self.assertEqual(len(comparisons), len(self.env["THREE_SEED_CONTRASTS"]))
+        self.assertIn(("mamba_bottleneck minus unimodal:rna", "mamba_bottleneck", "unimodal:rna"),
+                      comparisons)
+        self.assertEqual(settings["groups"].tolist(), ["ACG", "ACG"])
+        self.assertEqual((settings["draws"], settings["seed"]),
+                         (self.env["BOOTSTRAP_DRAWS"], self.env["BOOTSTRAP_SEED"]))
+        published = report_path.read_bytes()
+        saved = json.loads(published)
+        self.assertEqual(saved, self.env["paired_report"])
+        self.assertEqual(saved["selected_single"], {"fixture": "unimodal:rna"})
+        self.assertEqual(len(saved["paired_intervals"]), len(comparisons))
+        # One benchmark file, and six predictors at three seeds.
+        self.assertEqual(len(saved["sources"]), 1 + 6 * 3)
+
+        # Reading the saved report shows it without resampling again.
+        self.env["RUN_ANALYSIS"] = False
+        self.execute("design-three-seed-report")
+        self.execute("design-three-seed-display")
+        self.execute("design-three-seed-findings")
+        intervals.assert_called_once()
+        rows = self.env["interval_rows"]
+        self.assertEqual(len(rows), len(comparisons))
+        self.assertEqual(rows[6]["Comparison"],
+                         "No recurrence minus RNA-FM native single (validation-selected)")
+        self.assertTrue(rows[0]["Interval excludes zero"])
+
+        # An agreeing recalculation keeps the file; a different one is refused.
+        self.env["RUN_ANALYSIS"] = True
+        self.execute("design-three-seed-report")
+        self.assertEqual(report_path.read_bytes(), published)
+        intervals.side_effect = lambda task, truth, predictions, comparisons, **settings: [
+            {"comparison": label, "difference": 0.3, "ci_low": 0.2, "ci_high": 0.4,
+             "first_wins": 1.0, "rows": 2, "groups": 1}
+            for label, _, _ in comparisons
+        ]
+        with self.assertRaisesRegex(ValueError, "different completed report"):
+            self.execute("design-three-seed-report")
+        self.assertEqual(report_path.read_bytes(), published)
+
+        # A consumed fit that changes after publication stops the saved report from being read.
+        self.env["RUN_ANALYSIS"] = False
+        config = {**vars(self.env["CONFIG"]), "seed": 1}
+        consumed = swap_plan.result_path(self.designs, "fixture", "coupled_mamba", config)
+        consumed.write_bytes(consumed.read_bytes() + b"\n")
+        with self.assertRaisesRegex(ValueError, "missing, changed"):
+            self.execute("design-three-seed-report")
+
+    def test_three_seed_report_refuses_partial_seeds_changed_rows_and_rescored_fits(self):
+        frame, intervals = self.three_seed_fixture()
+        self.env["RUN_ANALYSIS"] = True
+        config = {**vars(self.env["CONFIG"]), "seed": 2}
+        path = swap_plan.result_path(self.designs, "fixture", "uncoupled_mamba", config)
+        original = path.read_bytes()
+
+        path.unlink()
+        self.inventory()
+        with self.assertRaisesRegex(ValueError, "No partial-seed averaging"):
+            self.execute("design-three-seed-report")
+        path.write_bytes(original)
+        self.inventory()
+
+        frame.loc[0, "sequence"] = "AAT"
+        with self.assertRaisesRegex(ValueError, "rows, targets or splits differ"):
+            self.execute("design-three-seed-report")
+        frame.loc[0, "sequence"] = "AAA"
+
+        altered = json.loads(original)
+        altered["test_score"] = 0.9
+        path.write_text(json.dumps(altered), encoding="utf-8")
+        self.inventory()
+        with self.assertRaisesRegex(ValueError, "saved test score differs"):
+            self.execute("design-three-seed-report")
+
+        intervals.assert_not_called()
+        self.assertFalse(self.env["REPORT_PATH"].exists())
 
     def test_saved_mode_never_opens_streams_or_requests_producer_identity(self):
         forbidden = Mock(side_effect=AssertionError("Producer called in saved mode"))

@@ -14,11 +14,11 @@ docs/methods/sequences-to-predictions.md.
   newton_ernie_swaps_slide        RNAErnie and ERNIE-RNA against RiNALMo on E. coli, seed by seed
   rna_encoder_corpora_slide       what each RNA encoder was pretrained on, and each swap read alone
   newton_grouped_stability_slide  grouped mRNA stability: each head and the encoder swap
-  newton_gate_study_slide         what the gated head keeps, and what each design change buys
+  newton_gate_study_slide         what the MIL gated head keeps, and what each design change buys
   newton_anchor_attention_slide   anchor-preserving cross-attention against the validation-selected single
   newton_anchor_correction_slide  anchor correction and the two controls
   halflife_pilot_slide            five Step 6 fits for human mRNA half-life
-  seeds_operation_slide           cross-attention and the gated head minus concatenation
+  seeds_operation_slide           cross-attention and MIL gated minus concatenation
   seeds_fusion_counts_slide       ahead / unresolved / behind for every head and benchmark
   coupled_mamba_slide             the design and its two controls, named by what each adds
   partner_panel_rpi2241_slide     the six partner arms on rpi2241's three splits
@@ -163,7 +163,7 @@ for ax, head in zip(axes, ("MIL gated", "Concatenation")):
     ax.set_xticks(range(len(rows)))
     ax.set_xticklabels([names[r["rna_encoder"]] for r in rows])
     ax.set_xlim(-0.5, len(rows) - 0.2)
-    ax.set_title("Gated head" if head == "MIL gated" else "Concatenation")
+    ax.set_title("MIL gated" if head == "MIL gated" else "Concatenation")
     ax.grid(axis="y")
     ax.set_axisbelow(True)
     ax.tick_params(axis="x", length=0)
@@ -229,11 +229,11 @@ gs = {r["comparison"]: r for r in g["analysis"]["seed_summary"]}
 spec = [("mRNA-FM alone minus RNA-FM alone", "mRNA-FM single vs RNA-FM single", RNA),
         (None, "BioLangFusion's encoders: head minus ESM-2 alone", None),
         ("concatenation", "concat vs selected single (original)", INK2),
-        ("gated head", "mil vs selected single (original)", GATED),
+        ("MIL gated", "mil vs selected single (original)", GATED),
         ("cross-attention", "cross vs selected single (original)", CROSS),
         (None, "mRNA-FM in the RNA slot: head minus mRNA-FM alone", None),
         ("concatenation", "concat vs selected single (mrnafm)", INK2),
-        ("gated head", "mil vs selected single (mrnafm)", GATED),
+        ("MIL gated", "mil vs selected single (mrnafm)", GATED),
         ("cross-attention", "cross vs selected single (mrnafm)", CROSS)]
 fig, ax = plt.subplots(figsize=(W, 2.55))
 fig.subplots_adjust(left=0.37, right=0.985, top=0.975, bottom=0.285)
@@ -418,7 +418,7 @@ save(fig, "halflife_pilot")
 
 # ------------------------------------------------------------------ 8. the operation question
 CONTRASTS = [("cross vs concat", "cross-attention minus concatenation", CROSS, -0.18),
-             ("mil vs concat", "gated head minus concatenation", GATED, 0.18)]
+             ("mil vs concat", "MIL gated minus concatenation", GATED, 0.18)]
 fig, axes = plt.subplots(1, 4, figsize=(W, 2.6), sharey=True)
 fig.subplots_adjust(left=0.142, right=0.99, top=0.905, bottom=0.27, wspace=0.11)
 order = SWAPS[::-1]
@@ -451,7 +451,7 @@ fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, -0.015), nc
 save(fig, "seeds_operation")
 
 # ------------------------------------------------------------------ 9. ahead / unresolved / behind
-HEADS = [("concat", "concatenation"), ("mil", "gated head"), ("cross", "cross-attention")]
+HEADS = [("concat", "concatenation"), ("mil", "MIL gated"), ("cross", "cross-attention")]
 fig, axes = plt.subplots(1, 4, figsize=(W, 2.7), sharey=True)
 fig.subplots_adjust(left=0.185, right=0.985, top=0.81, bottom=0.29, wspace=0.1)
 total = {"ahead": 0, "tie": 0, "behind": 0}
@@ -481,7 +481,7 @@ for ax, (b, name, _) in zip(axes, BENCH):
     for side in ("top", "right", "left"):
         ax.spines[side].set_visible(False)
 axes[0].set_yticklabels([h[1] for h in HEADS])
-fig.legend(handles=[Patch(facecolor=WIN, edgecolor=AXIS, label=f"fusion ahead of the best single: {total['ahead']}"),
+fig.legend(handles=[Patch(facecolor=WIN, edgecolor=AXIS, label=f"fusion ahead of the validation-selected single: {total['ahead']}"),
                     Patch(facecolor=TIE, edgecolor=AXIS, label=f"unresolved: {total['tie']}"),
                     Patch(facecolor=LOSS, edgecolor=AXIS, label=f"fusion behind: {total['behind']}")],
            loc="lower center", ncol=3, fontsize=8.2, bbox_to_anchor=(0.5, -0.02), columnspacing=1.6)
@@ -634,7 +634,7 @@ FOLLOWUP = [
     ("nucleicbert", "NucleicBERT", ("newton_ecoli_nucleicbert", "outputs", "ecoli_nucleicbert", "phaseB"),
      ("newton_ecoli_nucleicbert", "outputs", "ecoli_nucleicbert", "phaseB")),
 ]
-HEADS = [("mil__lambda0.01", "gated", GATED), ("concat__lambda0.0", "concat.", PAIR)]
+HEADS = [("mil__lambda0.01", "MIL gated", GATED), ("concat__lambda0.0", "concat.", PAIR)]
 
 
 def ecoli_accuracy(root, encoder, tag):
@@ -681,7 +681,7 @@ ax.set_axisbelow(True)
 for side in ("top", "right"):
     ax.spines[side].set_visible(False)
 fig.legend(handles=[Line2D([], [], marker="o", ls="", ms=7, mfc=SURFACE, mec=RNA, mew=1.7, label="RNA encoder alone"),
-                    Line2D([], [], marker="o", ms=7, ls="-", lw=2, color=GATED, label="fused, gated"),
+                    Line2D([], [], marker="o", ms=7, ls="-", lw=2, color=GATED, label="fused, MIL gated"),
                     Line2D([], [], marker="o", ms=7, ls="-", lw=2, color=PAIR, label="fused, concatenation"),
                     Line2D([], [], marker="o", ls="", ms=3.8, color=MUTED, label="one seed")],
            loc="lower center", ncol=4, fontsize=8, bbox_to_anchor=(0.5, -0.015), columnspacing=1.3, handletextpad=0.5)
@@ -720,3 +720,197 @@ fig.legend(handles=[Patch(color=PAIR, label="reads both, three-seed mean"), Patc
                     Line2D([], [], color=PROT, lw=1.8, label="degree baseline, no sequence")],
            loc="lower center", ncol=4, fontsize=8, bbox_to_anchor=(0.5, -0.015), columnspacing=1.2, handletextpad=0.5)
 save(fig, "partner_panel_rpi2241_newton")
+
+# ------------------------------------------------------------------ 14. gate study, raw scores
+# The same four designed contrasts as figure 4, read as the two scores behind each difference.
+scores = {(r["model"], r["benchmark"], r["bundle"]): r["mean score"] for r in cmp_["summary"]}
+CHANGES = [("Softmax  \u2192  sigmoid weights", "removes the competition", "mil_no_entropy", "sequence_sigmoid"),
+           ("With  \u2192  without entropy term", "drops the extra loss term", "mil_entropy", "mil_no_entropy"),
+           ("Sequence-level  \u2192  position-wise", "a finer gate", "joint_sequence_sigmoid", "position_sigmoid"),
+           ("No gate  \u2192  gate", "same size; does gating help", "position_residual_control", "position_sigmoid")]
+fig = plt.figure(figsize=(W, 2.75))
+ax = fig.add_axes([0.075, 0.3, 0.215, 0.6])
+for i, (m, name, color) in enumerate(mods):
+    for j, (model, shade) in enumerate((("mil_entropy", 0.35), ("sequence_sigmoid", 1.0))):
+        vals = gates[(model, m)]
+        x = i + (j - 0.5) * 0.4
+        ax.bar(x, np.mean(vals), width=0.36, color=color, alpha=shade, edgecolor=color, lw=0.8)
+        ax.plot([x] * len(vals), vals, "o", ms=3, color=INK, zorder=3)
+ax.set_xticks(range(3))
+ax.set_xticklabels([m[1] for m in mods])
+ax.set_ylim(0, 1.05)
+ax.set_ylabel("gate weight")
+ax.set_title("(a) Gate weights")
+ax.tick_params(axis="x", length=0)
+for side in ("top", "right"):
+    ax.spines[side].set_visible(False)
+ax.grid(axis="y")
+ax.set_axisbelow(True)
+fig.legend(handles=[Patch(facecolor=INK2, alpha=0.35, label="softmax, as published"),
+                    Patch(facecolor=INK2, label="sigmoid"),
+                    Line2D([], [], marker="o", ls="", ms=3, color=INK, label="one seed")],
+           loc="lower left", bbox_to_anchor=(0.0, -0.01), ncol=1, fontsize=7.9, labelspacing=0.25, handlelength=1.2)
+ax = fig.add_axes([0.345, 0.02, 0.65, 0.96])
+ax.set_xlim(0, 100)
+ax.set_ylim(0, 100)
+ax.axis("off")
+COLS = [("cov_vac_degradation", "CoV-Vac, Spearman", 3, 1, 57), ("ecoli_proteins", "E. coli, accuracy %", 1, 100, 87)]
+ax.text(0, 93, "(b) What each change does to the score", fontsize=9.8, fontweight="bold", color=INK, va="center")
+ax.text(0, 84.5, "one change at a time", fontsize=7.9, color=MUTED, va="center")
+for bench, title, digits, scale, x in COLS:
+    ax.text(x, 84.5, title, fontsize=7.9, fontweight="bold", color=INK2, ha="center", va="center")
+ax.plot([0, 100], [79.5, 79.5], color=AXIS, lw=0.8)
+for row, (label, why, before, after) in enumerate(CHANGES):
+    y = 70.5 - row * 16.5
+    ax.text(0, y + 2.6, label, fontsize=8.3, color=INK, va="center")
+    ax.text(0, y - 4.2, why, fontsize=7.4, color=MUTED, va="center")
+    for bench, title, digits, scale, x in COLS:
+        a, b = scores[(before, bench, "original")] * scale, scores[(after, bench, "original")] * scale
+        p = intervals[(f"{after} minus {before}", bench, "original")]
+        real = resolved(p["ci_low"], p["ci_high"])
+        ax.text(x, y + 2.6, f"{a:.{digits}f}  \u2192  {b:.{digits}f}", fontsize=8.6, color=INK, ha="center", va="center")
+        verdict_ = signed(p["difference"] * scale, digits) + ("  above zero" if real and p["difference"] > 0
+                                                               else "  below zero" if real else "  includes zero")
+        ax.text(x, y - 4.2, verdict_, fontsize=7.3, ha="center", va="center",
+                color=INK if real else MUTED, fontweight="bold" if real else "normal")
+    if row < len(CHANGES) - 1:
+        ax.plot([0, 100], [y - 9.6, y - 9.6], color=GRID, lw=0.6)
+ax.text(0, 3.5, "Three-seed means, BioLangFusion's encoders; the mRNA-FM set is in the table.\n"
+                "Above or below zero: the 95% paired interval excludes zero.", fontsize=7.0, color=MUTED, va="center",
+        linespacing=1.35)
+save(fig, "newton_gate_values")
+
+
+def word(lo, hi, difference):
+    """Where the 95% paired interval of a difference sits: above zero, below zero, or including zero."""
+    return ("above zero" if difference > 0 else "below zero") if resolved(lo, hi) else "includes zero"
+
+
+def value_grid(name, heading, columns, rows, note, top_note="", label_head="", xs=(58, 86), step=None):
+    """A figure of scores as text: one row per comparison, before and after with a plain verdict.
+
+    ``rows`` holds (label, sublabel, cells); a cell is (before, after, difference, low, high, digits).
+    """
+    fig = plt.figure(figsize=(W, 2.75))
+    ax = fig.add_axes([0.012, 0.02, 0.976, 0.96])
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 100)
+    ax.axis("off")
+    ax.text(0, 95, heading, fontsize=9.4, fontweight="bold", color=INK, va="center")
+    ax.text(0, 85.5, label_head, fontsize=7.9, color=MUTED, va="center")
+    for x, column in zip(xs, columns):
+        ax.text(x, 85.5, column, fontsize=7.9, fontweight="bold", color=INK2, ha="center", va="center", linespacing=1.2)
+    ax.plot([0, 100], [79.5, 79.5], color=AXIS, lw=0.8)
+    step = step or min(17.0, 58.0 / len(rows))
+    for i, (label, sublabel, cells) in enumerate(rows):
+        y = 79.5 - step * (i + 0.5)
+        ax.text(0, y + (2.6 if sublabel else 0), label, fontsize=8.3, color=INK, va="center")
+        if sublabel:
+            ax.text(0, y - 3.4, sublabel, fontsize=7.3, color=MUTED, va="center")
+        for x, (before, after, difference, low, high, digits) in zip(xs, cells):
+            real = resolved(low, high)
+            ax.text(x - 1, y, f"{before:.{digits}f}  \u2192  {after:.{digits}f}", fontsize=8.5, color=INK, ha="right", va="center")
+            ax.text(x + 1, y, signed(difference, digits) + "  " + word(low, high, difference), fontsize=7.5, ha="left",
+                    va="center", color=INK if real else MUTED, fontweight="bold" if real else "normal")
+        if i < len(rows) - 1:
+            ax.plot([0, 100], [y - step / 2, y - step / 2], color=GRID, lw=0.6)
+    if top_note:
+        ax.text(0, 14.5, top_note, fontsize=8.5, color=INK, fontweight="bold", va="center")
+    ax.text(0, 4.5, note, fontsize=7.1, color=MUTED, va="center", linespacing=1.35)
+    save(fig, name)
+
+
+# ------------------------------------------------------------------ 15. grouped stability, raw scores
+HEADS3 = [("Concatenation", "concat"), ("MIL gated", "mil"), ("Cross-attention", "cross")]
+rows = []
+for label, key in HEADS3:
+    cells = []
+    for bundle in ("original", "mrnafm"):
+        r = gs[f"{key} vs selected single ({bundle})"]
+        cells.append((r["second_score"], r["first_score"], r["difference"], r["ci_low"], r["ci_high"], 3))
+    rows.append((label, "", cells))
+swap = gs["mRNA-FM single vs RNA-FM single"]
+value_grid("newton_grouped_stability_values", "Validation-selected single  \u2192  fusion head, test Spearman",
+           ["BioLangFusion's encoders\n(selected single: ESM-2 alone)", "mRNA-FM in the RNA slot\n(selected single: mRNA-FM alone)"], rows,
+           "Grouped split, 3,496 test rows in 1,687 sequence groups, three-seed means.\n"
+           "Above or below zero: the 95% paired interval excludes zero.",
+           top_note=f"The encoder itself: RNA-FM alone {swap['second_score']:.3f}  \u2192  mRNA-FM alone {swap['first_score']:.3f},  "
+                    f"{signed(swap['difference'])}  {word(swap['ci_low'], swap['ci_high'], swap['difference'])}",
+           label_head="fusion head", xs=(36, 76), step=14.5)
+
+# ------------------------------------------------------------------ 16. anchor attention, raw scores
+ascore = {(r["model"], r["benchmark"], r["bundle"]): r for r in att["summary"]}
+ARMS = [("Projected anchor alone", "anchor_only"), ("Mixer, no attention", "anchor_concat_control"),
+        ("Attention, no skip", "attention_ordinary"), ("Attention with skip", "attention_skip"),
+        ("Skip, sequence-level gate", "attention_sequence_sigmoid"), ("Skip, position-wise gate", "attention_position_sigmoid")]
+rows = []
+for label, key in ARMS:
+    cells = []
+    for bench, digits, scale in (("cov_vac_degradation", 3, 1), ("ecoli_proteins", 1, 100)):
+        r, q = ascore[(key, bench, "original")], ai[(f"{key} minus selected_single", bench, "original")]
+        single = (r["mean score"] - r["mean minus selected single"]) * scale
+        cells.append((single, r["mean score"] * scale, q["difference"] * scale, q["ci_low"] * scale, q["ci_high"] * scale, digits))
+    rows.append((label, "", cells))
+value_grid("newton_anchor_attention_values", "Validation-selected single  \u2192  each anchor-attention model",
+           ["CoV-Vac, Spearman", "E. coli, accuracy %"], rows,
+           "Three-seed means, BioLangFusion's encoders; the mRNA-FM set is in the table.\n"
+           "Above or below zero: the 95% paired interval excludes zero.", label_head="model", xs=(40, 77), step=10.6)
+
+# ------------------------------------------------------------------ 17. anchor correction, raw scores
+fig = plt.figure(figsize=(W, 2.75))
+ax = fig.add_axes([0.012, 0.02, 0.976, 0.96])
+ax.set_xlim(0, 100)
+ax.set_ylim(0, 100)
+ax.axis("off")
+for x, text, align in ((0, "Anchor, and what corrects it", "left"), (57, "Anchor  \u2192  corrected", "center"),
+                       (78, "Difference", "center"), (93, "Controls", "center")):
+    ax.text(x, 94, text, fontsize=8.2, fontweight="bold", color=INK2, ha=align, va="center")
+ax.plot([0, 100], [89, 89], color=AXIS, lw=0.8)
+for row, (bench_label, bench, bundle, streams, how) in enumerate(configs):
+    d = corr[bench]
+    means = {r["model"]: r["mean"] for r in d["analysis"]["summary"] if r["bundle"] == bundle}
+    q = {r["comparison"]: r for r in d["analysis"]["paired"][bundle]["seed_summary"]}[f"{streams}/textcnn: correction vs anchor"]
+    real = resolved(q["ci_low"], q["ci_high"])
+    y = 81 - row * 12.6
+    ax.text(0, y + 2.4, bench_label, fontsize=8.5, color=INK, fontweight="bold", va="center")
+    ax.text(0, y - 3.0, how, fontsize=7.6, color=INK2, va="center")
+    ax.text(57, y, f"{q['second_score']:.3f}  \u2192  {q['first_score']:.3f}", fontsize=8.8, color=INK, ha="center", va="center")
+    ax.text(78, y + 2.4, signed(q["difference"]), fontsize=8.8, ha="center", va="center", color=INK if real else MUTED,
+            fontweight="bold" if real else "normal")
+    ax.text(78, y - 3.0, word(q["ci_low"], q["ci_high"], q["difference"]), fontsize=7.4, ha="center", va="center",
+            color=INK if real else MUTED, fontweight="bold" if real else "normal")
+    shams = [means[f"{streams}/{sham}/textcnn"] - means["anchor"] for sham in ("row_shuffle_v1", "random")]
+    ax.text(93, y, signed(shams[0]) + ",  " + signed(shams[1]), fontsize=7.8, color=MUTED, ha="center", va="center")
+    if row < len(configs) - 1:
+        ax.plot([0, 100], [y - 6.9, y - 6.9], color=GRID, lw=0.6)
+ax.text(0, 4, "Test Spearman, three-seed means. Controls: shuffled rows, then random features, each minus the anchor.\n"
+              "Above or below zero: the 95% paired interval excludes zero.", fontsize=7.2, color=MUTED,
+        va="center", linespacing=1.35)
+save(fig, "newton_anchor_correction_values")
+
+# ------------------------------------------------------------------ 18. the operation question, raw scores
+fig = plt.figure(figsize=(W, 2.75))
+ax = fig.add_axes([0.012, 0.02, 0.976, 0.96])
+ax.set_xlim(0, 100)
+ax.set_ylim(0, 100)
+ax.axis("off")
+XS = [27, 46.5, 66, 86.5]
+ax.text(0, 96, "Concatenation  \u2192  cross-attention, same three encoders", fontsize=8.6, fontweight="bold", color=INK, va="center")
+ax.text(0, 87.5, "Swapped encoder", fontsize=7.9, fontweight="bold", color=INK2, va="center")
+for x, (b, name, unit) in zip(XS, BENCH):
+    ax.text(x, 87.5, name + (", %" if b == "ecoli_proteins" else ""), fontsize=7.9, fontweight="bold", color=INK2, ha="center", va="center")
+ax.plot([0, 100], [83, 83], color=AXIS, lw=0.8)
+MARK = {"ahead": "\u25b2", "behind": "\u25bc", "tie": "\u2013"}
+for row, (k, lab, _) in enumerate(SWAPS):
+    y = 77.5 - row * 8.6
+    ax.text(0, y, lab, fontsize=8.1, color=INK, va="center")
+    for x, (b, name, unit) in zip(XS, BENCH):
+        r = paired[(b, k, "cross vs concat")]
+        v, digits = verdict(r), (1 if b == "ecoli_proteins" else 3)
+        ax.text(x, y, f"{r['second_score']:.{digits}f} \u2192 {r['first_score']:.{digits}f}  {MARK[v]}", fontsize=7.7,
+                ha="center", va="center", color=MUTED if v == "tie" else INK, fontweight="normal" if v == "tie" else "bold")
+ax.text(0, 5, "Three-seed means: Spearman, and accuracy in percent for E. coli.   \u25b2 cross-attention ahead   \u25bc behind   "
+              "\u2013 interval includes zero\n(95% paired interval). MIL gated against concatenation is counted in the table.",
+        fontsize=7.2, color=MUTED, va="center", linespacing=1.35)
+save(fig, "seeds_operation_values")
+

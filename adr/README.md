@@ -12,6 +12,10 @@ Use [Run records](../docs/run-records.md#apply-the-provenance-workflow) for what
 | [0002. Read saved evidence by default](0002-read-saved-evidence-by-default.md) | Accepted |
 | [0003. Preserve Newton launcher contracts when aligning setup](0003-preserve-newton-launcher-contracts.md) | Accepted |
 | [0004. Keep comparison evidence traceable across displays](0004-keep-comparison-evidence-traceable-across-displays.md) | Accepted |
+| [0005. Keep a presented deck or manuscript draft as its own dated file](0005-keep-presented-decks-and-drafts-as-dated-files.md) | Proposed |
+| [0006. Show the named references beside every reported result](0006-show-named-references-beside-every-reported-result.md) | Proposed |
+| [0007. State current results in reader-facing files and keep change history in run records](0007-state-current-results-and-keep-history-in-run-records.md) | Proposed |
+| [0008. State the number of resampled groups beside every paired interval](0008-state-resampled-groups-beside-every-paired-interval.md) | Proposed |
 
 ## Add or update a decision
 

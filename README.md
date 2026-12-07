@@ -129,6 +129,8 @@ To reproduce the Newton runs, use the [recorded package versions](execution/arcc
 python -m pip install numpy pandas scipy scikit-learn umap-learn matplotlib biopython "transformers==5.15.1" multimolecule einops ipykernel ViennaRNA pyarrow
 ```
 
+Use Python 3.12 or 3.13, the versions the saved notebooks record. The [checks](tests/README.md) run under Python 3.13, and Python 3.10 lacks functions the code uses. Five of the Newton recipe checks also import `nbformat`, which the install line does not list.
+
 `ViennaRNA` is imported as `RNA` for folding calculations in the [mRFP notebook](Code/stage1/mrfp_representation_control.ipynb). Its calculation mode also uses pooled embeddings from [Stage 1's control analysis](Code/stage1/Stage1_stability.ipynb); reading saved results requires neither ViennaRNA nor those embeddings.
 
 `pyarrow` reads the parquet inputs used in the full-transcript experiments.

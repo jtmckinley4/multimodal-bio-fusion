@@ -101,11 +101,11 @@ spec = [
     ("mRNA-FM alone minus RNA-FM alone", "mRNA-FM single vs RNA-FM single", RNA),
     (None, "BioLangFusion's encoders: head minus ESM-2 alone", None),
     ("concatenation", "concat vs selected single (original)", INK2),
-    ("gated head", "mil vs selected single (original)", GATED),
+    ("MIL gated", "mil vs selected single (original)", GATED),
     ("cross-attention", "cross vs selected single (original)", CROSS),
     (None, "mRNA-FM in the RNA slot: head minus mRNA-FM alone", None),
     ("concatenation", "concat vs selected single (mrnafm)", INK2),
-    ("gated head", "mil vs selected single (mrnafm)", GATED),
+    ("MIL gated", "mil vs selected single (mrnafm)", GATED),
     ("cross-attention", "cross vs selected single (mrnafm)", CROSS),
 ]
 fig, ax = plt.subplots(figsize=(6.4, 3.3))
@@ -265,7 +265,7 @@ for ax, head in zip(axes, ("MIL gated", "Concatenation")):
     ax.set_xticks(range(len(rows)))
     ax.set_xticklabels([names[r["rna_encoder"]] for r in rows])
     ax.set_xlim(-0.5, len(rows) - 0.2)
-    ax.set_title("Gated head" if head == "MIL gated" else "Concatenation")
+    ax.set_title("MIL gated" if head == "MIL gated" else "Concatenation")
     ax.grid(axis="y")
     ax.set_axisbelow(True)
     for side in ("top", "right"):
@@ -320,7 +320,7 @@ FOLLOWUP = [
     ("nucleicbert", "NucleicBERT", ("newton_ecoli_nucleicbert", "outputs", "ecoli_nucleicbert", "phaseB"),
      ("newton_ecoli_nucleicbert", "outputs", "ecoli_nucleicbert", "phaseB")),
 ]
-HEADS = [("mil__lambda0.01", "gated", GATED), ("concat__lambda0.0", "concatenation", PAIR)]
+HEADS = [("mil__lambda0.01", "MIL gated", GATED), ("concat__lambda0.0", "concatenation", PAIR)]
 
 
 def ecoli_accuracy(root, encoder, tag):
@@ -365,7 +365,7 @@ ax.set_axisbelow(True)
 for side in ("top", "right"):
     ax.spines[side].set_visible(False)
 fig.legend(handles=[Line2D([], [], marker="o", ls="", mfc=SURFACE, mec=RNA, mew=1.5, label="RNA encoder alone"),
-                    Line2D([], [], marker="o", ls="-", color=GATED, label="fused, gated head"),
+                    Line2D([], [], marker="o", ls="-", color=GATED, label="fused, MIL gated"),
                     Line2D([], [], marker="o", ls="-", color=PAIR, label="fused, concatenation"),
                     Line2D([], [], marker="o", ls="", ms=3.2, color=MUTED, label="one seed")],
            loc="lower center", ncol=4, fontsize=7, bbox_to_anchor=(0.5, -0.08))

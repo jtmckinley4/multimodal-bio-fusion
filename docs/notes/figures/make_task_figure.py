@@ -79,7 +79,7 @@ def main(outdir):
     for i, (_, _, pr) in enumerate(ROWS):
         if pr:
             ax.text(m + 0.1, i, pr, fontsize=7.6, color=INK, ha="left", va="center", fontweight="bold")
-    fig.text(0.31, 0.012, "filled: available    hatched: partly (see text)    grey: not available    listed: from the October paper list",
+    fig.text(0.31, 0.012, "filled: available    hatched: partly (see text)    gray: not available    listed: from the October paper list",
              fontsize=7.4, color=MUTED, ha="left", va="bottom")
     for y, txt in ((2.5, "same coding\nsequence"), (8.5, "distinct\nmolecules"), (13.5, "codon vs\namino acid"),
                    (16.5, "single region,\nno protein"), (18.0, "regulatory\nDNA")):
