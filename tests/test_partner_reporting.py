@@ -1,5 +1,7 @@
-"""Check RPI2241 reporting with invented inputs, labels, and scores."""
+"""Check paired binding and affinity reporting with invented inputs and scores."""
 
+import json
+from math import sqrt
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -86,3 +88,65 @@ class PartnerReportingTests(unittest.TestCase):
         self.assertAlmostEqual(row["difference"], 1 / 12)
         for field in ("ci_low", "ci_high", "first_wins"):
             self.assertIsNone(row[field])
+
+
+class PartnerAffinityReportingTests(unittest.TestCase):
+    def test_undefined_spearman_draws_only_withhold_affected_intervals(self):
+        pairs = pd.DataFrame({
+            "left": ["a", "a", "b", "b"], "right": ["x", "y", "z", "w"],
+            "label": [5.0, 6.0, 7.0, 8.0], "provenance": ["measured_positive"] * 4,
+            "endpoint": ["pKd"] * 4,
+        })
+        frame = pair_tasks.PairFrame(
+            "davis", pairs, {"a": "MK", "b": "ML"}, {key: "CC" for key in "xyzw"},
+            right_groups={"x": "one", "y": "one", "z": "two", "w": "two"},
+            kind="affinity", left_modality="protein", right_modality="ligand",
+        )
+        splits = {split: {"indices": {"test": np.arange(4)}} for split in partner_reporting.GROUPING}
+        records = {}
+        for split in splits:
+            for arm in pair_study.PANEL:
+                for seed in partner_reporting.TRAINING_SEEDS:
+                    if arm == "left_only":
+                        scores, saved = [0, 0, 1, 1], 2 / sqrt(5)
+                    elif arm == "cross_attention" and seed == 0:
+                        scores, saved = [0, 0, 0, 0], None
+                    else:
+                        scores, saved = [0, 1, 2, 3], 1.0
+                    records[split, seed, arm] = {"fit": {"result": {
+                        "test_score": scores, "test": {"spearman": saved},
+                    }}}
+
+        def right_intervals():
+            report = partner_reporting.calculate(records, frame, splits)
+            json.dumps(report, allow_nan=False)
+            return {row["comparison"]: row for row in report["contrasts"]
+                    if row["held_out"] == "right"}, report["scores"]
+
+        with patch.object(partner_reporting, "DRAWS", 16):
+            with self.assertWarns(RuntimeWarning):
+                intervals, scores = right_intervals()
+            affected = intervals["concat_vs_left_only"]
+            self.assertAlmostEqual(affected["difference"], 1 - 2 / sqrt(5))
+            self.assertIsNone(affected["ci_low"])
+            self.assertEqual(affected["interval_issue"], "undefined_metric_draws")
+            self.assertTrue(0 < affected["valid_draws"] < 16)
+            self.assertEqual(affected["groups"], 2)
+            self.assertEqual(affected["resampling_unit"], "ligand groups")
+
+            unaffected = intervals["concat_vs_right_only"]
+            self.assertEqual(unaffected["valid_draws"], 16)
+            self.assertAlmostEqual(unaffected["ci_high"], 0.0)
+
+            undefined = intervals["cross_attention_vs_right_only"]
+            self.assertIsNone(undefined["difference"])
+            self.assertIsNone(undefined["first_wins"])
+            self.assertIsNone(undefined["seed_differences"][0])
+            self.assertEqual(undefined["interval_issue"], "undefined_test_metric")
+            cross = next(row for row in scores if row["arm"] == "cross_attention")
+            self.assertIsNone(cross["mean_spearman"])
+            self.assertIsNone(cross["seed_spearman"][0])
+
+            records["both", 0, "bilinear"]["fit"]["result"]["test"]["spearman"] = 0.0
+            with self.assertRaisesRegex(ValueError, "Saved test Spearman disagrees"):
+                right_intervals()

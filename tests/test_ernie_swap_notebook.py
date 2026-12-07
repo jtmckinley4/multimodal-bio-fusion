@@ -34,7 +34,7 @@ class FocusedNotebookTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         notebook = json.loads((ROOT / "Code/stage4/encoder_swaps.ipynb").read_text(encoding="utf-8"))
         self.cells = {cell["id"]: "".join(cell["source"]) for cell in notebook["cells"]}
         self.env = dict(

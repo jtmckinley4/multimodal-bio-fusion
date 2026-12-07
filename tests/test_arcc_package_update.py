@@ -21,7 +21,7 @@ class PackageUpdateTests(unittest.TestCase):
     def setUp(self):
         temporary = TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.base = Path(temporary.name)
+        self.base = Path(temporary.name).resolve()
         self.repo = self.base / "repo"
         self.prepared = self.base / "prepared"
         self.repo.mkdir()

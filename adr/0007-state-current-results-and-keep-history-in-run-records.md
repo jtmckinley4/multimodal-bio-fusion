@@ -1,6 +1,6 @@
 # 0007. State current results in reader-facing files and keep change history in run records
 
-**Status.** Proposed by Julian on December 6, 2026 for notebook Markdown, decks, manuscripts, and notes. Chase has not reviewed it.
+**Status.** Accepted for notebook Markdown, decks, manuscripts, and notes. Julian proposed this decision on December 6, 2026.
 
 ## Context
 
@@ -8,11 +8,13 @@ Assistant-written notebook text, slides, and notes have repeatedly narrated how 
 
 ## Decision
 
-In notebook Markdown, decks, manuscripts, and notes, state the current result and its interpretation. Leave out earlier values, fixed bugs, and reruns. When an interpretation changes, record the earlier statement and the reason in the run record. An earlier comparison that is still valid evidence can appear under its own name, such as a seed-0 comparison beside the three-seed one. A manuscript’s progress section covers work since the last meeting with Mina.
+In notebook Markdown, decks, manuscripts, and notes, state the current result and its interpretation. Identify any differences in result set, split, or comparison that the reader needs to interpret the evidence. An earlier comparison that still answers a question can appear under its own scope, such as a seed-0 comparison beside the three-seed comparison. Apply [ADR 0006](0006-show-named-references-beside-every-reported-result.md) to both displays.
+
+Keep superseded values, corrected interpretations, and the history of fixes or reruns in the run records. When a result changes, record the earlier statement, the reason for the change, and the affected displays. A manuscript’s progress section can summarize work since the last meeting with Mina.
 
 ## Consequences
 
-Reader-facing files are shorter and stay consistent with their current outputs. Anyone auditing a change reads the run records. A correction takes two edits: the display and its record.
+Readers see the current evidence with the context they need to interpret it. Contributors tracing a correction can follow the run record back to the earlier statement and forward to the affected displays. Update the display and run record together when the interpretation changes.
 
 ## Code and checks
 

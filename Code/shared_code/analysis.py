@@ -636,7 +636,7 @@ def pair_table(matrices, pairs, labels, modality):
 def plot_matrices(matrices, labels, diverging=(), fmt="{:.2f}"):
     """Draw encoder-by-encoder heatmaps side by side, annotated with their values.
 
-    Titles listed in `diverging` use a symmetric red-blue scale centered on zero.
+    Titles in `diverging` use red for negative, blue for positive, and a neutral zero.
     """
     import matplotlib.pyplot as plt
 
@@ -645,7 +645,7 @@ def plot_matrices(matrices, labels, diverging=(), fmt="{:.2f}"):
         values = m.values.astype(float)
         if title in diverging:
             bound = np.nanmax(np.abs(values)) or 1.0
-            im = ax.imshow(values, cmap="RdBu_r", vmin=-bound, vmax=bound)
+            im = ax.imshow(values, cmap="RdBu", vmin=-bound, vmax=bound)
             dark = lambda v: abs(v) > 0.6 * bound
         else:
             top = np.nanmax(values) or 1.0

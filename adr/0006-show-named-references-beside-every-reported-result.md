@@ -1,6 +1,6 @@
 # 0006. Show the named references beside every reported result
 
-**Status.** Proposed by Julian on December 6, 2026 for decks, manuscripts, and notebook summaries. It extends [ADR 0004](0004-keep-comparison-evidence-traceable-across-displays.md). Chase has not reviewed it.
+**Status.** Accepted for decks, manuscripts, and notebook summaries. Julian proposed this decision on December 6, 2026. It extends [ADR 0004](0004-keep-comparison-evidence-traceable-across-displays.md).
 
 ## Context
 
@@ -10,7 +10,11 @@ Mina’s December 2 comments on the December 1 deck asked for the same thing in 
 
 ## Decision
 
-Wherever a deck, manuscript, or notebook summary reports a fusion result, show the scores of its named references in the same table or figure. For the benchmark tasks these are the validation-selected single and same-input concatenation. For Partner Tasks they are both single-partner models and the training-label baseline. For Anchor Correction it is the anchor alone. Name the reference encoder as well as its role. When new fits arrive, add rows or columns to the existing table and keep the earlier rows. A figure goes beside its table.
+Show the predictor’s absolute score and the named reference’s absolute score beside any reported difference. Put the scores in the same display or in a table beside the figure. In a deck, keep them on the same slide. Name the reference encoder and its role when both apply. Use the metric, split, and fitted seeds of the reported comparison.
+
+Use the validation-selected single and same-input concatenation where the benchmark comparison calls for them. For Partner Tasks, show both single-partner models and the training-label baseline. For Anchor Correction, show the fitted anchor alone.
+
+When new fits extend a comparable result set, add rows or columns and retain earlier rows that still answer a question. If earlier results are still useful under a different comparison, label their result set or scope explicitly. Put superseded values and the reasons for the change in the run records, following [ADR 0007](0007-state-current-results-and-keep-history-in-run-records.md).
 
 ## Consequences
 

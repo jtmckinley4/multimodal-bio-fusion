@@ -1,10 +1,13 @@
-"""Read saved partner fits and report paired RPI2241 test AUROC differences."""
+"""Read saved partner fits and report paired test-score differences."""
 
+import argparse
 from dataclasses import replace
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
+import tempfile
 
 import numpy as np
 
@@ -13,6 +16,13 @@ from . import entity_embeddings, pair_sources, pair_study, pair_tasks, pair_trai
 
 SCHEMA = "rpi2241-paired-auroc.v1"
 REPORT_NAME = "rpi2241-paired-auroc-v1.json"
+REPORT_METRICS = {
+    "rpi2241": "auroc", "dapseq": "auroc", "npinter-matched": "auroc",
+    "davis": "spearman", "kiba": "spearman",
+}
+METRIC_BY_KIND = {"binding": "auroc", "affinity": "spearman"}
+# The published v1 reports keep their original row fields and fit eligibility.
+LEGACY_AUROC_REPORTS = frozenset(("rpi2241", "dapseq"))
 TRAINING_SEEDS = (0, 1, 2)
 DRAWS = 2000
 BOOTSTRAP_SEED = 0
@@ -136,20 +146,21 @@ def _digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, allow_nan=False).encode()).hexdigest()
 
 
-def report_identity(records, frame, splits):
+def report_identity(records, frame, splits, *, table="rpi2241"):
     """Bind the report to a complete three-seed cohort and its resampling units."""
     expected = {(split, seed, arm) for split in GROUPING
                 for seed in TRAINING_SEEDS for arm in pair_study.PANEL}
-    if frame.name != "rpi2241" or frame.kind != "binding" or set(records) != expected:
-        raise ValueError("The paired report requires all 54 Newton RPI2241 fits.")
+    metric = REPORT_METRICS[table]
+    if frame.name != table or METRIC_BY_KIND.get(frame.kind) != metric or set(records) != expected:
+        raise ValueError(f"The paired report requires all {len(expected)} Newton {table} fits.")
     run_hashes = {entry["fit"]["producer"].get("partner_execution", {}).get("run_inputs_sha256")
                   for entry in records.values()}
     if len(run_hashes) != 1 or None in run_hashes:
         raise ValueError("The fits must come from one recorded Newton run.")
 
     return {
-        "schema": SCHEMA,
-        "metric": "test_auroc",
+        "schema": f"{table}-paired-{metric}.v1",
+        "metric": f"test_{metric}",
         "training_seeds": list(TRAINING_SEEDS),
         "draws": DRAWS,
         "bootstrap_seed": BOOTSTRAP_SEED,
@@ -159,92 +170,97 @@ def report_identity(records, frame, splits):
         "grouping": {name: list(sides) for name, sides in GROUPING.items()},
         "groups_sha256": {side: _digest(frame.groups(side).tolist()) for side in pair_tasks.SIDES},
         "contrasts": [list(contrast) for contrast in CONTRASTS],
-        "fit_sha256": {f"rpi2241/held_out_{split}/{arm}__seed{seed}.json": records[split, seed, arm]["sha256"]
+        "fit_sha256": {f"{table}/held_out_{split}/{arm}__seed{seed}.json": records[split, seed, arm]["sha256"]
                        for split, seed, arm in sorted(expected)},
     }
 
 
-def _paired_rows(truth, predictions, seed_scores, groups):
-    """Average seed-specific AUROCs within each paired group resample."""
-    group_count = len(set(groups))
-    if group_count < 2:
+def _saved_score(value):
+    return float(value) if np.isfinite(value) else None
+
+
+def _paired_rows(truth, predictions, seed_scores, groups, *, metric="auroc"):
+    """Average seed-specific scores within each paired group resample."""
+    if len(set(groups)) < 2:
         raise ValueError("Paired intervals require at least two test groups.")
-
-    undefined = 0
-
-    def score_auroc(_task, labels, values):
-        nonlocal undefined
-        score = pair_tasks.auroc(labels, values)
-        if not np.isfinite(score):
-            undefined += 1
-        return score
 
     comparisons = [(f"{arm}_vs_{reference}", arm, reference) for arm, reference in CONTRASTS]
     paired = train.seed_averaged_bootstrap(
-        "binding", truth, predictions, comparisons, groups=groups,
-        draws=DRAWS, seed=BOOTSTRAP_SEED, score_fn=score_auroc,
+        metric, truth, predictions, comparisons, groups=groups,
+        draws=DRAWS, seed=BOOTSTRAP_SEED, score_fn=pair_tasks.score_rows, require_finite=True,
     )
-    # AUROC is undefined only when a shared draw has one class. Every arm and seed
-    # sees that same draw, and the observed test set is checked before resampling.
-    invalid_draws, remainder = divmod(undefined, len(pair_study.PANEL) * len(TRAINING_SEEDS))
-    if remainder or invalid_draws > DRAWS:
-        raise ValueError("Unexpected undefined AUROC count.")
     for row, (arm, reference) in zip(paired, CONTRASTS, strict=True):
         gaps = seed_scores[arm] - seed_scores[reference]
+        valid_draws = row.pop("valid_draws")
         row.update({
             "arm": arm, "reference": reference,
-            "first_score": float(np.mean(seed_scores[arm])),
-            "second_score": float(np.mean(seed_scores[reference])),
-            "seed_differences": gaps.tolist(),
-            "seed_sd": float(np.std(gaps, ddof=1)),
-            "valid_draws": DRAWS - invalid_draws,
+            "first_score": _saved_score(np.mean(seed_scores[arm])),
+            "second_score": _saved_score(np.mean(seed_scores[reference])),
+            "seed_differences": [_saved_score(gap) for gap in gaps],
+            "seed_sd": _saved_score(np.std(gaps, ddof=1)),
+            "valid_draws": valid_draws,
         })
-        if invalid_draws:
-            row.update(ci_low=None, ci_high=None, first_wins=None)
+        if metric == "spearman":
+            if row["difference"] is None:
+                row["interval_issue"] = "undefined_test_metric"
+            elif valid_draws != DRAWS:
+                row["interval_issue"] = "undefined_metric_draws"
     return paired
 
 
 def calculate(records, frame, splits):
     """Calculate the fixed contrasts from verified test predictions."""
+    metric = REPORT_METRICS[frame.name]
     summary, contrasts = [], []
     for split, grouped_sides in GROUPING.items():
         positions = splits[split]["indices"]["test"]
         truth = frame.pairs.iloc[positions]["label"].to_numpy()
-        if set(truth) != {0, 1}:
+        if metric == "auroc" and set(truth) != {0, 1}:
             raise ValueError(f"Both test classes are required for the {split} split.")
         predictions, seed_scores = {}, {}
         for arm in pair_study.PANEL:
             results = [records[split, seed, arm]["fit"]["result"] for seed in TRAINING_SEEDS]
             predictions[arm] = [np.asarray(result["test_score"], dtype=float) for result in results]
-            seed_scores[arm] = np.array([pair_tasks.auroc(truth, pred) for pred in predictions[arm]])
-            recorded = [result["test"]["auroc"] for result in results]
-            if not np.allclose(seed_scores[arm], recorded, rtol=0, atol=1e-12):
-                raise ValueError(f"Saved test AUROC disagrees with predictions for {split}/{arm}.")
+            seed_scores[arm] = np.array([pair_tasks.score_rows(metric, truth, pred) for pred in predictions[arm]])
+            recorded = np.asarray([result["test"][metric] for result in results], dtype=float)
+            if not np.allclose(seed_scores[arm], recorded, rtol=0, atol=1e-12, equal_nan=metric == "spearman"):
+                metric_label = {"auroc": "AUROC", "spearman": "Spearman"}[metric]
+                raise ValueError(f"Saved test {metric_label} disagrees with predictions for {split}/{arm}.")
             summary.append({"held_out": split, "arm": arm,
-                            "mean_auroc": float(np.mean(seed_scores[arm])),
-                            "seed_auroc": seed_scores[arm].tolist()})
+                            f"mean_{metric}": _saved_score(np.mean(seed_scores[arm])),
+                            f"seed_{metric}": [_saved_score(score) for score in seed_scores[arm]]})
 
         for side in grouped_sides:
             groups = frame.groups(side)[positions]
-            contrasts.extend({**row, "held_out": split, "grouped_by": frame.modality(side)}
-                             for row in _paired_rows(truth, predictions, seed_scores, groups))
+            grouping = {"held_out": split, "grouped_by": frame.modality(side)}
+            if frame.name not in LEGACY_AUROC_REPORTS:
+                grouping["resampling_unit"] = f"{frame.modality(side)} groups"
+            contrasts.extend({**row, **grouping} for row in _paired_rows(
+                truth, predictions, seed_scores, groups, metric=metric,
+            ))
     return {"scores": summary, "contrasts": contrasts}
 
 
-def read_report(path, records, frame, splits):
+def read_report(path, records, frame, splits, *, table="rpi2241"):
     """Read a report only when it belongs to the selected fits and method."""
     report = json.loads(path.read_bytes())
-    if (report.get("identity") != report_identity(records, frame, splits)
-            or report.get("analysis_sha256") != _digest(report["analysis"])):
+    analysis = report.get("analysis")
+    if (report.get("identity") != report_identity(records, frame, splits, table=table)
+            or analysis is None or report.get("analysis_sha256") != _digest(analysis)):
         raise ValueError(f"The saved paired report is incompatible: {path}")
-    return report["analysis"]
+    return analysis
 
 
-def publish_report(path, records, frame, splits, repository):
+def publish_report(path, records, frame, splits, repository, *, table="rpi2241", entrypoint=None):
     """Write a new versioned analysis, preserving any existing report."""
     if path.is_file():
-        return read_report(path, records, frame, splits), False
-    identity = report_identity(records, frame, splits)
+        return read_report(path, records, frame, splits, table=table), False
+    identity = report_identity(records, frame, splits, table=table)
+    if table not in LEGACY_AUROC_REPORTS:
+        for key, entry in records.items():
+            best_epoch = entry["fit"]["result"].get("best_epoch")
+            if type(best_epoch) is not int or best_epoch < 1:
+                raise ValueError(f"{table} {key} has no trained fit selected on validation.")
     for entry in records.values():
         if hashlib.sha256(entry["path"].read_bytes()).hexdigest() != entry["sha256"]:
             raise ValueError(f"The saved fit changed after reading: {entry['path']}")
@@ -253,33 +269,66 @@ def publish_report(path, records, frame, splits, repository):
                                             packages=("numpy", "pandas", "scipy"))
     sources = (Path(__file__), Path(pair_tasks.__file__), Path(train.__file__),
                Path(pair_study.__file__))
+    if entrypoint is not None:
+        sources += (entrypoint,)
     producer["source_sha256"] = {source.name: hashlib.sha256(source.read_bytes()).hexdigest()
                                  for source in sources}
     report = {"identity": identity, "analysis": analysis, "analysis_sha256": _digest(analysis),
               "created_utc": datetime.now(timezone.utc).isoformat(), "producer": producer}
     text = json.dumps(report, indent=2, allow_nan=False) + "\n"
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("x", encoding="utf-8") as handle:
-        handle.write(text)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent,
+                                         suffix=".partial", delete=False) as handle:
+            temporary = Path(handle.name)
+            handle.write(text)
+        try:
+            if os.name == "nt":  # Windows rename refuses to replace an existing file.
+                os.rename(temporary, path)
+            else:
+                os.link(temporary, path)
+        except FileExistsError:
+            return read_report(path, records, frame, splits, table=table), False
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
     return analysis, True
 
 
-def main():
-    """Build the RPI2241 report from the retained Newton cohort on CPU."""
-    repo = Path(__file__).resolve().parents[3]
-    stage = repo / "Code" / "stage4"
-    root = stage / "results" / "partner_tasks_newton"
-    recipe_path = repo / "execution" / "arcc" / "partner_tasks" / "input-identity.json"
+def write_or_verify(root, recipe_path, table_dir, repository, *, table, entrypoint=None):
+    """Verify the recorded fits, then read or publish the table's paired report."""
+    root, recipe_path = Path(root), Path(recipe_path)
     recipe = json.loads(recipe_path.read_bytes())
-    frame = pair_sources.read_pair_dataset(stage / "data" / "pairs" / "rpi2241")
+    frame = pair_sources.read_pair_dataset(table_dir)
+    if frame.name != table:
+        raise ValueError(f"Expected the {table} pair table, found {frame.name}.")
     splits = {side: pair_tasks.disjoint_split(frame, held_out=side, seed=recipe["split_seed"])
               for side in GROUPING}
     records, issues = read_fits(root, "newton", frame, splits, TRAINING_SEEDS, recipe_path)
     if issues:
         raise ValueError(f"Incomplete saved fits: {issues}")
-    path = root / "reports" / REPORT_NAME
-    analysis, written = publish_report(path, records, frame, splits, repo)
-    print(f"{'Saved' if written else 'Verified'} {len(analysis['contrasts'])} paired contrasts: {path}")
+    path = root / "reports" / f"{table}-paired-{REPORT_METRICS[table]}-v1.json"
+    analysis, written = publish_report(path, records, frame, splits, repository,
+                                       table=table, entrypoint=entrypoint)
+    return path, len(analysis["contrasts"]), written
+
+
+def main():
+    """Verify or build one table's paired report from complete saved Newton fits."""
+    parser = argparse.ArgumentParser(description=main.__doc__)
+    parser.add_argument("--table", choices=REPORT_METRICS, default="rpi2241")
+    table = parser.parse_args().table
+    repo = Path(__file__).resolve().parents[3]
+    stage = repo / "Code" / "stage4"
+    recipe = "partner_tasks" if table == "rpi2241" else "pair_tables"
+    result_set = "partner_tasks_newton" if table == "rpi2241" else "newton_pair_tables"
+    path, contrasts, written = write_or_verify(
+        stage / "results" / result_set,
+        repo / "execution" / "arcc" / recipe / "input-identity.json",
+        stage / "data" / "pairs" / table, repo, table=table,
+    )
+    print(f"{'Saved' if written else 'Verified'} {contrasts} paired contrasts: {path}")
 
 
 if __name__ == "__main__":

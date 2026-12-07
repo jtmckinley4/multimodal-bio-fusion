@@ -202,7 +202,7 @@ class PartnerNewtonTests(unittest.TestCase):
         prepare = load_module(RECIPE / "package_spec.py")
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        source = Path(temporary.name) / "source"
+        source = Path(temporary.name).resolve() / "source"
         target = source.with_name("upload")
         git_state = {"source_commit": "a" * 40, "source_git_status": "", "source_dirty": False}
         git = patch.object(prepare, "git_state", return_value=git_state)

@@ -127,7 +127,7 @@ def paired_bootstrap(first, second, task, draws=2000, seed=0):
 
 
 def seed_averaged_bootstrap(task, truth, predictions, comparisons, rows=None, groups=None,
-                            draws=4000, seed=0, score_fn=None):
+                            draws=4000, seed=0, score_fn=None, *, require_finite=False):
     """Paired differences between models on one test split, seeds averaged inside each draw.
 
     predictions maps a model name to a list of per-seed prediction arrays, every one scored
@@ -145,6 +145,9 @@ def seed_averaged_bootstrap(task, truth, predictions, comparisons, rows=None, gr
     score_fn replaces score_rows for a task whose metric lives elsewhere, such as the pair
     tasks' AUROC and average precision (pair_tasks.score_rows). The resampling rule, the
     pairing and the seed averaging are unchanged; only the metric differs.
+
+    With require_finite, record valid_draws for each comparison and withhold bounds and
+    first_wins if the observed difference or any of its draws is undefined.
     """
     score_of = score_rows if score_fn is None else score_fn
     truth = np.asarray(truth)
@@ -179,11 +182,21 @@ def seed_averaged_bootstrap(task, truth, predictions, comparisons, rows=None, gr
     results = []
     for label, first, second in comparisons:
         spread = drawn[first] - drawn[second]
+        difference = observed[first] - observed[second]
+        row = {"comparison": label, "difference": difference,
+               "ci_low": None, "ci_high": None, "first_wins": None,
+               "rows": len(rows), "groups": len(members)}
+        if require_finite:
+            observed_valid = np.isfinite(difference)
+            valid_draws = int(np.isfinite(spread).sum())
+            row["valid_draws"] = valid_draws
+            if not observed_valid or valid_draws != draws:
+                row["difference"] = difference if observed_valid else None
+                results.append(row)
+                continue
         low, high = np.percentile(spread, [2.5, 97.5])
-        results.append({"comparison": label, "difference": observed[first] - observed[second],
-                        "ci_low": float(low), "ci_high": float(high),
-                        "first_wins": float((spread > 0).mean()),
-                        "rows": len(rows), "groups": len(members)})
+        row.update(ci_low=float(low), ci_high=float(high), first_wins=float((spread > 0).mean()))
+        results.append(row)
     return results
 
 

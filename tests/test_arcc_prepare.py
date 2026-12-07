@@ -31,7 +31,7 @@ class PrepareCommandTests(unittest.TestCase):
     def test_public_workflow_previews_and_publishes_only_local_source(self):
         # Four notebooks are inert text fixtures. No notebook libraries are imported.
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder) / "repo"
+            root = Path(folder).resolve() / "repo"
             package = root.parent / "upload"
             from execution.arcc.fusion_studies import package_spec
             paths = [f"Code/stage4/{name}.ipynb" for name in package_spec.NOTEBOOKS]

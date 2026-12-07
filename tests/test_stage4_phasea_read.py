@@ -156,7 +156,7 @@ class PhaseASavedReadingTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.folder = Path(self.temp.name)
+        self.folder = Path(self.temp.name).resolve()
         self.code = self.folder / "Code"
         self.runner = import_runner()
         self.runner.train.TrainConfig = ReadingConfig
@@ -193,7 +193,7 @@ class PhaseASavedReadingTests(unittest.TestCase):
                 if any(flag in mode for flag in "wax+"):
                     raise AssertionError("No file writes")
                 if not Path(file).resolve().is_relative_to(self.folder):
-                    raise AssertionError("No files outside the invented fixture")
+                    raise AssertionError(f"Read outside the invented fixture: {file}")
                 return original(file, mode, *args, **kwargs)
             return reading_only
 

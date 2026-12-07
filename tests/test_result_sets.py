@@ -17,7 +17,7 @@ class ResultSetTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
+        self.root = Path(temporary.name).resolve()
         self.code = self.root / "Code"
 
     def test_historical_paths_and_fungal_sources_are_unchanged(self):
@@ -77,7 +77,7 @@ class NewtonSelectionSnapshotTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.code = self.root / "Code"
         self.path = self.root / "returned/provenance/source-snapshot.json"
         self.path.parent.mkdir(parents=True)

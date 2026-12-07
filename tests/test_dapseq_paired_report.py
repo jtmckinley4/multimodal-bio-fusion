@@ -3,6 +3,7 @@
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -27,7 +28,7 @@ COHORT = [(split, seed, arm) for split in partner_reporting.GROUPING
           for seed in partner_reporting.TRAINING_SEEDS for arm in pair_study.PANEL]
 
 
-def invented_table(name="dapseq", families=("family-1", "family-2")):
+def invented_table(name="dapseq", families=("family-1", "family-2"), *, kind="binding"):
     """Four pairs of a DNA window (left) with a transcription factor (right), and three splits."""
     pairs = pd.DataFrame(
         [("window-1", "factor-a", 1, "measured_positive"),
@@ -36,6 +37,8 @@ def invented_table(name="dapseq", families=("family-1", "family-2")):
          ("window-4", "factor-b", 0, "artificial_sampled")],
         columns=("left", "right", "label", "provenance"),
     )
+    if kind == "affinity":
+        pairs["endpoint"] = "pKd"
     frame = pair_tasks.PairFrame(
         name, pairs,
         {"window-1": "ACGT", "window-2": "ACGA", "window-3": "TTGA", "window-4": "GGCA"},
@@ -43,7 +46,7 @@ def invented_table(name="dapseq", families=("family-1", "family-2")):
         left_groups={"window-1": "chr1:0", "window-2": "chr1:0",
                      "window-3": "chr2:0", "window-4": "chr2:10000"},
         right_groups={"factor-a": families[0], "factor-b": families[1]},
-        left_modality="dna", right_modality="protein",
+        kind=kind, left_modality="dna", right_modality="protein",
     )
     splits = {
         held_out: {"held_out": held_out, "seed": 42, "ratios": (0.7, 0.15, 0.15), "dropped": 0,
@@ -107,6 +110,21 @@ class DapseqReportIdentityTests(unittest.TestCase):
             with self.subTest(label), self.assertRaises(ValueError):
                 dapseq_paired_report.report_identity(records, table, splits)
 
+    def test_other_tables_bind_their_own_metric_and_fit_paths(self):
+        for table, kind, metric in (("npinter-matched", "binding", "auroc"),
+                                    ("davis", "affinity", "spearman"),
+                                    ("kiba", "affinity", "spearman")):
+            with self.subTest(table=table):
+                frame, splits = invented_table(name=table, kind=kind)
+                identity = partner_reporting.report_identity(invented_fits(), frame, splits, table=table)
+                self.assertEqual(identity["schema"], f"{table}-paired-{metric}.v1")
+                self.assertEqual(identity["metric"], f"test_{metric}")
+                self.assertIn(f"{table}/held_out_right/interleaved_mamba__seed2.json", identity["fit_sha256"])
+                wrong_kind = "affinity" if kind == "binding" else "binding"
+                wrong_frame, _ = invented_table(name=table, kind=wrong_kind)
+                with self.assertRaises(ValueError):
+                    partner_reporting.report_identity(invented_fits(), wrong_frame, splits, table=table)
+
 
 class DapseqSavedReportTests(unittest.TestCase):
     def setUp(self):
@@ -126,14 +144,14 @@ class DapseqSavedReportTests(unittest.TestCase):
     def run_script(self, records=None, issues=()):
         """Run the script's body on the invented table; returns its result and the calculation mock."""
         module = dapseq_paired_report
-        with patch.object(module.pair_sources, "read_pair_dataset", return_value=self.frame), \
-                patch.object(module.pair_tasks, "disjoint_split",
+        with patch.object(partner_reporting.pair_sources, "read_pair_dataset", return_value=self.frame), \
+                patch.object(pair_tasks, "disjoint_split",
                              side_effect=lambda frame, held_out, seed: self.splits[held_out]), \
-                patch.object(module.partner_reporting, "read_fits",
+                patch.object(partner_reporting, "read_fits",
                              return_value=(self.records if records is None else records, list(issues))), \
-                patch.object(module.partner_reporting, "calculate",
+                patch.object(partner_reporting, "calculate",
                              return_value=self.analysis) as calculate, \
-                patch.object(module.run_identity, "producer_record",
+                patch.object(partner_reporting.run_identity, "producer_record",
                              return_value={"host": "invented"}):
             return module.write_or_verify(self.root, self.recipe, self.root / "table"), calculate
 
@@ -177,6 +195,32 @@ class DapseqSavedReportTests(unittest.TestCase):
         self.records["both", 1, "bilinear"]["path"].write_text("{}", encoding="utf-8")
         with self.assertRaises(ValueError):
             self.run_script()
+        self.assertFalse(self.report_path.exists())
+
+    def test_competing_publication_keeps_the_first_complete_report(self):
+        def other_writer(temporary, path):
+            report = json.loads(temporary.read_bytes())
+            report["producer"] = {"host": "first writer"}
+            path.write_text(json.dumps(report), encoding="utf-8")
+            raise FileExistsError(path)
+
+        with patch.object(os, "rename" if os.name == "nt" else "link", side_effect=other_writer):
+            (path, contrasts, written), _ = self.run_script()
+        self.assertEqual((path, contrasts, written), (self.report_path, 1, False))
+        self.assertEqual(json.loads(path.read_bytes())["producer"], {"host": "first writer"})
+        self.assertEqual(list(path.parent.glob("*.partial")), [])
+
+    def test_new_table_report_refuses_an_untrained_fit_before_calculating(self):
+        frame, splits = invented_table(name="npinter-matched")
+        records = invented_fits()
+        for entry in records.values():
+            entry["fit"]["result"] = {"best_epoch": 3}
+        records["both", 0, "concat"]["fit"]["result"]["best_epoch"] = 0
+        with patch.object(partner_reporting, "calculate") as calculate:
+            with self.assertRaisesRegex(ValueError, "no trained fit"):
+                partner_reporting.publish_report(self.report_path, records, frame, splits,
+                                                 ROOT, table="npinter-matched")
+        calculate.assert_not_called()
         self.assertFalse(self.report_path.exists())
 
 

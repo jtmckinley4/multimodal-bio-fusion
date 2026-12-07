@@ -545,7 +545,7 @@ The maintained implementation is in [embeddings.py](../shared_code/embeddings.py
 
 ### Extracting self-attention from the frozen nucleotide encoders
 
-Return to [Extracting self-attention from the frozen nucleotide encoders](Stage1_stability.ipynb#Extracting-self-attention-from-the-frozen-nucleotide-encoders) in the notebook.
+Return to [Running the attention-motif analysis](Stage1_stability.ipynb#Running-the-attention-motif-analysis) in the notebook.
 
 `embeddings.attention_maps` requests `output_attentions=True` for one nucleotide sequence and encoder. Each query and key therefore belongs to that same input, rather than to separate modalities. This follows the [representation comparisons](Stage1_stability.ipynb#Track-B:-Cross-modal-geometry), which use extracted embeddings instead.
 
@@ -570,7 +570,7 @@ Loading an encoder with eager attention can print the same kind of weight report
 
 ### Summarizing attention and mapping tokens to nucleotides
 
-Return to [Summarizing attention and mapping tokens to nucleotides](Stage1_stability.ipynb#Summarizing-attention-and-mapping-tokens-to-nucleotides) in the notebook.
+Return to [Running the attention-motif analysis](Stage1_stability.ipynb#Running-the-attention-motif-analysis) in the notebook.
 
 `analysis.aggregate_attention` turns one layer's `(H, T, T)` array into one score per token. With `mode="incoming"`, the score summarizes how much attention a key position receives from all query positions after averaging heads. `embeddings.nucleotide_attention` requests the original model's final layer with `layers=[-1]`, then calls `aggregate_attention(..., layer=0)` on the returned one-element list. The index 0 therefore selects that already extracted final layer, not the model's first layer. This is the current analysis choice, not evidence that the final layer is the most informative one.
 
@@ -631,7 +631,7 @@ The mapping assumes the retained token strings spell the covered nucleotides in 
 
 ### Scanning candidate RNA stability-associated patterns
 
-Return to [Scanning candidate RNA stability-associated patterns](Stage1_stability.ipynb#Scanning-candidate-RNA-stability-associated-patterns) in the notebook.
+Return to [Running the attention-motif analysis](Stage1_stability.ipynb#Running-the-attention-motif-analysis) in the notebook.
 
 A sequence pattern can matter biologically when cellular molecules recognize it and change what happens to the RNA. In eukaryotic mRNAs, proteins bound to particular 3′-UTR sequences can influence poly-A-tail shortening, removal of the 5′ cap, or RNA cleavage and degradation. Recognition can involve the RNA’s folded shape as well as its letters; a bound protein can also prevent a degrading enzyme from accessing a cleavage site. The sequence region, RNA structure and molecular partners therefore help determine what a pattern can do. [Molecular Biology of the Cell, 7th ed., ch. 7, pp. 459–460](../../docs/sources.md#molecular-biology-of-the-cell-7th-edition)
 
@@ -655,7 +655,7 @@ These annotations depend only on sequence and require no external database call.
 
 ### Comparing attention at matched and other positions
 
-Return to [Comparing attention at matched and other positions](Stage1_stability.ipynb#Comparing-attention-at-matched-and-other-positions) in the notebook.
+Return to [Running the attention-motif analysis](Stage1_stability.ipynb#Running-the-attention-motif-analysis) in the notebook.
 
 `analysis.attention_motif_overlap` compares expanded attention scores at candidate-pattern positions with scores at the other covered positions in the same sequence. It forms the union of matched spans for the pooled comparison, counting each position once, then repeats the comparison separately for each pattern name. Match ends are clipped to the attention array's length. For a per-pattern comparison, the other-position group can include positions matching a different pattern.
 

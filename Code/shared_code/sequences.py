@@ -10,7 +10,7 @@ import re
 
 import numpy as np
 import pandas as pd
-from Bio.Seq import Seq
+from Bio.Seq import Seq  # Translation API: https://biopython.org/docs/latest/api/Bio.Seq.html#Bio.Seq.translate
 
 
 def is_in_frame_and_starts_correctly(seq):

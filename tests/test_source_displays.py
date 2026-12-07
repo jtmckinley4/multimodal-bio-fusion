@@ -45,6 +45,15 @@ def _markdown(value):
     return "".join(value) if isinstance(value, list) else value
 
 
+def _notebook_cells(name):
+    return json.loads((CODE / "stage1" / name).read_text(encoding="utf-8"))["cells"]
+
+
+def _source_calls(tree):
+    return [node for node in ast.walk(tree) if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name) and node.func.id == "show_source"]
+
+
 class SourceDisplayTests(unittest.TestCase):
     # These cover an ordinary function, a decorated function, and a decorated class.
     targets = (sequences.gc_content, embeddings.embed, encoders.Encoder)
@@ -93,38 +102,67 @@ class SourceDisplayTests(unittest.TestCase):
 
 
 class SavedSourceLinkTests(unittest.TestCase):
-    def test_saved_compact_links_still_identify_the_displayed_definitions(self):
+    def test_gtex_saved_compact_links_identify_the_displayed_definitions(self):
         pattern = re.compile(r"\[`([^`]+)` \(line (\d+)\)\]\(([^)]+)#L(\d+)\)")
-        for notebook_name in ("Stage1_stability.ipynb", "Stage1_gtex.ipynb"):
-            notebook = json.loads((CODE / "stage1" / notebook_name).read_text(encoding="utf-8"))
-            checked = 0
-            for index, cell in enumerate(notebook["cells"]):
-                if cell["cell_type"] != "code":
-                    continue
-                tree = ast.parse(_markdown(cell["source"]))
-                calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)
-                         and isinstance(node.func, ast.Name) and node.func.id == "show_source"]
-                if not calls:
-                    continue
-                with self.subTest(notebook=notebook_name, cell=index):
-                    expected_names = [ast.unparse(arg).removeprefix("shared_code.")
-                                      for call in calls for arg in call.args]
-                    saved = [_markdown(output.get("data", {}).get("text/markdown", ""))
-                             for output in cell.get("outputs", [])]
-                    compact = [text for text in saved if text.startswith("Implementation: ")]
-                    self.assertTrue(compact, "Refresh this cell's compact source display.")
-                    links = [match for text in compact for match in pattern.findall(text)]
-                    self.assertEqual([link[0] for link in links], expected_names)
-                    for name, label_line, url, anchor_line in links:
-                        path = (CODE / "stage1" / unquote(url)).resolve()
-                        self.assertTrue(path.is_relative_to((CODE / "shared_code").resolve()))
-                        module = ".".join(path.relative_to(CODE / "shared_code").with_suffix("").parts)
-                        self.assertTrue(name.startswith(module + "."), f"Wrong source file for {name}.")
-                        line, _ = _definition(path, name[len(module) + 1:])
-                        self.assertEqual(int(label_line), line, f"Stale source label for {name}.")
-                        self.assertEqual(int(anchor_line), line, f"Stale source anchor for {name}.")
-                    checked += len(links)
-            self.assertGreater(checked, 0, f"No source links checked in {notebook_name}.")
+        checked = 0
+        for index, cell in enumerate(_notebook_cells("Stage1_gtex.ipynb")):
+            if cell["cell_type"] != "code":
+                continue
+            calls = _source_calls(ast.parse(_markdown(cell["source"])))
+            if not calls:
+                continue
+            with self.subTest(cell=index):
+                expected_names = [ast.unparse(arg).removeprefix("shared_code.")
+                                  for call in calls for arg in call.args]
+                saved = [_markdown(output.get("data", {}).get("text/markdown", ""))
+                         for output in cell.get("outputs", [])]
+                compact = [text for text in saved if text.startswith("Implementation: ")]
+                self.assertTrue(compact, "Refresh this cell's compact source display.")
+                links = [match for text in compact for match in pattern.findall(text)]
+                self.assertEqual([link[0] for link in links], expected_names)
+                for name, label_line, url, anchor_line in links:
+                    path = (CODE / "stage1" / unquote(url)).resolve()
+                    self.assertTrue(path.is_relative_to((CODE / "shared_code").resolve()))
+                    module = ".".join(path.relative_to(CODE / "shared_code").with_suffix("").parts)
+                    self.assertTrue(name.startswith(module + "."), f"Wrong source file for {name}.")
+                    line, _ = _definition(path, name[len(module) + 1:])
+                    self.assertEqual(int(label_line), line, f"Stale source label for {name}.")
+                    self.assertEqual(int(anchor_line), line, f"Stale source anchor for {name}.")
+                checked += len(links)
+        self.assertGreater(checked, 0, "No source links checked in Stage1_gtex.ipynb.")
+
+    def test_stability_implementation_display_is_one_opt_in_cell(self):
+        trees = [ast.parse(_markdown(cell["source"]))
+                 for cell in _notebook_cells("Stage1_stability.ipynb") if cell["cell_type"] == "code"]
+        settings = [node for tree in trees for node in tree.body if isinstance(node, ast.Assign)
+                    and any(isinstance(target, ast.Name) and target.id == "SHOW_IMPLEMENTATION"
+                            for target in node.targets)]
+        self.assertEqual(len(settings), 1)
+        self.assertIs(ast.literal_eval(settings[0].value), False)
+        displays = [tree for tree in trees if _source_calls(tree)]
+        self.assertEqual(len(displays), 1)
+        self.assertEqual(len(displays[0].body), 1)
+        guard = displays[0].body[0]
+        self.assertIsInstance(guard, ast.If)
+        self.assertEqual(ast.unparse(guard.test), "SHOW_IMPLEMENTATION")
+        self.assertFalse(guard.orelse)
+        self.assertEqual(len(_source_calls(guard)), 1)
+
+    def test_stability_markdown_links_reach_shared_definitions(self):
+        pattern = re.compile(r"\((\.\./shared_code/[^)]+\.py)#L(\d+)\)")
+        links = [link for cell in _notebook_cells("Stage1_stability.ipynb")
+                 if cell["cell_type"] == "markdown" for link in pattern.findall(_markdown(cell["source"]))]
+        self.assertTrue(links, "No direct source links found in Stage1_stability.ipynb.")
+        for url, anchor in links:
+            with self.subTest(url=url, anchor=anchor):
+                path = (CODE / "stage1" / unquote(url)).resolve()
+                self.assertTrue(path.is_relative_to((CODE / "shared_code").resolve()))
+                tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+                definition_lines = {
+                    min([node.lineno, *(item.lineno for item in node.decorator_list)])
+                    for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+                }
+                self.assertIn(int(anchor), definition_lines, "Link must identify a source definition.")
 
 
 if __name__ == "__main__":

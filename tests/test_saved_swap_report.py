@@ -21,7 +21,7 @@ class SavedSwapReportTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.outputs = self.root / "returned/outputs"
         self.historical = self.root / "returned/historical_results/Code"
         self.reports = self.outputs / "phaseB/analyses/paired-report-v1"
