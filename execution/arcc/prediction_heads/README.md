@@ -98,6 +98,20 @@ A job that stops can be submitted again: completed fits are read back and not re
 
 Each set writes to `outputs/prediction-heads-newton/<set>/`: one JSON per fit with its per-row test predictions, a weights file beside it, and `run-inputs.json`, which binds the set's three seed jobs to one source snapshot, dataset and set of caches. A fit file is named for the benchmark, the arm, the head and the seed, such as `ecoli_proteins__concat__head-attention_pooling__lambda0.0__ch100__equation__seed0.json`.
 
+## The plan's ablations of H5
+
+Four of them, each changing one thing against `attention_pooling`: one query instead of four, no mean skip, the plain softmax without the Set Transformer block, and independent sigmoid weights in place of that softmax. The last is the plan's non-competing variant, and it is the one to read first: a softmax makes positions compete for a fixed total weight, and competition over modalities is what collapsed this project's gated head, so the question is whether the same thing happens over positions. All four are matched to the TextCNN's parameter count at the plan's hidden sizes, 260 for one query, 251 without the skip, and 300 for both softmax-free forms.
+
+They run on `mrna_stability` only, not on all five sets. The plan asks for the heads to be prioritized "on one named task with a weak fusion gain", and on the exact-sequence-grouped stability split no head beats its validation-selected single, which is that task. Running them everywhere would take the schedule past 400 fits to answer one question. The set is declared as `ABLATION_SET` in the launcher, and it is Mina's to move.
+
+The ablations come after the plan's four heads inside the job, so a job that runs out of walltime has finished the priority order first and a resubmission reads those fits back rather than repeating them. The three `mrna_stability` rows of `batches.tsv` therefore carry 32 fits each rather than 16, and the schedule totals 264.
+
+## Stage A, the frozen fusion
+
+Every fit this recipe produces is the plan's Stage B: the fusion and the head train together, so a head that scores higher may have pulled the fusion with it. Stage A holds the fusion still and trains each head on one fixed fused representation, which is the comparison the plan puts first. [`frozen_heads.py`](../../../Code/shared_code/fusion/frozen_heads.py) is that code: `representation` returns the vector per position that a prediction head reads, `represent_splits` computes it once for every head to read, and `run_stage_a` writes one result per head in the shape this recipe writes, so the fusion-gain report reads both stages and they can be set side by side.
+
+It needs a trained fusion, which means the `.checkpoint` file a fit writes beside its result JSON. **`.gitignore` excludes `*.checkpoint`, so those files have to be kept and returned from Newton deliberately.** Without them Stage A means refitting the fusion from scratch. Each Stage A result records the checkpoint's name and SHA-256 and carries `stage: "A"`, so it can never be read as a jointly trained fit.
+
 ## What the comparison needs afterward
 
 [`prediction_head_report.fusion_gain`](../../../Code/shared_code/fusion/prediction_head_report.py) computes it from the returned fits. For each head it reports Δ(H), the fused score minus the single-input arm, and I(H), that benefit minus the same benefit under the TextCNN, with a 95% interval on I(H) resampled over groups of test rows and the three seeds averaged inside each draw. `gain_rows` flattens the result into one row per head.

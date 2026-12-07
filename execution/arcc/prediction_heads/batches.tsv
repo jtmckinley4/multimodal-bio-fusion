@@ -11,6 +11,6 @@ cov_vac_degradation	2	16
 fungal_expression	0	16
 fungal_expression	1	16
 fungal_expression	2	16
-mrna_stability	0	16
-mrna_stability	1	16
-mrna_stability	2	16
+mrna_stability	0	32
+mrna_stability	1	32
+mrna_stability	2	32

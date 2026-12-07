@@ -133,13 +133,26 @@ class AttentionPoolingHead(nn.Module):
     normalization and a feed-forward step); block=False is one plain softmax over real
     positions per query. mean_skip concatenates the mean of the input, which is the path
     that still carries the whole sequence if the queries settle on a few positions.
+
+    competing=False replaces that softmax with an independent sigmoid per position, which is
+    the plan's non-competing variant. The softmax is what makes positions compete for a fixed
+    total weight, and competition is the mechanism that collapsed the project's gated head
+    onto one modality, so this ablation asks whether the same thing happens over positions.
+    Its weights do not sum to one, so each summary is their mean over real positions rather
+    than their sum; without that a long sequence would be summarized by a larger vector than
+    a short one for no reason but its length.
     """
 
-    def __init__(self, width, n_outputs, hidden, queries=4, block=True, mean_skip=True):
+    def __init__(self, width, n_outputs, hidden, queries=4, block=True, mean_skip=True,
+                 competing=True):
         super().__init__()
         if queries < 1 or hidden < 1:
             raise ValueError("The head needs at least one query and a positive hidden size.")
+        if block and not competing:
+            raise ValueError("Independent weights replace the plain softmax, so the Set "
+                             "Transformer block cannot be used with competing=False.")
         self.hidden, self.queries, self.block, self.mean_skip = hidden, queries, block, mean_skip
+        self.competing = competing
         # The plan asks for the attention entropy per sequence beside the scores, because the
         # softmax over positions is the mechanism that collapsed the gated head. Off by
         # default: a fit never pays for the diagnostic, and a diagnostic pass turns it on.
@@ -171,10 +184,20 @@ class AttentionPoolingHead(nn.Module):
                 need_weights=self.collect_attention, average_attn_weights=False)
             summaries = self.norm_attended(seeds + attended)
             summaries = self.norm_output(summaries + self.feed_forward(summaries))
-        else:
+        elif self.competing:
             scores = seeds @ tokens.transpose(1, 2) / self.hidden ** 0.5
             weights = scores.masked_fill(~mask.unsqueeze(1), float("-inf")).softmax(dim=-1)
             summaries = weights @ tokens
+        else:
+            # The plan's non-competing variant: one independent sigmoid per position instead
+            # of a softmax across them, so a high weight on one position does not take weight
+            # from the others. The weights no longer sum to one, so the summary is their mean
+            # over real positions rather than their sum, which keeps its scale comparable
+            # with the competing form.
+            scores = seeds @ tokens.transpose(1, 2) / self.hidden ** 0.5
+            weights = torch.sigmoid(scores).masked_fill(~mask.unsqueeze(1), 0.0)
+            counts = mask.sum(dim=1).clamp(min=1).unsqueeze(1).unsqueeze(2)
+            summaries = (weights @ tokens) / counts
         if self.collect_attention:
             if weights is None:
                 raise RuntimeError("The attention returned no weights to summarize.")
@@ -265,7 +288,12 @@ HEADS = {
     "attention_pooling_one_query": ("H5", lambda w, n, c: _attention_pooling(w, n, c, queries=1)),
     "attention_pooling_no_skip": ("H5", lambda w, n, c: _attention_pooling(w, n, c, mean_skip=False)),
     "attention_pooling_plain": ("H5", lambda w, n, c: _attention_pooling(w, n, c, block=False)),
+    "attention_pooling_sigmoid": ("H5", lambda w, n, c: _attention_pooling(
+        w, n, c, block=False, competing=False)),
 }
+# The plan's critical ablations of H5, each changing one thing against attention_pooling.
+H5_ABLATIONS = ("attention_pooling_one_query", "attention_pooling_no_skip",
+                "attention_pooling_plain", "attention_pooling_sigmoid")
 
 
 def make_head(name, width, n_outputs, channels=DEFAULT_CHANNELS):

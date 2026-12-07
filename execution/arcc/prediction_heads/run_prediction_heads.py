@@ -37,12 +37,34 @@ SETS = {
 }
 # The plan's order: H5 first, then H1 (mean, then mean and max together), then H4.
 HEADS = ("attention_pooling", "textcnn_mean", "textcnn_mean_max", "mean_readout")
+# The plan's critical ablations of H5, each changing one thing against attention_pooling: one
+# query instead of four, no mean skip, the plain softmax without the Set Transformer block,
+# and independent sigmoid weights in place of that softmax, which is the non-competing form.
+# They run on one named set rather than on all five, as the plan asks, because every set would
+# take the schedule past 400 fits for an ablation that answers one question.
+ABLATIONS = ("attention_pooling_one_query", "attention_pooling_no_skip",
+             "attention_pooling_plain", "attention_pooling_sigmoid")
+# mRNA stability is the declared set: on its exact-sequence-grouped split no head beats its
+# validation-selected single, which is the weak fusion gain the plan asks the heads to be
+# prioritized on. Mina's to confirm.
+ABLATION_SET = "mrna_stability"
 SEEDS = (0, 1, 2)
 # The reference fits' recipe: the trainer's defaults with 100 channels and Equation 1.
 SETTINGS = {"channels": 100, "tconv": "equation"}
 EXPECTED_GPU = "NVIDIA H100 PCIe"
 DEVICE = "cuda:0"
 OUTPUTS = "outputs/prediction-heads-newton"
+
+
+def heads_of(name):
+    """The heads one set fits: the four of the plan's run order, and on one set the ablations.
+
+    The ablations come last so that a job which runs out of walltime has finished the plan's
+    priority order first, and a resubmission reads those fits back rather than repeating them.
+    """
+    if name not in SETS:
+        raise ValueError(f"set must be one of {sorted(SETS)}, not {name!r}")
+    return HEADS + (ABLATIONS if name == ABLATION_SET else ())
 
 
 def arms_of(name):
@@ -210,7 +232,7 @@ def train_job(root, args, snapshot_sha256, gpu, torch, streams, caches, verifica
                 "dataset_sha256": sha256(root / BENCHMARKS[benchmark]),
                 "encoders": dict(streams.encoders), "caches": caches,
                 "settings": {key: value for key, value in asdict(config).items() if key != "seed"},
-                "arms": list(arms_of(args.set)), "heads": list(HEADS),
+                "arms": list(arms_of(args.set)), "heads": list(heads_of(args.set)),
                 "gpu": gpu, "cuda": torch.version.cuda,
                 "python": runtime["python"], "packages": runtime["packages"]}
     pin_run(output, evidence)
@@ -220,7 +242,7 @@ def train_job(root, args, snapshot_sha256, gpu, torch, streams, caches, verifica
 
     with output_lock(output / f".seed{args.seed}.lock"):
         print(f"{args.set} / training seed {args.seed} / {gpu}")
-        heads = (args.head,) if args.head is not None else HEADS
+        heads = (args.head,) if args.head is not None else heads_of(args.set)
         arms = (args.arm,) if args.arm is not None else arms_of(args.set)
         scores = {}
         # Head by head, so the plan's first priority finishes on every arm before the next.
@@ -256,7 +278,7 @@ def main(argv=None):
     mode.add_argument("--batch", type=int, help="train the indexed row of batches.tsv, from 0")
     parser.add_argument("--set", choices=tuple(SETS), help="one row of the headline table")
     parser.add_argument("--seed", choices=SEEDS, type=int)
-    parser.add_argument("--head", choices=HEADS,
+    parser.add_argument("--head", choices=HEADS + ABLATIONS,
                         help="fit one prediction head with an explicit set and seed")
     parser.add_argument("--arm", help="fit one arm with an explicit set and seed, "
                                       "such as concat, cross or unimodal:rna")

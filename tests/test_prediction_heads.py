@@ -117,6 +117,55 @@ class PredictionHeadTests(unittest.TestCase):
                 self.assertEqual(missing, [])
 
 
+class NonCompetingVariantTests(unittest.TestCase):
+    """The plan's non-competing ablation: independent sigmoids instead of the softmax."""
+
+    def build(self, competing, hidden=64):
+        torch.manual_seed(3)
+        return heads.AttentionPoolingHead(48, 1, hidden, queries=4, block=False,
+                                          competing=competing).eval()
+
+    def test_it_is_registered_as_an_h5_ablation_at_the_plans_matched_size(self):
+        self.assertIn("attention_pooling_sigmoid", heads.H5_ABLATIONS)
+        self.assertEqual(heads.HEADS["attention_pooling_sigmoid"][0], "H5")
+        built = heads.make_head("attention_pooling_sigmoid", 600, 1, 100)
+        plain = heads.make_head("attention_pooling_plain", 600, 1, 100)
+        # One thing changes against the plain softmax form: its size is the plan's 300 too.
+        self.assertEqual(built.hidden, 300)
+        self.assertEqual(built.hidden, plain.hidden)
+        self.assertEqual(heads.parameter_count(built), heads.parameter_count(plain))
+        self.assertFalse(built.competing)
+        self.assertTrue(plain.competing)
+
+    def test_the_two_rules_differ_on_the_same_weights(self):
+        tokens = torch.randn(1, 6, 48, generator=torch.Generator().manual_seed(0))
+        mask = torch.ones(1, 6, dtype=torch.bool)
+        competing, independent = self.build(True), self.build(False)
+        self.assertFalse(torch.allclose(competing(tokens, mask), independent(tokens, mask)))
+
+    def test_the_summary_is_a_mean_so_padding_cannot_change_a_prediction(self):
+        """Without dividing by the real-position count, a padded row would differ."""
+        core = torch.randn(1, 6, 48, generator=torch.Generator().manual_seed(0))
+        head = self.build(False)
+        short = head(core, torch.ones(1, 6, dtype=torch.bool))
+        padded = torch.cat([core, torch.randn(1, 14, 48)], dim=1)
+        mask = torch.zeros(1, 20, dtype=torch.bool)
+        mask[0, :6] = True
+        torch.testing.assert_close(head(padded, mask), short, rtol=1e-5, atol=1e-6)
+
+    def test_the_set_transformer_block_cannot_be_used_without_competition(self):
+        with self.assertRaisesRegex(ValueError, "cannot be used with competing=False"):
+            heads.AttentionPoolingHead(48, 1, 64, block=True, competing=False)
+
+    def test_its_attention_spread_is_recorded_like_the_others(self):
+        head = self.build(False)
+        head.collect_attention = True
+        head(torch.randn(2, 10, 48), torch.ones(2, 10, dtype=torch.bool))
+        spread = head.last_attention
+        self.assertEqual(spread["per_query_normalized_entropy"].shape, (2, 4))
+        self.assertTrue(all(0.0 <= value <= 1.0 for value in spread["normalized_entropy"]))
+
+
 class AttentionSpreadTests(unittest.TestCase):
     """The plan asks for the attention entropy per sequence beside the scores."""
 

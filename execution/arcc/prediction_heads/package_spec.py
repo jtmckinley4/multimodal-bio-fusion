@@ -36,6 +36,10 @@ SETS = {
     "mrna_stability": ("mrna_stability", {}, "concat"),
 }
 HEADS = ("attention_pooling", "textcnn_mean", "textcnn_mean_max", "mean_readout")
+# The plan's critical ablations of H5, fitted on one declared set; see the launcher.
+ABLATIONS = ("attention_pooling_one_query", "attention_pooling_no_skip",
+             "attention_pooling_plain", "attention_pooling_sigmoid")
+ABLATION_SET = "mrna_stability"
 ENCODERS = {"dna": "ntv2_100m", "rna": "rnafm", "prot": "esm2_8m"}
 DIRECTORIES = ("outputs/logs", "outputs/prediction-heads-newton")
 SNAPSHOT = "source-snapshot.json"
@@ -63,7 +67,8 @@ def inventory(source_root):
         "source_host": platform.node(), **git_state(root),
         "files": files, "total_bytes": sum(item["bytes"] for item in files),
         "benchmarks": list(BENCHMARKS), "sets": {name: list(value) for name, value in SETS.items()},
-        "heads": list(HEADS), "encoders": dict(ENCODERS), "training_seeds": [0, 1, 2],
+        "heads": list(HEADS), "ablations": list(ABLATIONS), "ablation_set": ABLATION_SET,
+        "encoders": dict(ENCODERS), "training_seeds": [0, 1, 2],
         "directories": list(DIRECTORIES),
         "copied_data": True, "copied_caches": False,
         "excluded": ["notebooks", "embedding payloads", "model weights", "existing fits",

@@ -47,9 +47,38 @@ class PredictionHeadNewtonTests(unittest.TestCase):
             rows = list(csv.DictReader(handle, delimiter="\t"))
         self.assertCountEqual(
             [(row["set"], int(row["seed"]), int(row["fits"])) for row in rows],
-            [(name, seed, len(runtime.arms_of(name)) * len(runtime.HEADS))
+            [(name, seed, len(runtime.arms_of(name)) * len(runtime.heads_of(name)))
              for name in runtime.SETS for seed in runtime.SEEDS])
-        self.assertEqual(sum(int(row["fits"]) for row in rows), 216)
+        # 216 fits of the plan's run order, and 48 more for the ablations on one set.
+        self.assertEqual(sum(int(row["fits"]) for row in rows), 264)
+
+    def test_the_plans_ablations_run_on_one_declared_set_and_come_last(self):
+        runtime = load_module(RECIPE / "run_prediction_heads.py")
+        prepare = load_module(RECIPE / "package_spec.py")
+        self.assertEqual(runtime.ABLATIONS, prepare.ABLATIONS)
+        self.assertEqual(runtime.ABLATION_SET, prepare.ABLATION_SET)
+        self.assertIn(runtime.ABLATION_SET, runtime.SETS)
+        for name in runtime.SETS:
+            heads = runtime.heads_of(name)
+            # Every set fits the plan's run order first, whatever else follows.
+            self.assertEqual(heads[:len(runtime.HEADS)], runtime.HEADS)
+            expected = runtime.ABLATIONS if name == runtime.ABLATION_SET else ()
+            self.assertEqual(heads[len(runtime.HEADS):], expected)
+        with self.assertRaisesRegex(ValueError, "set must be one of"):
+            runtime.heads_of("not_a_set")
+
+    def test_every_declared_head_and_ablation_is_a_head_the_code_can_build(self):
+        runtime = load_module(RECIPE / "run_prediction_heads.py")
+        sys.path.insert(0, str(ROOT / "Code"))
+        self.addCleanup(sys.path.remove, str(ROOT / "Code"))
+        from shared_code.fusion import prediction_heads
+
+        for name in runtime.HEADS + runtime.ABLATIONS:
+            self.assertIn(name, prediction_heads.HEADS)
+        # The ablations are the plan's four, and each is an H5 variant.
+        self.assertEqual(set(runtime.ABLATIONS), set(prediction_heads.H5_ABLATIONS))
+        for name in runtime.ABLATIONS:
+            self.assertEqual(prediction_heads.HEADS[name][0], "H5")
 
     def test_launcher_and_package_declare_the_same_panel(self):
         runtime = load_module(RECIPE / "run_prediction_heads.py")
