@@ -100,4 +100,14 @@ Each set writes to `outputs/prediction-heads-newton/<set>/`: one JSON per fit wi
 
 ## What the comparison needs afterward
 
-For each set and head, the fusion benefit is the fused score minus the single encoder that validation selects among DNA, RNA and protein under that head. The plan's quantity is that benefit minus the same benefit under the TextCNN, with a paired interval over groups of test rows. No report for it exists yet.
+[`prediction_head_report.fusion_gain`](../../../Code/shared_code/fusion/prediction_head_report.py) computes it from the returned fits. For each head it reports Δ(H), the fused score minus the single-input arm, and I(H), that benefit minus the same benefit under the TextCNN, with a 95% interval on I(H) resampled over groups of test rows and the three seeds averaged inside each draw. `gain_rows` flattens the result into one row per head.
+
+Three things about it are worth knowing before reading a number it produces.
+
+The reference single is chosen once, from the saved seed-zero validation scores, and then held fixed. Mina's plan writes Δ with a maximum over the RNA and the protein single and its own code carries the reason: taking that maximum inside the bootstrap re-selects the winner in every draw, because the draw that favors one single is the draw that reports it, and Δ comes out too large. Each head chooses its own reference, and the choice is recorded beside every number that depends on it.
+
+DNA is reported but sits outside the plan's Δ. The plan maximizes over RNA and protein, and these sets fit a DNA single as well, at Julian's request. Both are kept: the primary Δ uses the plan's two candidates and a second one over all three is recorded as exploratory. A fusion gain measured against a weaker reference is a larger number about a weaker claim, so neither stands in for the other.
+
+Nothing partial is averaged. Every head needs every arm at every seed or the report refuses and names what is missing, because a gain selected at one seed can average to a tie.
+
+Two pieces of the plan still need the returned evidence rather than code. Its Stage A freezes the encoders **and the fusion** and trains every head on one cached fused representation; every fit here is its Stage B, which trains them together. Stage A therefore needs the fusion checkpoints, and `.gitignore` excludes `*.checkpoint`, so those weights have to be kept and returned deliberately or Stage A means refitting. The plan also asks for the attention entropy per sequence beside the scores: `AttentionPoolingHead.collect_attention` records it through [`attention_spread`](../../../Code/shared_code/fusion/prediction_heads.py), which needs a diagnostic pass over the returned weights and is not part of a training job.

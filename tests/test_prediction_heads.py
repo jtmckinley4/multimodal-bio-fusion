@@ -117,5 +117,74 @@ class PredictionHeadTests(unittest.TestCase):
                 self.assertEqual(missing, [])
 
 
+class AttentionSpreadTests(unittest.TestCase):
+    """The plan asks for the attention entropy per sequence beside the scores."""
+
+    def head(self, block=True):
+        torch.manual_seed(0)
+        return heads.AttentionPoolingHead(64, 1, 72, queries=4, block=block).eval()
+
+    def batch(self):
+        torch.manual_seed(1)
+        mask = torch.ones(3, 20, dtype=torch.bool)
+        mask[1, 5:] = False
+        mask[2, 1:] = False
+        return torch.randn(3, 20, 64), mask
+
+    def test_collecting_the_diagnostic_does_not_change_the_prediction(self):
+        for block in (True, False):
+            head, (x, mask) = self.head(block), self.batch()
+            self.assertIsNone(head.last_attention)
+            plain = head(x, mask)
+            head.collect_attention = True
+            torch.testing.assert_close(head(x, mask), plain, rtol=1e-4, atol=1e-5)
+            self.assertIsNotNone(head.last_attention)
+
+    def test_a_collapsed_distribution_scores_zero_and_a_uniform_one_scores_one(self):
+        weights = torch.zeros(2, 1, 10)
+        weights[0, 0, 0] = 1.0        # every bit of the weight on one position
+        weights[1, 0, :] = 0.1        # spread evenly over ten
+        spread = heads.attention_spread(weights, torch.ones(2, 10, dtype=torch.bool))
+        self.assertAlmostEqual(float(spread["normalized_entropy"][0]), 0.0, places=6)
+        self.assertAlmostEqual(float(spread["normalized_entropy"][1]), 1.0, places=6)
+        self.assertAlmostEqual(float(spread["top_weight"][0]), 1.0, places=6)
+        self.assertAlmostEqual(float(spread["top_weight"][1]), 0.1, places=6)
+
+    def test_padding_carries_no_weight_and_the_length_is_the_real_one(self):
+        weights = torch.full((1, 1, 8), 0.125)
+        mask = torch.zeros(1, 8, dtype=torch.bool)
+        mask[0, :4] = True
+        spread = heads.attention_spread(weights, mask)
+        # Four real positions sharing the weight evenly is uniform over four, not over eight.
+        self.assertAlmostEqual(float(spread["normalized_entropy"][0]), 1.0, places=6)
+        self.assertAlmostEqual(float(spread["top_weight"][0]), 0.25, places=6)
+        self.assertEqual(int(spread["real_positions"][0]), 4)
+
+    def test_one_real_position_has_no_spread_to_measure(self):
+        weights = torch.zeros(1, 2, 5)
+        weights[0, :, 0] = 1.0
+        mask = torch.zeros(1, 5, dtype=torch.bool)
+        mask[0, 0] = True
+        spread = heads.attention_spread(weights, mask)
+        self.assertEqual(float(spread["normalized_entropy"][0]), 1.0)
+        self.assertEqual(int(spread["real_positions"][0]), 1)
+
+    def test_the_block_form_averages_its_heads_and_reports_every_query(self):
+        head, (x, mask) = self.head(block=True), self.batch()
+        head.collect_attention = True
+        head(x, mask)
+        spread = head.last_attention
+        self.assertEqual(spread["per_query_normalized_entropy"].shape, (3, 4))
+        self.assertEqual(spread["normalized_entropy"].shape, (3,))
+        # An untrained head has not learned where to look, so it looks nearly everywhere.
+        self.assertGreater(float(spread["normalized_entropy"][0]), 0.9)
+        self.assertAlmostEqual(float(spread["top_weight"][2]), 1.0, places=6)
+
+    def test_weights_of_the_wrong_shape_are_refused(self):
+        with self.assertRaisesRegex(ValueError, "rows, queries, positions"):
+            heads.attention_spread(torch.ones(2, 10),
+                                              torch.ones(2, 10, dtype=torch.bool))
+
+
 if __name__ == "__main__":
     unittest.main()

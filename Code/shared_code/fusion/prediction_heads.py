@@ -140,6 +140,11 @@ class AttentionPoolingHead(nn.Module):
         if queries < 1 or hidden < 1:
             raise ValueError("The head needs at least one query and a positive hidden size.")
         self.hidden, self.queries, self.block, self.mean_skip = hidden, queries, block, mean_skip
+        # The plan asks for the attention entropy per sequence beside the scores, because the
+        # softmax over positions is the mechanism that collapsed the gated head. Off by
+        # default: a fit never pays for the diagnostic, and a diagnostic pass turns it on.
+        self.collect_attention = False
+        self.last_attention = None
         self.per_position = nn.Sequential(nn.Linear(width, hidden), nn.GELU())
         self.seeds = nn.Parameter(torch.empty(1, queries, hidden))
         nn.init.xavier_uniform_(self.seeds)
@@ -159,19 +164,64 @@ class AttentionPoolingHead(nn.Module):
         x = x.masked_fill(~mask.unsqueeze(-1), 0.0)
         tokens = self.per_position(x)
         seeds = self.seeds.expand(x.shape[0], -1, -1)
+        weights = None
         if self.block:
-            attended, _ = self.attention(seeds, tokens, tokens, key_padding_mask=~mask,
-                                         need_weights=False)
+            attended, weights = self.attention(
+                seeds, tokens, tokens, key_padding_mask=~mask,
+                need_weights=self.collect_attention, average_attn_weights=False)
             summaries = self.norm_attended(seeds + attended)
             summaries = self.norm_output(summaries + self.feed_forward(summaries))
         else:
             scores = seeds @ tokens.transpose(1, 2) / self.hidden ** 0.5
             weights = scores.masked_fill(~mask.unsqueeze(1), float("-inf")).softmax(dim=-1)
             summaries = weights @ tokens
+        if self.collect_attention:
+            if weights is None:
+                raise RuntimeError("The attention returned no weights to summarize.")
+            self.last_attention = attention_spread(weights, mask)
         read = summaries.flatten(1)
         if self.mean_skip:
             read = torch.cat([read, masked_mean(x, mask)], dim=-1)
         return self.predict(read)
+
+
+def attention_spread(weights, mask):
+    """How spread one sequence's attention is, per sequence, as the plan asks.
+
+    ``weights`` holds one distribution over positions for each query, shaped (rows, queries,
+    positions) for the plain softmax form or (rows, heads, queries, positions) for the Set
+    Transformer block. Returns, per row, the entropy of those distributions divided by the
+    entropy of the uniform one over that row's real positions, and the largest single weight.
+    A normalized entropy of 1 is attention spread evenly over the sequence and 0 is all of it
+    on one position, which is the collapse the mean skip exists to survive. A row with one
+    real position has no spread to measure and is reported as 1.
+
+    The distributions are read as the attention produced them, over real positions only.
+    Padding carries no weight, so it is masked out and the sum over real positions is
+    renormalized rather than assumed to be exactly one.
+    """
+    import torch
+
+    weights = weights.detach().float()
+    if weights.dim() == 4:
+        weights = weights.mean(dim=1)            # average the heads before the entropy
+    if weights.dim() != 3:
+        raise ValueError("attention weights must be (rows, queries, positions)")
+    real = mask.bool().unsqueeze(1)
+    weights = weights.masked_fill(~real, 0.0)
+    totals = weights.sum(dim=-1, keepdim=True).clamp(min=torch.finfo(weights.dtype).tiny)
+    shares = weights / totals
+    # 0 log 0 is 0, and a padded position contributes nothing either way.
+    logs = torch.where(shares > 0, shares.log(), torch.zeros_like(shares))
+    entropy = -(shares * logs).sum(dim=-1)
+    lengths = mask.bool().sum(dim=1).clamp(min=1)
+    uniform = lengths.float().log().unsqueeze(1)
+    normalized = torch.where(uniform > 0, entropy / uniform.clamp(min=1e-12),
+                             torch.ones_like(entropy))
+    return {"normalized_entropy": normalized.mean(dim=1).cpu().numpy(),
+            "per_query_normalized_entropy": normalized.cpu().numpy(),
+            "top_weight": shares.max(dim=-1).values.mean(dim=1).cpu().numpy(),
+            "real_positions": lengths.cpu().numpy()}
 
 
 def matched_hidden(make, target, lowest=8, highest=4096):
