@@ -1470,3 +1470,36 @@ Julian said on December 6, in the project's assistant conversation, that Mina ha
 **Checks.** Both drafts compile in the assistant's workspace with no undefined reference, at 141 and 55 pages as before. Page 8 of the in-depth PDF, with the status table, was inspected. The PDFs beside the drafts were rebuilt: SHA-256 `5f99b9ecaa7ca02a64391301b47fe092b161fb634022954c9a4b45aa5e9392a9` and `43e3522d1c6d41cf9d933b51f66b11f5031746ab38d4479b786198c77c5a7b08`.
 
 **Limits.** The Overleaf projects change only when Julian pastes a draft. Julian committed and pushed the earlier work of this date as `afb3f9a`; these changes are not committed.
+
+## 2026-12-06 Deck figures added to the three manuscripts
+
+Julian asked on December 6, in the project's assistant conversation, for every figure on the December 9 deck to come from the Overleaf figure set and to appear in the manuscripts. No result was recomputed.
+
+**What was compared.** Each picture shown on the [December 9 deck](notes/Slides/Mina_Progress_2026-12-09.pptx) was matched by pixel content to the files in `notes/figures/figures_overleaf/`. Twelve match a current file there. One, the drawing of the four gate designs on slide 7, is the deck's own copy of `gate_controls.png`. Of the deck's 428 three-decimal numbers, 422 appear in the in-depth manuscript; the others are five per-seed scores on slide 6, whose means match, and an arXiv identifier.
+
+**What changed.**
+
+- The deck's copy of the gate drawing was added to the shared figure set as [`gate_controls_slide.png`](notes/figures/figures_overleaf/gate_controls_slide.png). It differs from `gate_controls.png` there in one number, the fourth panel's parameter count, as the [December 9 deck entry](#2026-12-06-december-9-deck-updated-with-four-newton-result-sets) records: 890,402, which is also the count in the manuscripts' table. `gate_controls.png` and its generator were not changed.
+- Three figures were added to each of [`overleaf_indepth_2026-12-06.tex`](notes/overleaf_indepth_2026-12-06.tex) (SHA-256 `0ffa7098c228dc4a9cf4343a2e3200721104b0500c13a15d4eca8069926aa713`, 142 pages), [`overleaf_short_2026-12-06.tex`](notes/overleaf_short_2026-12-06.tex) (`9f9652d0c9d6e76ed1072022418e21f5df20518af50d9996005498427c77b3f6`, 57 pages) and [`overleaf_short_cut_2026-12-06.tex`](notes/overleaf_short_cut_2026-12-06.tex) (`d6aa64db67f3dbb5174ca68174d10c8310f7b5994a3c097c52cf78c7babd3231`, 39 pages): the RNA encoder corpora figure, the fusion counts figure and the gate designs drawing, each with a caption. No other text changed.
+
+**Checks.** All three compile in the assistant's workspace with no undefined reference and no overfull line above 5 pt. Pages 18, 20 and 25 of the 39-page draft were inspected.
+
+**Limits.** The deck file still carries five earlier versions of figures as unused attachments that no slide shows; they were not removed. The schematics on slides 14, 17 to 20 and 27 are in the in-depth manuscript and are not all in the short ones. Three figures of the 39-page draft, with results from before December 1, are not on the deck. These changes are not committed.
+
+## 2026-12-06 Reference list of the in-depth manuscript checked
+
+Julian asked on December 6, in the project's assistant conversation, for the reference list that the [reading entry](#2026-12-06-in-depth-manuscript-read-page-by-page-with-corrections-to-text-and-figures) left unchecked to be checked.
+
+**Method.** The assistant read all 52 entries. Seven were looked up on the web on December 6: the E. coli expression dataset paper, MIMIC, MSAlign, Fusion or Confusion, Central Dogma Transformer, mRNABench and HELM, with the arXiv, bioRxiv, PubMed Central or conference pages as sources. The other entries were compared with the assistant's own knowledge of the papers and were not looked up, so their check is weaker.
+
+**Corrections, six.**
+
+- `ding2022`: the title and journal were of a different paper. The E. coli expression data come from Ding et al., "MPEPE, a predictive approach to improve protein expression in E. coli based on deep learning", Computational and Structural Biotechnology Journal 20:1142 to 1153, 2022.
+- `mimic`: the title is "MIMIC: A generative multimodal foundation model for biomolecules".
+- `msalign`: the title is "MSAlign: Aligning molecule and mass spectra representations for metabolite identification".
+- `cdt` and `mrnabench`: the missing authors were added, N. Ota and R. Shi et al.
+- `yazdani2024`: HELM is an ICLR 2025 paper with arXiv 2410.12459, and was listed as a bioRxiv preprint.
+
+The last two also appear in both short manuscripts and were corrected there. SHA-256 after the change: in-depth `5d8e15c509593deb22d0df379f9e75304acc6739c5013bff36f0ee7806cc734e`, short `1dca99e8cd00198f2354aeaf2b5debbe7b77ab9574b5dd1dc03ae928d3e97648`, 39-page short `3b42087f5e574d770f808dd8a31cae0c06fbd06eb34edc0a36afc8c4464c944b`. All three compile with no undefined reference at 142, 57 and 39 pages.
+
+**Left open.** `comet` has no author. The workshop named for BioLangFusion was not confirmed. Several preprints now have journal or conference versions (CodonBERT, RiNALMo, the translation-efficiency model) and are still cited as preprints. The year of `nt` is the online year, 2024. These changes are not committed.
