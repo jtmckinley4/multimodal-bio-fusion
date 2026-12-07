@@ -65,23 +65,27 @@ of no binding it is unit-variance noise, so most of its variance is not there to
 explained. Every row carries ``measured_positive`` provenance, as the other continuous tables
 do, meaning only that the value was measured.
 
-**A noise cap is applied, and it is this project's.** The treated spots are replicated, and
-``CV_treated`` is their standard deviation over their mean. Two replicates can disagree by at
-most 141% of a positive mean, so a larger magnitude, or a negative one, says the mean itself
-sat near or below background. Pairs whose absolute CV is at or above ``max_abs_cv``, or whose
-CV is missing, are left out, and the count is recorded. The release states no such cap. The
-default of 130 is chosen because no called hit on any RNA target has a CV at or above it, so
-the cap removes no pair the release calls a hit. Because CV divides by the mean, the cap
-removes low-signal pairs more often than high-signal ones; the mean label kept and removed is
-recorded so that selection can be read rather than assumed.
+**The hit calls are not the threshold alone, and the rest of the rule is recoverable.** The
+release thresholds ``Z_final`` at 3, and every called hit is at or above it, but 1,575 screened
+pairs reach that threshold and are called non-hits, so a further criterion is at work and the
+release does not state it. On this release every one of the 567,442 RNA calls is reproduced,
+with no disagreement in either direction, by requiring ``Z_final`` and ``Z_score_treated`` both
+to reach 3 and ``CV_treated`` to lie from 0 up to 130. ``rule_differs`` counts the exceptions
+again at every build, so a later release that breaks the rule is reported rather than assumed
+away. That is an observation about the published numbers, not a rule the authors state.
 
-**The hit calls are not the threshold alone.** The release thresholds ``Z_final`` at 3, and
-every called hit is at or above it, but some pairs at or above it are called non-hits. So the
-signal table and the hit-call table disagree on those pairs: a model fitted to the signal is
-asked to rank them high, and one fitted to the calls is asked to reject them. On this
-release every call is reproduced by requiring ``Z_final`` and ``Z_score_treated`` both to
-reach 3 and ``CV_treated`` to lie from 0 up to 130. That is an observation about the
-published numbers, counted again at every build, and not a rule the authors state.
+**Which pairs the signal table keeps follows from that rule.** The treated spots are
+replicated, and ``CV_treated`` is their standard deviation over their mean, in percent. Two
+replicates can disagree by at most 141% of a positive mean, so a larger magnitude says little,
+and a negative CV says the mean itself sat at or below background: 215,142 of the screened RNA
+pairs have one. The recovered rule excludes exactly those pairs and those above 130, which is
+the release's own judgment about which measurements it would act on. The signal table keeps the
+same set, so the cap is the release's rather than this project's, every pair the release calls
+a hit is in the table, and the calls are exactly the pairs in it whose two Z-scores both reach
+3. A pair whose CV is missing cannot be shown to pass and is left out with the rest. Because CV
+divides by the mean, that criterion removes low-signal pairs more often than high-signal ones,
+which is selection on the label: the mean label kept and removed is recorded so it can be read
+rather than assumed.
 """
 
 from __future__ import annotations
@@ -225,13 +229,20 @@ def readable_targets(targets, screened, biomolecule):
 
 
 def build_robin_pairs(data_dir, *, biomolecule="RNA", negatives_per_positive=1, seed=0,
-                      name=None):
+                      reliable_negatives=True, name=None):
     """Build one ROBIN table: measured hits, measured non-hits subsampled per target.
 
     ``negatives_per_positive`` is how many screened non-hits each target contributes for each
     of its hits. One gives a balanced table comparable with the project's other binding
     tables; a larger multiple moves the table towards the screen's own prevalence and is
     recorded either way.
+
+    ``reliable_negatives`` draws those non-hits only from pairs whose treated-spot CV lies
+    from zero up to the limit recovered from the release's own hit calls, which is the
+    criterion the signal table keeps. It needs the signal file. A negative CV means the mean
+    signal sat at or below background, and such a pair cannot show that a compound did not
+    bind, only that the measurement failed, so including it would state more than the screen
+    measured. The count it removes from the pool is recorded either way.
     """
     if biomolecule not in BIOMOLECULES:
         raise ValueError(f"biomolecule must be one of {BIOMOLECULES}")
@@ -240,13 +251,19 @@ def build_robin_pairs(data_dir, *, biomolecule="RNA", negatives_per_positive=1, 
     data_dir = Path(data_dir)
     targets = read_targets(data_dir / "SMM_Sequence_Table_hit_rates.csv")
     matrix, smiles = read_hits(data_dir / "SMM_Target_Hits.csv")
+    usable = None
+    if reliable_negatives:
+        signal, signal_smiles = read_signal(data_dir / SIGNAL_FILE)
+        if list(signal["cv"].index) != list(matrix.index) or signal_smiles != smiles:
+            raise ValueError("the signal file and the hit matrix list different compounds")
+        usable = signal["cv"]
 
     modality = MODALITY[biomolecule]
     wanted, sequences, dropped = readable_targets(targets, matrix.columns, biomolecule)
     kept = [target for target in wanted if target in sequences]
 
     rng = np.random.default_rng(seed)
-    rows, excluded, screened, hits_total = [], 0, 0, 0
+    rows, excluded, screened, hits_total, unreliable = [], 0, 0, 0, 0
     for target in kept:
         column = matrix[target].to_numpy(dtype=float)
         compounds = matrix.index.to_numpy()
@@ -254,10 +271,19 @@ def build_robin_pairs(data_dir, *, biomolecule="RNA", negatives_per_positive=1, 
         excluded += int((~scored).sum())
         screened += int(scored.sum())
         positives = compounds[scored & (column == 1.0)]
-        negatives = compounds[scored & (column == 0.0)]
+        pool = scored & (column == 0.0)
+        if usable is not None:
+            cv = usable[target].to_numpy()
+            with np.errstate(invalid="ignore"):
+                reliable = (cv >= 0) & (cv < CALL_CV)   # missing or negative compares False
+            unreliable += int((pool & ~reliable).sum())
+            pool = pool & reliable
+        negatives = compounds[pool]
         hits_total += len(positives)
         if not len(positives):
             raise ValueError(f"{target}: screened with no recorded hit")
+        if not len(negatives):
+            raise ValueError(f"{target}: no screened non-hit survives the reliability limit")
         wanted_negatives = min(len(negatives), negatives_per_positive * len(positives))
         chosen = rng.choice(negatives, size=wanted_negatives, replace=False)
         for compound in positives:
@@ -279,8 +305,15 @@ def build_robin_pairs(data_dir, *, biomolecule="RNA", negatives_per_positive=1, 
         f"is a compound screened against that target that did not bind. Negatives are "
         f"subsampled to {negatives_per_positive} per hit of the same target, so the balance "
         f"is the table's and not the screen's, whose hit rate was "
-        f"{hits_total / screened:.4f}. Binding here is in vitro, against short synthetic "
-        "constructs, and is not an affinity.")
+        f"{hits_total / screened:.4f}. " + (
+            "Those non-hits are drawn only from pairs whose treated-spot CV lies from 0 up to "
+            f"{CALL_CV:g} percent, the limit recovered from the release's own hit calls, which "
+            f"leaves out {unreliable} screened non-hits whose measurement cannot show that a "
+            "compound did not bind. " if usable is not None else
+            "Those non-hits are drawn from every screened non-hit, including pairs whose "
+            "treated-spot measurement sat at or below background. ") +
+        "Binding here is in vitro, against short synthetic constructs, and is not an "
+        "affinity.")
     frame.construction = {
         "source": "ROBIN small-molecule microarray release (Yazdani et al., MIT license)",
         "biomolecule": biomolecule,
@@ -296,23 +329,30 @@ def build_robin_pairs(data_dir, *, biomolecule="RNA", negatives_per_positive=1, 
         "group_rule": "target name without a _wt, _mut, _SS or _MeA suffix; ligands by exact "
                       "SMILES",
         "sampled_negatives": 0,
+        "negative_pool": {
+            "reliable_only": bool(reliable_negatives),
+            "limit": (f"CV_treated from 0 up to {CALL_CV:g} percent, recovered from the "
+                      "release's own hit calls") if reliable_negatives else None,
+            "screened_non_hits_excluded": unreliable,
+        },
     }
     frame.dropped_records = dropped
     return frame
 
 
-def build_robin_signal(data_dir, *, biomolecule="RNA", max_abs_cv=CALL_CV, name=None):
-    """Build one continuous ROBIN table: ``Z_final`` for every screened pair under a CV cap.
+def build_robin_signal(data_dir, *, biomolecule="RNA", cv_limit=CALL_CV, name=None):
+    """Build one continuous ROBIN table: ``Z_final`` for every pair the release would act on.
 
-    ``max_abs_cv`` is this project's noise cap, in percent: a pair is kept when the absolute
-    coefficient of variation of its treated spots is below it. A pair with no recorded CV
-    cannot be shown to pass and is removed with the rest.
+    A pair is kept when the coefficient of variation of its treated spots lies from zero up to
+    ``cv_limit``, in percent, which at the default is the criterion recovered from the
+    release's own hit calls. A negative CV means the mean signal sat at or below background,
+    and a missing one cannot be shown to pass; both are left out with the rest.
     """
     if biomolecule not in BIOMOLECULES:
         raise ValueError(f"biomolecule must be one of {BIOMOLECULES}")
-    max_abs_cv = float(max_abs_cv)
-    if not max_abs_cv > 0:
-        raise ValueError("the CV cap must be positive; it is an absolute percentage")
+    cv_limit = float(cv_limit)
+    if not cv_limit > 0:
+        raise ValueError("the CV limit must be positive; it is a percentage of the mean")
     data_dir = Path(data_dir)
     targets = read_targets(data_dir / "SMM_Sequence_Table_hit_rates.csv")
     matrix, smiles = read_hits(data_dir / "SMM_Target_Hits.csv")
@@ -328,7 +368,7 @@ def build_robin_signal(data_dir, *, biomolecule="RNA", max_abs_cv=CALL_CV, name=
     compounds = matrix.index.to_numpy()
     blocks = []
     counts = dict.fromkeys(
-        ("screened", "unscreened", "cv_missing", "removed", "hits", "threshold",
+        ("screened", "unscreened", "cv_missing", "cv_negative", "removed", "hits", "threshold",
          "threshold_non_hit", "hits_below_threshold", "rule_differs", "kept_hits",
          "kept_threshold", "kept_threshold_non_hit"), 0)
     label_sum = {"kept": 0.0, "removed": 0.0}
@@ -344,13 +384,16 @@ def build_robin_signal(data_dir, *, biomolecule="RNA", max_abs_cv=CALL_CV, name=
             raise ValueError(f"{target}: the signal file and the hit matrix disagree on "
                              "which compounds were screened")
         with np.errstate(invalid="ignore"):
-            within = scored & (np.abs(cv) < max_abs_cv)       # a missing CV compares False
+            # A missing or negative CV compares False, which is what leaves it out.
+            within = scored & (cv >= 0) & (cv < cv_limit)
             threshold = scored & (z >= CALL_Z)
             rule = threshold & (z_treated >= CALL_Z) & (cv >= 0) & (cv < CALL_CV)
         called = scored & (hit == 1.0)
         counts["screened"] += int(scored.sum())
         counts["unscreened"] += int((~scored).sum())
         counts["cv_missing"] += int((scored & np.isnan(cv)).sum())
+        with np.errstate(invalid="ignore"):
+            counts["cv_negative"] += int((scored & (cv < 0)).sum())
         counts["removed"] += int((scored & ~within).sum())
         counts["hits"] += int(called.sum())
         counts["threshold"] += int(threshold.sum())
@@ -363,7 +406,8 @@ def build_robin_signal(data_dir, *, biomolecule="RNA", max_abs_cv=CALL_CV, name=
         label_sum["kept"] += float(z[within].sum())
         label_sum["removed"] += float(z[scored & ~within].sum())
         if not within.any():
-            raise ValueError(f"{target}: no screened pair is under the CV cap of {max_abs_cv:g}")
+            raise ValueError(f"{target}: no screened pair lies from 0 up to the CV limit of "
+                             f"{cv_limit:g}")
         blocks.append(pd.DataFrame({"left": target, "right": compounds[within].astype(str),
                                     "label": z[within]}))
 
@@ -381,12 +425,13 @@ def build_robin_signal(data_dir, *, biomolecule="RNA", max_abs_cv=CALL_CV, name=
     frame.note = (
         f"Small-molecule microarray Z-score (Z_final) for {len(kept)} {biomolecule} targets "
         f"against a {len(matrix)}-compound library, one value per screened pair whose "
-        f"treated-spot CV is under {max_abs_cv:g} in absolute value. That cap is this "
-        f"project's and removes {counts['removed']} of {counts['screened']} screened pairs. "
-        f"The label is array signal in standard deviations and is not an affinity. The "
-        f"release calls a hit from Z_final of at least {CALL_Z:g} and a further criterion it "
-        f"does not publish: {counts['kept_threshold_non_hit']} pairs in this table reach "
-        "the threshold and are called non-hits.")
+        f"treated-spot CV lies from 0 up to {cv_limit:g} percent, which removes "
+        f"{counts['removed']} of {counts['screened']} screened pairs. At the default limit "
+        "that criterion is the release's own, recovered from its hit calls, so every pair it "
+        f"calls a hit is here ({counts['kept_hits']} of {counts['hits']}) and the calls are "
+        "exactly the pairs whose two Z-scores both reach "
+        f"{CALL_Z:g}. The label is array signal in standard deviations and is not an "
+        "affinity.")
     frame.construction = {
         "source": "ROBIN small-molecule microarray release (Yazdani et al., MIT license)",
         "signal_file": {"name": SIGNAL_FILE,
@@ -398,11 +443,14 @@ def build_robin_signal(data_dir, *, biomolecule="RNA", max_abs_cv=CALL_CV, name=
         "library_compounds": int(len(matrix)),
         "screened_pairs": counts["screened"],
         "unscreened_pairs_excluded": counts["unscreened"],
-        "cv_cap": {
+        "reliability": {
             "column": "CV_treated, percent",
-            "kept_when": f"absolute value below {max_abs_cv:g}",
-            "max_abs_cv": max_abs_cv,
-            "declared_by": "this project; the release states no cap",
+            "kept_when": f"from 0 up to {cv_limit:g}",
+            "cv_limit": cv_limit,
+            "declared_by": ("the release, recovered from its own hit calls and counted again "
+                            "here" if cv_limit == CALL_CV else
+                            "this project; the release's own limit is " + f"{CALL_CV:g}"),
+            "negative_cv_pairs_removed": counts["cv_negative"],
             "pairs_removed": counts["removed"],
             "of_which_cv_missing": counts["cv_missing"],
             "pairs_kept": pairs_kept,
@@ -440,9 +488,12 @@ def build_robin_signal(data_dir, *, biomolecule="RNA", max_abs_cv=CALL_CV, name=
 def call_agreement(signal, binary):
     """How a hit-call table built from the same release sits against a signal table.
 
-    The two are different selections of the same screen, so neither contains the other: the
-    signal table lacks the hit-call table's pairs that fail the CV cap, and it holds pairs at
-    the published threshold that the hit-call table labels as non-hits.
+    At the default CV limit the signal table keeps every pair the release would act on, so no
+    called hit is missing from it and the three counts below are the check on that: the first
+    two are zero when the hit-call table's pairs are all present, and the third counts pairs
+    the hit-call table labels non-hits while the signal table puts them at the published
+    threshold. A sampled hit-call table draws its non-hits from the same screened pairs, so one
+    can still fall outside a tightened limit; the counts say so rather than assuming it.
     """
     labels = dict(zip(zip(signal.pairs["left"], signal.pairs["right"]),
                       signal.pairs["label"].astype(float)))
@@ -460,11 +511,11 @@ def call_agreement(signal, binary):
     return record
 
 
-def main_signal(data_dir, out_dir, max_abs_cv=CALL_CV):
+def main_signal(data_dir, out_dir, cv_limit=CALL_CV):
     """Build the continuous RNA table, set it against the hit-call table, and report both."""
     from .pair_sources import describe, write_pair_dataset
 
-    frame = build_robin_signal(data_dir, biomolecule="RNA", max_abs_cv=float(max_abs_cv))
+    frame = build_robin_signal(data_dir, biomolecule="RNA", cv_limit=float(cv_limit))
     # The hit-call table as tracked: balanced one to one under sampling seed 0.
     frame.construction["hit_calls"]["hit_call_table"] = call_agreement(
         frame, build_robin_pairs(data_dir, biomolecule="RNA"))
@@ -475,7 +526,7 @@ def main_signal(data_dir, out_dir, max_abs_cv=CALL_CV):
           f"sd {summary['label_sd']}")
     print(f"  {summary['left_entities']} targets in {summary['left_groups']} groups, "
           f"{summary['right_entities']} compounds in {summary['right_groups']} groups")
-    print(f"  CV cap: {frame.construction['cv_cap']}")
+    print(f"  reliability: {frame.construction['reliability']}")
     print(f"  hit calls: {frame.construction['hit_calls']}")
     print(f"  dropped targets: {frame.dropped_records}")
     return describe(frame)

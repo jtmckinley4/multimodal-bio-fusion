@@ -7,9 +7,9 @@
     "kind": "binding",
     "pairs": 6812,
     "left_entities": 25,
-    "right_entities": 4818,
+    "right_entities": 4726,
     "left_groups": 22,
-    "right_groups": 4817,
+    "right_groups": 4722,
     "pairs_per_left": [
       108,
       584
@@ -22,8 +22,8 @@
       "measured_negative": 3406,
       "measured_positive": 3406
     },
-    "density": 0.056555,
-    "note": "Small-molecule microarray hits for 25 RNA targets against a 24572-compound library. Both labels were measured on the array: a negative is a compound screened against that target that did not bind. Negatives are subsampled to 1 per hit of the same target, so the balance is the table's and not the screen's, whose hit rate was 0.0060. Binding here is in vitro, against short synthetic constructs, and is not an affinity.",
+    "density": 0.057656,
+    "note": "Small-molecule microarray hits for 25 RNA targets against a 24572-compound library. Both labels were measured on the array: a negative is a compound screened against that target that did not bind. Negatives are subsampled to 1 per hit of the same target, so the balance is the table's and not the screen's, whose hit rate was 0.0060. Those non-hits are drawn only from pairs whose treated-spot CV lies from 0 up to 130 percent, the limit recovered from the release's own hit calls, which leaves out 347491 screened non-hits whose measurement cannot show that a compound did not bind. Binding here is in vitro, against short synthetic constructs, and is not an affinity.",
     "positives": 3406,
     "negatives": 3406,
     "positive_rate": 0.5,
@@ -37,7 +37,7 @@
     },
     "counts": {
       "left": 22,
-      "right": 4817
+      "right": 4722
     },
     "known_gap": "similar but non-identical sequences are not grouped unless the builder grouped them; cluster by identity before the reported runs"
   },
@@ -52,7 +52,7 @@
       "modality": "ligand",
       "file": "ligand.smi",
       "written_as": "SMILES, as published",
-      "entities": 4818
+      "entities": 4726
     }
   },
   "negative_sampling": null,
@@ -69,7 +69,12 @@
     "screen_hit_rate": 0.006002,
     "unscreened_pairs_excluded": 46858,
     "group_rule": "target name without a _wt, _mut, _SS or _MeA suffix; ligands by exact SMILES",
-    "sampled_negatives": 0
+    "sampled_negatives": 0,
+    "negative_pool": {
+      "reliable_only": true,
+      "limit": "CV_treated from 0 up to 130 percent, recovered from the release's own hit calls",
+      "screened_non_hits_excluded": 347491
+    }
   },
   "duplicates_removed": 0,
   "dropped_records": {
@@ -80,5 +85,5 @@
       "RRE2B_MeA: UGGGCGCAGUGUCAUUG(M6A)CGCUG(M6A)CGGUACA"
     ]
   },
-  "note": "Small-molecule microarray hits for 25 RNA targets against a 24572-compound library. Both labels were measured on the array: a negative is a compound screened against that target that did not bind. Negatives are subsampled to 1 per hit of the same target, so the balance is the table's and not the screen's, whose hit rate was 0.0060. Binding here is in vitro, against short synthetic constructs, and is not an affinity."
+  "note": "Small-molecule microarray hits for 25 RNA targets against a 24572-compound library. Both labels were measured on the array: a negative is a compound screened against that target that did not bind. Negatives are subsampled to 1 per hit of the same target, so the balance is the table's and not the screen's, whose hit rate was 0.0060. Those non-hits are drawn only from pairs whose treated-spot CV lies from 0 up to 130 percent, the limit recovered from the release's own hit calls, which leaves out 347491 screened non-hits whose measurement cannot show that a compound did not bind. Binding here is in vitro, against short synthetic constructs, and is not an affinity."
 }

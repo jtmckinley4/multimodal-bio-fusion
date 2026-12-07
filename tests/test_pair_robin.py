@@ -49,7 +49,7 @@ ORDINARY = {1: (4.0, 3.5, 15.0), 0: (0.5, 0.4, 12.0)}
 NAMED = {
     ("KLF6_wt", "c-03"): (5.2, 4.0, 140.0),    # over the threshold, called a non-hit, too noisy
     ("KLF6_wt", "c-04"): (3.5, 1.0, 20.0),     # over the threshold, called a non-hit, quiet
-    ("KLF6_wt", "c-05"): (-0.4, -0.2, -35.0),  # mean below background: a negative CV
+    ("KLF6_wt", "c-05"): (-0.4, -0.2, -35.0),  # mean at or below background: a negative CV
     ("KLF6_wt", "c-06"): (0.2, 0.1, None),     # screened, with no CV recorded
     ("KLF6_mut", "c-01"): (0.1, 0.0, 250.0),   # replicates that disagree about a mean near zero
 }
@@ -83,6 +83,8 @@ class RobinBuilderTests(unittest.TestCase):
         self.data = Path(temporary.name)
         (self.data / "SMM_Sequence_Table_hit_rates.csv").write_text(TARGETS, encoding="utf-8")
         (self.data / "SMM_Target_Hits.csv").write_text(HITS, encoding="utf-8")
+        # Both tables rest on the same measurements, so both builders read all three files.
+        (self.data / "SMM_Zscore_CV.csv").write_text(signal_text(), encoding="utf-8")
 
     def test_screened_zeros_are_measured_and_unscreened_cells_are_absent(self):
         frame = pair_robin.build_robin_pairs(self.data, negatives_per_positive=9)
@@ -93,8 +95,10 @@ class RobinBuilderTests(unittest.TestCase):
         self.assertNotIn(("TERRA", "c-04"), pairs)
         self.assertEqual(pairs[("TERRA", "c-01")], (1, "measured_positive"))
         self.assertEqual(pairs[("TERRA", "c-03")], (0, "measured_negative"))
+        # Seven of the eleven screened non-hits carry a usable measurement; the other four
+        # are covered by the negative-pool checks below.
         self.assertEqual(frame.label_provenance_counts(),
-                         {"measured_negative": 11, "measured_positive": 5})
+                         {"measured_negative": 7, "measured_positive": 5})
         self.assertEqual(frame.construction["unscreened_pairs_excluded"], 2)
         self.assertEqual(frame.construction["screened_pairs"], 16)
         self.assertEqual(frame.construction["sampled_negatives"], 0)
@@ -105,17 +109,26 @@ class RobinBuilderTests(unittest.TestCase):
         for row in frame.pairs.itertuples(index=False):
             entry = counts.setdefault(row.left, [0, 0])
             entry[int(row.label)] += 1
-        # KLF6_wt has two hits and so two of its four non-hits; TERRA has one of each.
-        self.assertEqual(counts["KLF6_wt"], [2, 2])
+        # KLF6_mut has two hits and so two of its three usable non-hits; TERRA has one of
+        # each. KLF6_wt holds only one usable non-hit, so it contributes that one and the
+        # next check is where that case is stated.
+        self.assertEqual(counts["KLF6_mut"], [2, 2])
         self.assertEqual(counts["TERRA"], [1, 1])
+        self.assertEqual(counts["KLF6_wt"], [1, 2])
         self.assertEqual(frame.construction["negatives_per_positive"], 1)
         self.assertEqual(frame.construction["measured_hits"], 5)
 
     def test_a_target_with_too_few_non_hits_contributes_what_it_has(self):
         frame = pair_robin.build_robin_pairs(self.data, negatives_per_positive=50)
         rows = frame.pairs[frame.pairs["left"] == "KLF6_wt"]
-        self.assertEqual(len(rows), 6)
-        self.assertEqual(int((rows["label"] == 0).sum()), 4)
+        # Two hits and the one non-hit whose measurement the release would act on.
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(int((rows["label"] == 0).sum()), 1)
+        # Without the reliability limit the same target has all four of its non-hits.
+        wider = pair_robin.build_robin_pairs(self.data, negatives_per_positive=50,
+                                             reliable_negatives=False)
+        self.assertEqual(int((wider.pairs[wider.pairs["left"] == "KLF6_wt"]["label"] == 0).sum()),
+                         4)
 
     def test_the_sampling_seed_decides_which_non_hits_are_kept(self):
         def negatives(seed):
@@ -201,33 +214,46 @@ class RobinSignalBuilderTests(unittest.TestCase):
         self.assertEqual(frame.construction["screened_pairs"], 16)
         self.assertEqual(frame.construction["unscreened_pairs_excluded"], 2)
 
-    def test_the_cap_removes_noisy_and_unmeasured_pairs_and_counts_them(self):
+    def test_only_pairs_the_release_would_act_on_are_kept_and_the_rest_are_counted(self):
         frame = pair_robin.build_robin_signal(self.data)
         labels = self.labels(frame)
-        cap = frame.construction["cv_cap"]
-        self.assertEqual(cap["max_abs_cv"], 130.0)
-        self.assertIn("this project", cap["declared_by"])
-        self.assertNotIn(("KLF6_wt", "c-03"), labels)     # CV 140
-        self.assertNotIn(("KLF6_mut", "c-01"), labels)    # CV 250
-        self.assertNotIn(("KLF6_wt", "c-06"), labels)     # no CV to hold against the cap
-        # A negative CV is a mean below background, and its size is what the cap reads.
-        self.assertEqual(labels[("KLF6_wt", "c-05")], -0.4)
-        self.assertEqual((cap["pairs_removed"], cap["of_which_cv_missing"], cap["pairs_kept"]),
-                         (3, 1, 13))
-        self.assertEqual(len(frame.pairs), 13)
-        # The cap takes more low-signal pairs or more high-signal ones, and says which.
-        self.assertAlmostEqual(cap["mean_label_removed"], (5.2 + 0.2 + 0.1) / 3, places=4)
+        reliability = frame.construction["reliability"]
+        self.assertEqual(reliability["cv_limit"], 130.0)
+        self.assertIn("the release", reliability["declared_by"])
+        self.assertNotIn(("KLF6_wt", "c-03"), labels)     # CV 140, over the limit
+        self.assertNotIn(("KLF6_mut", "c-01"), labels)    # CV 250, over the limit
+        self.assertNotIn(("KLF6_wt", "c-06"), labels)     # no CV, so it cannot be shown to pass
+        # A negative CV is a mean at or below background. The release's own rule excludes it,
+        # so keeping it would put a measurement in the table that the screen would not act on.
+        self.assertNotIn(("KLF6_wt", "c-05"), labels)
+        self.assertEqual((reliability["pairs_removed"], reliability["of_which_cv_missing"],
+                          reliability["negative_cv_pairs_removed"], reliability["pairs_kept"]),
+                         (4, 1, 1, 12))
+        self.assertEqual(len(frame.pairs), 12)
+        # The criterion takes more low-signal pairs or more high-signal ones, and says which.
+        self.assertAlmostEqual(reliability["mean_label_removed"],
+                               (5.2 + 0.2 + 0.1 - 0.4) / 4, places=4)
 
-    def test_the_cap_is_a_declared_setting_and_a_pair_at_the_cap_is_out(self):
-        tight = pair_robin.build_robin_signal(self.data, max_abs_cv=20)
+    def test_every_pair_the_release_calls_a_hit_is_in_the_table(self):
+        """The property the recovered limit buys: the calls are a subset of this table."""
+        frame = pair_robin.build_robin_signal(self.data)
+        calls = frame.construction["hit_calls"]
+        self.assertEqual(calls["in_this_table"]["called_hits"], calls["screened"]["called_hits"])
+
+    def test_a_tightened_limit_is_this_projects_and_says_so(self):
+        tight = pair_robin.build_robin_signal(self.data, cv_limit=20)
         self.assertNotIn(("KLF6_wt", "c-04"), self.labels(tight))    # CV exactly 20
         self.assertIn(("TERRA", "c-01"), self.labels(tight))         # CV 15
-        self.assertEqual(tight.construction["cv_cap"]["max_abs_cv"], 20.0)
-        loose = pair_robin.build_robin_signal(self.data, max_abs_cv=300)
-        self.assertEqual(loose.construction["cv_cap"]["pairs_removed"], 1)
+        self.assertEqual(tight.construction["reliability"]["cv_limit"], 20.0)
+        self.assertIn("this project", tight.construction["reliability"]["declared_by"])
+        # Past the release's own limit the noisy pairs return; a negative or missing CV
+        # never does, because neither can be read as a measurement.
+        loose = pair_robin.build_robin_signal(self.data, cv_limit=300)
+        self.assertEqual(loose.construction["reliability"]["pairs_removed"], 2)
         self.assertIn(("KLF6_wt", "c-03"), self.labels(loose))
-        with self.assertRaisesRegex(ValueError, "cap must be positive"):
-            pair_robin.build_robin_signal(self.data, max_abs_cv=0)
+        self.assertNotIn(("KLF6_wt", "c-05"), self.labels(loose))
+        with self.assertRaisesRegex(ValueError, "limit must be positive"):
+            pair_robin.build_robin_signal(self.data, cv_limit=0)
 
     def test_pairs_over_the_threshold_that_the_release_calls_non_hits_are_counted(self):
         calls = pair_robin.build_robin_signal(self.data).construction["hit_calls"]
@@ -258,14 +284,40 @@ class RobinSignalBuilderTests(unittest.TestCase):
         dna = pair_robin.build_robin_signal(self.data, biomolecule="DNA")
         self.assertEqual((dna.name, set(dna.pairs["left"])), ("robin-dna-signal", {"KRAS"}))
 
-    def test_neither_table_contains_the_other(self):
+    def test_the_hit_call_tables_pairs_are_all_present_in_the_signal_table(self):
         signal = pair_robin.build_robin_signal(self.data)
         binary = pair_robin.build_robin_pairs(self.data, negatives_per_positive=9)
         self.assertEqual(pair_robin.call_agreement(signal, binary), {
-            "table": "robin-rna", "pairs": 16,
+            "table": "robin-rna", "pairs": 12,
             "hits_absent_from_signal_table": 0,
-            "non_hits_absent_from_signal_table": 3,
+            "non_hits_absent_from_signal_table": 0,
+            # One non-hit reaches the published Z_final threshold; it fails the second
+            # Z-score, which is the part of the rule the release does not state.
             "non_hits_at_threshold_in_signal_table": 1})
+
+    def test_non_hits_are_drawn_only_from_measurements_the_release_would_act_on(self):
+        frame = pair_robin.build_robin_pairs(self.data, negatives_per_positive=9)
+        negatives = {(row.left, row.right) for row in frame.pairs.itertuples(index=False)
+                     if row.label == 0}
+        # KLF6_wt has four screened non-hits and only one usable measurement among them.
+        self.assertEqual({right for left, right in negatives if left == "KLF6_wt"}, {"c-04"})
+        self.assertEqual(len(frame.pairs), 12)
+        pool = frame.construction["negative_pool"]
+        self.assertTrue(pool["reliable_only"])
+        self.assertIn("recovered", pool["limit"])
+        self.assertEqual(pool["screened_non_hits_excluded"], 4)
+
+    def test_the_wider_negative_pool_stays_available_and_records_itself(self):
+        frame = pair_robin.build_robin_pairs(self.data, negatives_per_positive=9,
+                                             reliable_negatives=False)
+        negatives = {(row.left, row.right) for row in frame.pairs.itertuples(index=False)
+                     if row.label == 0}
+        self.assertEqual({right for left, right in negatives if left == "KLF6_wt"},
+                         {"c-03", "c-04", "c-05", "c-06"})
+        self.assertEqual(frame.construction["negative_pool"],
+                         {"reliable_only": False, "limit": None,
+                          "screened_non_hits_excluded": 0})
+        self.assertIn("at or below background", frame.note)
 
     def test_files_that_describe_different_screens_are_refused(self):
         (self.data / "SMM_Zscore_CV.csv").write_text(
@@ -288,7 +340,7 @@ class RobinSignalBuilderTests(unittest.TestCase):
         self.assertEqual(stored.kind, "affinity")
         self.assertEqual(self.labels(stored), self.labels(frame))
         self.assertEqual(metadata["summary"]["endpoint"], "microarray Z-score (Z_final)")
-        self.assertEqual(metadata["construction"]["cv_cap"]["pairs_removed"], 3)
+        self.assertEqual(metadata["construction"]["reliability"]["pairs_removed"], 4)
         self.assertEqual(len(metadata["construction"]["signal_file"]["sha256"]), 64)
 
 
@@ -358,10 +410,11 @@ class TrackedRobinTableTests(unittest.TestCase):
         self.assertEqual({name: signal.group_of("left", name) for name in signal.left_sequences},
                          {name: binary.group_of("left", name) for name in binary.left_sequences})
         agreement = pair_robin.call_agreement(signal, binary)
-        # The cap was set where it removes no pair the release calls a hit, and the two
-        # tables still disagree: neither count below is zero by construction.
+        # Both tables keep the measurements the release would act on, so every pair of the
+        # hit-call table is in the signal table and a model can be fitted to either without
+        # being asked to rank a pair the other one dropped.
         self.assertEqual(agreement["hits_absent_from_signal_table"], 0)
-        self.assertGreater(agreement["non_hits_absent_from_signal_table"], 0)
+        self.assertEqual(agreement["non_hits_absent_from_signal_table"], 0)
         recorded = json.loads((TRACKED_SIGNAL / "dataset.json").read_text(encoding="utf-8"))
         calls = recorded["construction"]["hit_calls"]
         self.assertGreater(calls["in_this_table"]["at_threshold_called_non_hit"], 0)
