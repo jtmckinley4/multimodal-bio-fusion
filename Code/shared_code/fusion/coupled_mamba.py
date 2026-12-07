@@ -196,36 +196,50 @@ class MambaBlock(nn.Module):
 
 
 class CoupledMambaFusion(nn.Module):
-    """Coupled Mamba over the three codon-aligned streams (registered as ``coupled_mamba``)."""
+    """Coupled Mamba over codon-aligned streams (registered as ``coupled_mamba``).
+
+    ``modalities`` names the streams to couple and defaults to the three of the codon grid,
+    which is what every fit so far used. The full-transcript study aligns two streams rather
+    than three, and the coupling rule is the same either way: each stream's transition is
+    applied to the pooled previous state of all of them. Naming the streams here rather than
+    reading a module constant is what lets both studies share one implementation; with the
+    default the module layout, parameter names and parameter count are unchanged.
+    """
 
     COUPLED = True
     LAYERS = N_LAYERS
 
     def __init__(self, widths, out_width=SHARED_WIDTH, d_model=D_MODEL, expand=EXPAND,
-                 d_state=D_STATE, d_conv=D_CONV):
+                 d_state=D_STATE, d_conv=D_CONV, modalities=MODALITIES):
         super().__init__()
         self.out_width = out_width
+        self.modalities = tuple(modalities)
+        if not self.modalities or len(set(self.modalities)) != len(self.modalities):
+            raise ValueError("name at least one stream, and each one once")
+        missing = [m for m in self.modalities if m not in widths]
+        if missing:
+            raise ValueError(f"no input width for {missing}")
         d_inner = expand * d_model
         dt_rank = math.ceil(d_model / 16)
         # The same input treatment as the BioLangFusion heads: a linear projection and tanh.
         self.project = nn.ModuleDict({
-            m: nn.Sequential(nn.Linear(widths[m], d_model), nn.Tanh()) for m in MODALITIES})
+            m: nn.Sequential(nn.Linear(widths[m], d_model), nn.Tanh()) for m in self.modalities})
         self.layers = nn.ModuleList(
             nn.ModuleDict({m: MambaBlock(d_model, d_inner, d_state, d_conv, dt_rank)
-                           for m in MODALITIES})
+                           for m in self.modalities})
             for _ in range(self.LAYERS))
-        self.norm = nn.ModuleDict({m: nn.LayerNorm(d_model) for m in MODALITIES})
-        self.fuse = nn.Linear(len(MODALITIES) * d_model, out_width)
+        self.norm = nn.ModuleDict({m: nn.LayerNorm(d_model) for m in self.modalities})
+        self.fuse = nn.Linear(len(self.modalities) * d_model, out_width)
 
     def modality_streams(self, streams, mask, chunk=CHUNK):
         """Each modality's stream after the Mamba layers, before the final fusion."""
-        x = {m: self.project[m](streams[m]) for m in MODALITIES}
+        x = {m: self.project[m](streams[m]) for m in self.modalities}
         for layer in self.layers:
-            prepared = [layer[m].prepare(x[m], mask) for m in MODALITIES]
-            ys = self._scan(prepared, [layer[m].transition for m in MODALITIES],
-                            [layer[m].D for m in MODALITIES], chunk)
+            prepared = [layer[m].prepare(x[m], mask) for m in self.modalities]
+            ys = self._scan(prepared, [layer[m].transition for m in self.modalities],
+                            [layer[m].D for m in self.modalities], chunk)
             x = {m: layer[m].finish(x[m], y, p[1])
-                 for m, y, p in zip(MODALITIES, ys, prepared)}
+                 for m, y, p in zip(self.modalities, ys, prepared)}
         return x
 
     def _scan(self, prepared, As, Ds, chunk):
@@ -235,10 +249,10 @@ class CoupledMambaFusion(nn.Module):
         """
         batch, length, inner = prepared[0][0].shape
         d_state = prepared[0][3].shape[-1]
-        n_states = 1 if self.COUPLED else len(MODALITIES)
+        n_states = 1 if self.COUPLED else len(self.modalities)
         states = [prepared[0][0].new_zeros(batch, inner, d_state) for _ in range(n_states)]
         recompute = torch.is_grad_enabled() and self.training
-        outputs = [[] for _ in MODALITIES]
+        outputs = [[] for _ in self.modalities]
         for start in range(0, length, chunk):
             part = slice(start, start + chunk)
             args = (self.COUPLED, states,
@@ -256,7 +270,7 @@ class CoupledMambaFusion(nn.Module):
 
     def forward(self, streams, mask):
         x = self.modality_streams(streams, mask)
-        joined = torch.cat([self.norm[m](x[m]) for m in MODALITIES], dim=-1)
+        joined = torch.cat([self.norm[m](x[m]) for m in self.modalities], dim=-1)
         return self.fuse(joined) * mask.unsqueeze(-1), {}
 
 
@@ -279,3 +293,36 @@ DESIGNS = {
     "uncoupled_mamba": UncoupledMambaFusion,
     "mamba_bottleneck": MambaBottleneckFusion,
 }
+
+
+def declared_parameters(design, widths, out_width=SHARED_WIDTH, modalities=MODALITIES,
+                        d_model=D_MODEL, expand=EXPAND, d_state=D_STATE, d_conv=D_CONV):
+    """Count one design's parameters without building it.
+
+    A study that reports a model's size next to its score needs that size before it allocates
+    anything, and a count written out term by term is also a check on the module: the test
+    compares this against every built design. Bottleneck has no Mamba layers, and coupling
+    changes which state each block reads rather than how many parameters it has, so coupled
+    and uncoupled count the same.
+    """
+    if design not in DESIGNS:
+        raise ValueError(f"{design!r} is not one of {sorted(DESIGNS)}")
+    modalities = tuple(modalities)
+    missing = [m for m in modalities if m not in widths]
+    if missing:
+        raise ValueError(f"no input width for {missing}")
+    d_inner, dt_rank = expand * d_model, math.ceil(d_model / 16)
+    block = (2 * d_model                                 # the block's own LayerNorm
+             + d_model * 2 * d_inner + 2 * d_inner       # in_proj, with bias
+             + d_inner * d_conv + d_inner                # depthwise causal conv, with bias
+             + d_inner * (dt_rank + 2 * d_state)         # x_proj, no bias
+             + dt_rank * d_inner + d_inner               # dt_proj, with bias
+             + d_inner * d_state                         # A_log
+             + d_inner                                   # D
+             + d_inner * d_model + d_model)              # out_proj, with bias
+    project = sum(widths[m] * d_model + d_model for m in modalities)
+    norm = 2 * d_model * len(modalities)
+    fuse = len(modalities) * d_model * out_width + out_width
+    layers = DESIGNS[design].LAYERS * len(modalities) * block
+    return {"total": project + norm + fuse + layers, "layers": layers,
+            "per_block": block, "blocks": DESIGNS[design].LAYERS * len(modalities)}

@@ -11,7 +11,8 @@ NOTEBOOKS = ("anchor_correction", "gate_diagnostics", "anchor_cross_attention", 
 SCHEMA = "fusion-studies.package.v1"
 TESTS = ("test_arcc_fusion_studies.py", "test_arcc_fusion_inputs.py",
          "test_arcc_fusion_package.py", "test_controlled_models.py",
-         "test_controlled_experiment.py", "test_region_training.py")
+         "test_controlled_experiment.py", "test_region_training.py",
+         "test_region_mamba.py")
 
 
 def digest(path):

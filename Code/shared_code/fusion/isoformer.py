@@ -30,6 +30,24 @@ from torch import nn
 MODALITIES = ("dna", "rna", "prot")
 N_HEADS = 8
 DROPOUT = 0.1
+# Aggregations a variant name may ask for after an "@". Without one, a variant names this
+# module's own cross-attention aggregation, which is what every GTEx fit so far named.
+AGGREGATIONS = ("interleaved_mamba",)
+
+
+def split_aggregation(variant):
+    """``'dna+rna+prot@interleaved_mamba'`` into its streams and its aggregation.
+
+    A variant with no ``@`` returns ``(variant, None)``, so every earlier variant name means
+    what it always meant. The streams are the same either way; only what reads them differs.
+    """
+    base, marker, design = variant.partition("@")
+    if not marker:
+        return variant, None
+    if not base or design not in AGGREGATIONS:
+        raise ValueError(f"Malformed GTEx variant: {variant!r}; "
+                         f"an aggregation after '@' is one of {AGGREGATIONS}")
+    return base, design
 
 
 def masked_mean(x, mask):
@@ -116,8 +134,18 @@ class IsoFormer(nn.Module):
 
 
 def build(widths, n_tissues, variant, **kwargs):
-    """A model by name: 'dna', 'rna+prot', 'dna+rna+prot', and so on."""
-    return IsoFormer(widths, n_tissues, modalities=tuple(variant.split("+")), **kwargs)
+    """A model by name: 'dna', 'rna+prot', 'dna+rna+prot', and so on.
+
+    A variant naming an aggregation after '@' is built by that aggregation's own module over
+    the same streams. The import is deferred because that module reads this one.
+    """
+    base, design = split_aggregation(variant)
+    if design is not None:
+        from . import isoformer_mamba
+
+        return isoformer_mamba.InterleavedMambaAggregator(
+            widths, n_tissues, modalities=tuple(base.split("+")), **kwargs)
+    return IsoFormer(widths, n_tissues, modalities=tuple(base.split("+")), **kwargs)
 
 
 # ---------------------------------------------------------------------------
@@ -374,7 +402,11 @@ def loaders_for(streams, batch_size=DEFAULT_MAX_BATCH, val_fraction=0.05, seed=0
     historical sampling procedure is not reconstructed here. Supplied test rows stay fixed.
     batch_size is a ceiling: a batch of long transcripts will be smaller.
     modalities controls token materialization only; all three streams still set the
-    batch schedule, preserving the original optimizer updates and evaluation order."""
+    batch schedule, preserving the original optimizer updates and evaluation order.
+    A variant's name may be passed here: its aggregation suffix is stripped, because which
+    streams are materialized does not depend on what reads them."""
+    if isinstance(modalities, str):
+        modalities = tuple(split_aggregation(modalities)[0].split("+"))
     modalities = _materialized_modalities(modalities)
     train = streams.split_rows("train")
     shuffled = np.random.default_rng(seed).permutation(train)

@@ -477,22 +477,50 @@ def _gtex_inputs(rows, encoders, crop):
     return crop, input_texts
 
 
+# What each GTEx aggregation records: its contract, the builder that makes it, and the model
+# settings it accepts. ``None`` is the pilot's own cross-attention aggregation.
+GTEX_AGGREGATIONS = {
+    None: ("isoformer-frozen-pilot-v1", "shared_code.fusion.isoformer.builder",
+           {"n_layers": 1, "n_heads": 8, "dropout": 0.1}),
+    "interleaved_mamba": ("isoformer-interleaved-mamba-v1",
+                          "shared_code.fusion.isoformer_mamba.builder",
+                          {"d_model": 128, "expand": 2, "d_state": 16, "d_conv": 4,
+                           "layers": 2, "bidirectional": True, "chunk": 32}),
+}
+
+
+def _gtex_aggregation(variant):
+    """The streams and the aggregation a GTEx variant names, parsed the one way.
+
+    The parser is ``isoformer.split_aggregation``; it is read here rather than copied, and
+    imported inside the function because that module imports this one.
+    """
+    from .isoformer import split_aggregation
+
+    return split_aggregation(variant)
+
+
 def isoformer_identity(*, rows, benchmark, variant, config, encoders, caches, tissues,
                        split_indices, loader_settings, model_kwargs=None, crop=None):
     crop, input_texts = _gtex_inputs(rows, encoders, crop)
     _verify_cache_inputs(encoders, caches, input_texts)
-    defaults = {"n_layers": 1, "n_heads": 8, "dropout": 0.1}
+    # A variant may name an aggregation after '@'. Which one it is decides the contract, the
+    # builder and which settings are its own, so a fit of one is never read as a fit of the
+    # other. Without a suffix every field below is what it has always been.
+    base, design = _gtex_aggregation(variant)
+    contract, builder, defaults = GTEX_AGGREGATIONS[design]
     kwargs = dict(model_kwargs or {})
     if set(kwargs) - set(defaults):
-        raise ValueError(f"Unsupported IsoFormer model settings: {sorted(set(kwargs) - set(defaults))}")
-    defaults.update(kwargs)
+        raise ValueError(f"Unsupported {design or 'IsoFormer'} model settings: "
+                         f"{sorted(set(kwargs) - set(defaults))}")
+    defaults = {**defaults, **kwargs}
     inputs = _inputs(rows, ("DNA", "RNA", "Protein"),
                      rows[list(tissues)].to_numpy(dtype=np.float32), encoders, caches,
                      split_indices, tissues, "expression")
     inputs["preprocessing"] = {"crop": crop, "case": "strip_upper", "rna_crop": "keep_3prime"}
-    model = {"contract": "isoformer-frozen-pilot-v1", "builder": "shared_code.fusion.isoformer.builder",
+    model = {"contract": contract, "builder": builder,
              "kwargs": defaults, "widths": {m: c["width"] for m, c in caches.items()},
-             "modalities": variant.split("+"), "n_outputs": len(tissues),
+             "modalities": base.split("+"), "n_outputs": len(tissues),
              "numerics": {"inputs": "float32", "parameters": "float32", "amp": False}}
     return make_identity(benchmark=benchmark, variant=variant, config=config, inputs=inputs,
                          model=model, loader=isoformer_loader_spec(**loader_settings))
@@ -593,7 +621,9 @@ def validate_model_request(identity, builder=None, model_kwargs=None):
                              "mil": {"attention_width": 100, "shared_projection": False},
                              "cross": {"n_heads": 4, "dropout": 0.1}}[variant])
     else:
-        defaults = {"n_layers": 1, "n_heads": 8, "dropout": 0.1}
+        # Which settings a GTEx fit may carry depends on which aggregation it recorded, so
+        # they are read from the same table that wrote them rather than assumed.
+        defaults = dict(GTEX_AGGREGATIONS[_gtex_aggregation(identity["variant"])[1]][2])
     if set(kwargs) - set(defaults):
         raise ValueError("Requested model settings are outside the recorded model contract.")
     defaults.update(kwargs)

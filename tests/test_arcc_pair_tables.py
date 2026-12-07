@@ -95,6 +95,11 @@ class PairTablesNewtonTests(unittest.TestCase):
                                            "right": ("protein", "esm2_150m")})
         self.assertEqual(sides["npinter-matched"], {"left": ("rna", "rinalmo"),
                                                     "right": ("protein", "esm2_150m")})
+        # The ROBIN table is the recipe's only RNA with small molecule pair, and it reuses
+        # the RNA and ligand encoders the other four tables already pinned.
+        self.assertEqual(sides["robin-rna"], {"left": ("rna", "rinalmo"),
+                                              "right": ("ligand", "chemberta")})
+        self.assertEqual(reference["tables"]["robin-rna"]["table"]["kind"], "binding")
         # Every side is embedded from an exact commit, and the RNA and protein encoders
         # from the commits the RPI2241 extraction pinned.
         revisions = {entry["encoder"]: entry["revision"]
@@ -116,8 +121,9 @@ class PairTablesNewtonTests(unittest.TestCase):
         runtime = load_module(RECIPE / "run_pair_tables.py")
         self.assertEqual(runtime.batch_row(RECIPE, 0), ("dapseq", "left", 0))
         self.assertEqual(runtime.batch_row(RECIPE, 35), ("npinter-matched", "both", 2))
-        for index in (-1, 36):
-            with self.assertRaisesRegex(ValueError, "rows 0 to 35"):
+        self.assertEqual(runtime.batch_row(RECIPE, 44), ("robin-rna", "both", 2))
+        for index in (-1, 45):
+            with self.assertRaisesRegex(ValueError, "rows 0 to 44"):
                 runtime.batch_row(RECIPE, index)
         for arguments in (["--batch", "0", "--seed", "1"], ["--batch", "0", "--table", "kiba"]):
             with redirect_stderr(StringIO()), self.assertRaises(SystemExit):

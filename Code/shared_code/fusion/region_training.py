@@ -15,7 +15,8 @@ from torch import nn
 from torch.utils.data import DataLoader, Dataset, RandomSampler
 
 from .. import mrnabench
-from . import controlled_models, region_experiment as inputs, run_identity, train
+from . import (controlled_models, coupled_mamba, region_experiment as inputs,
+               run_identity, train)
 from .textcnn import TextCNN
 
 CONTRACT = "full-transcript-region-fusion-v1"
@@ -31,6 +32,19 @@ OPTIONAL = (("attention_uniform", "true"), ("position_control", "true"),
 ATTENTION_MODES = {"attention_cds": "position_sigmoid", "attention_uniform": "skip",
                    "attention_cds_ungated": "skip", "attention_cds_sequence": "sequence_sigmoid"}
 LOCAL_GATES = ("position_gate", "sequence_gate")
+# Mina asked on 2026-12-05 for the Coupled Mamba recurrence on half-life and translation
+# efficiency as well as on the coding-sequence benchmarks. The three designs are the ones the
+# Coupled Mamba reference uses, so coupled against uncoupled still isolates the coupling and
+# uncoupled against the bottleneck still isolates the recurrence. Here they read two streams
+# rather than three. They are declared apart from CORE and OPTIONAL so that no existing panel,
+# saved inventory or fit identity changes, and they are offered on the pooled codon grid only:
+# the scan is a loop over positions, and a native transcript grid is three times longer with
+# nothing gained, since the two streams correspond codon by codon after pooling.
+MAMBA_DESIGNS = ("coupled_mamba", "uncoupled_mamba", "mamba_bottleneck")
+MAMBA = (("coupled_mamba", "true"), ("coupled_mamba", "permuted"),
+         ("uncoupled_mamba", "true"), ("mamba_bottleneck", "true"))
+MAMBA_GRID = "codon_pool"
+MAMBA_STREAMS = ("rna", "prot")
 HALF_LIFE_PANELS = ("focused", "expanded")
 FOCUSED_NATIVE = (("rna_only", "true"), ("concat", "true"), ("concat_mask", "true"),
                   ("position_gate", "true"), ("sequence_gate", "true"),
@@ -60,13 +74,22 @@ class FitSpec:
         return f"{self.rna_encoder}__{self.grid}__{self.method}__{self.mask}"
 
 
-def fit_panel(*, include_optional=False, panel_scope=None):
-    if panel_scope is not None and (panel_scope not in HALF_LIFE_PANELS or include_optional):
-        raise ValueError("Select a declared half-life panel without optional fits")
+def fit_panel(*, include_optional=False, panel_scope=None, include_mamba=False):
+    """The declared specs. ``include_mamba`` adds the recurrence designs on the pooled grid.
+
+    The Mamba arms are additional rather than part of any existing panel: a run that does not
+    ask for them sees exactly the panel it saw before they were written.
+    """
+    if panel_scope is not None and (panel_scope not in HALF_LIFE_PANELS or include_optional
+                                    or include_mamba):
+        raise ValueError("Select a declared half-life panel without optional or Mamba fits")
     arms = CORE + OPTIONAL if include_optional else CORE
     paired = tuple(FitSpec(encoder, grid, method, mask)
                  for encoder in ("rnafm", "rinalmo") for grid in ("native", "codon_pool")
                  for method, mask in arms)
+    if include_mamba:
+        paired += tuple(FitSpec(encoder, MAMBA_GRID, method, mask)
+                        for encoder in ("rnafm", "rinalmo") for method, mask in MAMBA)
     if panel_scope == "focused":
         paired = tuple(spec for spec in paired if spec.rna_encoder == "rnafm" and
                        (spec.method, spec.mask) in
@@ -191,11 +214,21 @@ class RegionModel(nn.Module):
     def __init__(self, widths, method, settings, channels):
         super().__init__()
         settings = _settings(settings)
-        if method not in {name for name, _ in CORE + OPTIONAL} | {"protein_only"}:
+        if method not in ({name for name, _ in CORE + OPTIONAL + MAMBA}
+                          | {"protein_only"}):
             raise ValueError("Unknown A6 method")
         self.method, self.width = method, settings["projection_width"]
         self.collect_norms = False
         self.head = TextCNN(self.width, 1, channels=channels)
+        if method in MAMBA_DESIGNS:
+            # The recurrence replaces the projections and the mixer, not the readout: its
+            # output is the same shared width the TextCNN reads from every other method. The
+            # region indicator is kept as its own input to the final mix, as in concat_mask,
+            # so the head is still told which positions are coding.
+            self.fusion = coupled_mamba.DESIGNS[method](
+                widths, out_width=self.width, modalities=MAMBA_STREAMS)
+            self.mix = nn.Linear(self.width + 1, self.width)
+            return
         if method in ATTENTION_MODES:
             # Legacy key attention_uniform means ungated learned attention:
             # update coefficients are one; token-attention weights still learn.
@@ -226,6 +259,16 @@ class RegionModel(nn.Module):
             nn.init.zeros_(self.adjust_up.weight)
 
     def features(self, batch):
+        if self.method in MAMBA_DESIGNS:
+            real = batch.masks["rna"]
+            coding = batch.region & batch.masks["prot"]
+            streams = {"rna": batch.streams["rna"].masked_fill(~real.unsqueeze(-1), 0),
+                       "prot": batch.streams["prot"].masked_fill(~coding.unsqueeze(-1), 0)}
+            fused, _ = self.fusion(streams, real)
+            joined = torch.cat((fused, batch.region.to(fused.dtype).unsqueeze(-1)), dim=-1)
+            features = self.mix(joined).masked_fill(~real.unsqueeze(-1), 0)
+            aux = {"fused_norm": features.detach().norm(dim=-1)} if self.collect_norms else {}
+            return features, real, aux
         if self.method == "protein_only":
             valid = batch.masks["prot"]
             features = self.project["prot"](batch.streams["prot"]).masked_fill(~valid.unsqueeze(-1), 0)
@@ -386,7 +429,7 @@ def build_model(streams, variant, config, *, settings):
 
 
 def _validate_model_request(streams, variant, config):
-    if (streams.spec not in fit_panel(include_optional=True) or
+    if (streams.spec not in fit_panel(include_optional=True) + fit_panel(include_mamba=True) or
             variant != streams.spec.method or config.entropy_lambda != 0
             or type(config.channels) is not int or config.channels != 100):
         raise ValueError("A6 requires its declared method, no entropy and the common 100-channel head")
@@ -403,6 +446,12 @@ def _parameter_counts(streams, config, settings):
     _validate_model_request(streams, streams.spec.method, config)
     width, channels, method = settings["projection_width"], config.channels, streams.spec.method
     prediction = sum(channels * (width * kernel + 1) for kernel in (3, 4, 5)) + channels * 3 + 1
+    if method in MAMBA_DESIGNS:
+        # The recurrence's own count, plus the mix that reads the region indicator with it.
+        fusion = coupled_mamba.declared_parameters(method, streams.widths, out_width=width,
+                                                   modalities=MAMBA_STREAMS)["total"]
+        fusion += (width + 1 + 1) * width
+        return {"total": prediction + fusion, "prediction": prediction}
     fusion = sum((value + 1) * width for value in streams.widths.values())
     if method in ATTENTION_MODES:
         fusion += 4 * width * width + 4 * width  # Q/K/V and output projections, with biases.

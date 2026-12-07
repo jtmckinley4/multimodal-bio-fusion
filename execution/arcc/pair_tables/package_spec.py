@@ -24,7 +24,7 @@ SCHEMA = "pair-tables.package.v1"
 RECIPE = "execution/arcc/pair_tables/"
 RUNTIME = (
     "README.md", "run_pair_tables.py", "newton_pair_tables.sbatch",
-    "batches.tsv", "input-identity.json",
+    "batches.tsv", "input-identity.json", "record_table_identity.py",
 )
 SHARED = (
     "Code/shared_code/__init__.py",
@@ -43,9 +43,9 @@ SHARED = (
     "Code/shared_code/fusion/run_identity.py",
     "Code/shared_code/fusion/token_embeddings.py",
 )
-# DNA with binding protein, the two protein with ligand affinity tables, then the larger
-# RNA with binding protein table.
-TABLES = ("dapseq", "davis", "kiba", "npinter-matched")
+# DNA with binding protein, the two protein with ligand affinity tables, the larger RNA
+# with binding protein table, then RNA with small molecule.
+TABLES = ("dapseq", "davis", "kiba", "npinter-matched", "robin-rna")
 DIRECTORIES = ("inputs", "outputs/logs", "outputs/pair-tables-newton")
 
 

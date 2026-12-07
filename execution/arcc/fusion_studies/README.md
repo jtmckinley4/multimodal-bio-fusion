@@ -178,6 +178,30 @@ submit_half_life_wave() {
 
 For an approved expansion, use `--region-panel expanded` with the same paths, source and fit settings. Bound the new work with `--fit-key`, or submit the full list to let the runner check and reuse completed fits. Keep the focused report for the earlier question. The expanded report adds new single-encoder candidates and can select a different reference.
 
+### Add the Coupled Mamba arms Mina asked for
+
+Mina asked on 2026-12-05 for the Coupled Mamba recurrence on half-life and translation efficiency, not only on the coding-sequence benchmarks it was written for. `--region-mamba` adds eight arms per dataset and seed to the Step 6 panel: the coupled design, its uncoupled ablation and the bottleneck control, for RNA-FM and for RiNALMo, plus a transcript-permuted region mask for the coupled design. Coupled against uncoupled isolates the coupling; uncoupled against the bottleneck isolates the recurrence. Nothing else in the panel changes, and a job without the switch sees the panel it saw before these arms existed.
+
+The arms are offered on the pooled codon grid only. The scan is a loop over positions, so a native nucleotide grid is three times longer for nothing: after pooling, the RNA and protein streams correspond codon by codon, which is the alignment the coupling rule needs. The two streams are coupled rather than interleaved for the same reason. The region indicator reaches the TextCNN as its own input to the final mix, as it does for `concat_mask`, so the head is still told which positions code.
+
+```bash
+mamba_arms=(--fit-key rnafm__codon_pool__coupled_mamba__true
+  --fit-key rnafm__codon_pool__uncoupled_mamba__true
+  --fit-key rnafm__codon_pool__mamba_bottleneck__true
+  --fit-key rnafm__codon_pool__coupled_mamba__permuted)
+
+for seed in 0 1 2; do
+  sbatch "${job_options[@]}" --gres=gpu:nvidia_h100_pcie:1 \
+    newton_fusion_study.sbatch.example --study regions --benchmark rnahl-human \
+    --region-mamba --action train --seed "$seed" "${mamba_arms[@]}" \
+    "${half_life_inputs[@]}"
+done
+```
+
+Use the same four keys with `--benchmark translation-efficiency-human` for the second dataset, and add the RiNALMo keys when the RNA-FM arms have run. `--region-mamba` is for training and diagnostics; it is not one of the half-life panels, so it cannot be combined with `--region-panel`, and the runner refuses that rather than guessing which panel was meant. Send these fits to their own `--output-root`, as the panels do, so the earlier evidence stays where it is.
+
+Each arm's parameter count is recorded with its fit and is counted from the declared layers before any model is allocated, so a score can be read beside the size of the model that produced it. The coupled and uncoupled designs have the same count; the bottleneck is smaller because it has no Mamba layers at all.
+
 ### Stage the Step 6 inputs at their recorded versions
 
 Under `inputs/mrnabench/`, stage `rnahl-human.parquet` and `translation-efficiency-human.parquet`. Put `homology_maps/human_homology_map.csv` from the Orthrus archive under the same directory. The byte check covers both human tables even when you plan to run half-life only. The split keeps known related genes together and groups unmapped rows by recorded gene identity. [Half-life table](https://huggingface.co/datasets/morrislab/rnahl-saluki-human) · [Translation-efficiency table](https://huggingface.co/datasets/morrislab/translation-efficiency-human) · [Orthrus archive](https://zenodo.org/records/13910050)

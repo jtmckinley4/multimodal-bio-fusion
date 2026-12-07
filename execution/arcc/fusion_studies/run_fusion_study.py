@@ -83,6 +83,8 @@ def observe_kernel(torch, configuration):
         producer["fusion_study_execution"]["slice_size"] = configuration["slice_size"]
     if configuration.get("region_panel") is not None:
         producer["fusion_study_execution"]["region_panel"] = configuration["region_panel"]
+    if configuration.get("region_mamba"):
+        producer["fusion_study_execution"]["region_mamba"] = True
     path = Path(configuration["launch_record"])
     record = json.loads(path.read_text(encoding="utf-8"))
     record["kernel_producer"] = producer
@@ -128,6 +130,7 @@ def prepare_notebook(notebook, configuration):
              "if _execution['study'] == 'regions':",
              "    BATCH_SLICE_SIZE = _execution.get('slice_size')",
              "    REGION_PANEL = _execution.get('region_panel')",
+             "    INCLUDE_MAMBA = bool(_execution.get('region_mamba'))",
              "print('Explicit job:', BENCHMARK, 'seed', SEED, _execution['action'], flush=True)"]
     result.cells.insert(settings[0] + 1, nbformat.v4.new_code_cell(
         "\n".join(lines), id="newton-study-execution"))
@@ -191,6 +194,11 @@ def validate_configuration(configuration, files):
     if keys is not None and (study != "regions" or action not in ("train", "diagnostics")
                             or not keys or len(set(keys)) != len(keys)):
         raise ValueError("Choose distinct fit keys for Step 6 training or diagnostics.")
+    region_mamba = configuration.get("region_mamba")
+    if region_mamba and (study != "regions" or action not in ("train", "diagnostics")
+                         or configuration.get("region_panel") is not None):
+        raise ValueError("--region-mamba selects Step 6 recurrence arms for training or "
+                         "diagnostics, and is not one of the half-life panels.")
     region_panel = configuration.get("region_panel")
     slice_size = configuration.get("slice_size")
     if region_panel is not None and (
@@ -249,6 +257,8 @@ def main(argv=None):
                         help="One Step 6 fit key. Repeat to select several fits.")
     parser.add_argument("--slice-size", type=int, choices=(4,),
                         help="GPU slice size for the native RNA-FM attention retry at half-life seed 0.")
+    parser.add_argument("--region-mamba", action="store_true",
+                        help="Add the Coupled Mamba arms on the pooled codon grid to the Step 6 panel.")
     parser.add_argument("--region-panel", choices=("focused", "expanded"),
                         help="Human half-life panel: 11 or 49 fits per seed with matched native-attention slicing.")
     parser.add_argument("--expected-gpu", default=os.environ.get("ARCC_EXPECTED_GPU", ""))
@@ -260,6 +270,8 @@ def main(argv=None):
         parser.error("--slice-size requires a training job.")
     if args.verify_only and args.region_panel is not None:
         parser.error("--region-panel requires a training job.")
+    if args.verify_only and args.region_mamba:
+        parser.error("--region-mamba requires a training job.")
     snapshot, files = verify_package()
     if args.verify_only:
         print(f"Verified {len(files)} files against the prepared source snapshot.")
@@ -268,7 +280,8 @@ def main(argv=None):
         scientific_options = (args.study, args.benchmark, args.seed, args.fit_keys, args.slice_size, args.region_panel,
                               args.data_root, args.cache_root, args.reference_root,
                               args.grouped_split, args.region_data_root, args.region_cache_root)
-        if any(value is not None for value in scientific_options) or args.action != "train":
+        if (any(value is not None for value in scientific_options) or args.action != "train"
+                or args.region_mamba):
             parser.error("Preflight is separate from study, seed, action and research-input arguments.")
         if not args.kernel or not args.expected_gpu.strip():
             parser.error("Preflight requires --kernel and --expected-gpu explicitly.")
