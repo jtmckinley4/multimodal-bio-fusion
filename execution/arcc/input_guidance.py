@@ -81,6 +81,9 @@ def describe_inputs(recipe, experiment="full"):
                 "with meta.json and every recorded shard.",
                 "The caches need the input fingerprint and shard checksums written at "
                 "extraction. A cache without them is refused.",
+                "With no readable cache directory, submit the wrapper with --extract once on "
+                "a GPU node: it builds all thirteen caches under ARCC_CACHE_ROOT from the "
+                "packaged CSVs, after the four checkpoints are staged with hf download.",
                 "New fit evidence belongs under outputs/prediction-heads-newton/ and logs "
                 "under outputs/logs/. Preparation updates manage source files only.",
             ],

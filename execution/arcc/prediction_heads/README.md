@@ -43,6 +43,23 @@ $ARCC_CACHE_ROOT/
   mrna_stability/{ntv2_100m,rnafm,esm2_8m}/
 ```
 
+If no such directory is readable, the recipe builds one. `--extract` embeds the packaged benchmark rows into `ARCC_CACHE_ROOT`, thirteen caches in one GPU job, through the shared extractor that writes the fingerprint and checksums a fit requires. Stage the four checkpoints in the Hugging Face cache on the login node first, since compute nodes may not reach the network:
+
+```bash
+export HF_HUB_CACHE="$HOME/.cache/huggingface/hub"
+hf download InstaDeepAI/nucleotide-transformer-v2-100m-multi-species --revision f34324c6fde36a4f635f0f1f06cac5d25acd6798
+hf download multimolecule/rnafm
+hf download multimolecule/mrnafm
+hf download facebook/esm2_t6_8M_UR50D
+
+export ARCC_CACHE_ROOT="$ARCC_PROJECT_ROOT/inputs/embeddings"
+EXTRACT_JOB=$(sbatch --parsable "${job_options[@]}" --gres=gpu:nvidia_h100_pcie:1 \
+  --job-name=heads-extract newton_prediction_heads.sbatch --extract)
+EXTRACT_JOB=${EXTRACT_JOB%%;*}
+```
+
+A complete cache is read back and not rebuilt, and an interrupted extraction resumes from its finished shards, so the job can be submitted again. Add `--dependency="afterok:$EXTRACT_JOB"` to the training array to queue both at once. Caches built here are a fresh extraction, not the ones the reference TextCNN fits read; the launcher checks each against the packaged rows, and the encoders and revisions are the registry's, but the two sets of embeddings were produced by separate runs.
+
 Each cache must carry the ordered-input fingerprint and shard checksums written at extraction. The launcher compares that fingerprint with the rows in the packaged CSV and hashes every shard against its checksum before a fit starts.
 
 ## Prepare the local upload folder

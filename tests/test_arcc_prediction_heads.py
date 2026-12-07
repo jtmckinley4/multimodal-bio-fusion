@@ -108,6 +108,27 @@ class PredictionHeadNewtonTests(unittest.TestCase):
         with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
             runtime.main(["--batch", "0", "--seed", "1", "--cache-root", "."])
 
+    def test_extraction_plans_each_cache_once_and_refuses_a_login_shell(self):
+        runtime = load_module(RECIPE / "run_prediction_heads.py")
+        sys.path.insert(0, str(ROOT / "Code"))
+        self.addCleanup(sys.path.remove, str(ROOT / "Code"))
+        plan = runtime.cache_plan(tuple(runtime.SETS))
+        # Three encoders on four benchmarks, and mRNA-FM once more on E. coli.
+        self.assertEqual(len(plan), 13)
+        self.assertEqual(len(set(plan)), 13)
+        self.assertIn(("ecoli_proteins", "mrnafm"), plan)
+        self.assertEqual(runtime.cache_plan(("ecoli_proteins_mrnafm",)),
+                         [("ecoli_proteins", "ntv2_100m"), ("ecoli_proteins", "mrnafm"),
+                          ("ecoli_proteins", "esm2_8m")])
+        with (
+            patch.object(runtime, "verify_package", return_value="source"),
+            patch.dict(os.environ, {}, clear=True),
+            self.assertRaisesRegex(RuntimeError, "Slurm"),
+        ):
+            runtime.main(["--extract", "--cache-root", "."])
+        with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
+            runtime.main(["--extract", "--seed", "0", "--cache-root", "."])
+
     def test_training_refuses_a_login_shell(self):
         runtime = load_module(RECIPE / "run_prediction_heads.py")
         with (

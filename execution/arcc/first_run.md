@@ -2,7 +2,7 @@
 
 This page is the order to do things in, written for someone who has Newton access and has never submitted a job. It covers the four recipes that carry Mina's December 5 email, her prediction-head plan and her Overleaf comments. The [shared guide](README.md) explains each Newton concept in more detail, and each recipe's own README is the authority on its inputs; this page is the sequence, the macOS commands and the dependencies between them.
 
-Read [What you need before you start](#what-you-need-before-you-start) first. Two of the four recipes can run from nothing. The other two need embedding caches that already exist in a Newton account, and if those are not readable the honest answer is that they wait rather than that they failed.
+Read [What you need before you start](#what-you-need-before-you-start) first. Three of the four recipes can run from nothing: each builds its own embedding caches in one extraction job. The fourth, the region-aware recurrence, runs inside the fusion-studies workspace and needs that workspace's inputs staged first.
 
 ## What is being run
 
@@ -10,10 +10,10 @@ Read [What you need before you start](#what-you-need-before-you-start) first. Tw
 | --- | --- | --- | --- |
 | [GTEx interleaved Mamba](gtex_mamba/README.md) | 15 | 1 extraction, then 15 | Two Hugging Face checkpoints. Builds its own caches. |
 | [ROBIN pair tables](pair_tables/README.md) | 108 | 2 extractions, then 18 | Two Hugging Face checkpoints and the two built tables. Builds its own caches. |
-| [Prediction heads](prediction_heads/README.md) | 264 | 15 | The four BioLangFusion benchmark caches, which this recipe cannot build. |
+| [Prediction heads](prediction_heads/README.md) | 264 | 15 | Four Hugging Face checkpoints. Reads existing benchmark caches or builds its own with `--extract`. |
 | [Region-aware recurrence](fusion_studies/README.md#add-the-coupled-mamba-arms-mina-asked-for) | 48 | 6 | The mRNA-bench inputs and their token caches, which this recipe's workspace builds separately. |
 
-The first two are self-contained: everything they read either travels in the upload or is downloaded from Hugging Face on the login node. **Start with those two.** The second two read caches produced by earlier work, which is Chase's workspace, so they depend on a conversation rather than on a command.
+The first three are self-contained: everything they read either travels in the upload or is downloaded from Hugging Face on the login node. Start with GTEx, the smallest.
 
 ## What you need before you start
 
@@ -199,30 +199,24 @@ sbatch "${job_options[@]}" --gres=gpu:nvidia_h100_pcie:1 \
 
 Run `robin-rna` first and read its logs before submitting the signal table. `robin-rna` has about 4,800 training pairs; `robin-rna-signal` has roughly 250,000, about three times KIBA's, and no walltime estimate for it exists on any machine. Sizing the second from the first is cheaper than watching nine tasks hit the walltime at once.
 
-## Step 7: the two recipes that need Chase's caches
+## Step 7: prediction heads, then the region-aware recurrence
 
-**Prediction heads** reads the four BioLangFusion benchmark caches and has no extraction mode of its own: `ARCC_CACHE_ROOT` has to point at a directory that already holds `ecoli_proteins/`, `cov_vac_degradation/`, `fungal_expression/` and `mrna_stability/`, each with `ntv2_100m`, `rnafm` and `esm2_8m`, and `ecoli_proteins` also with `mrnafm`. Those were built for the encoder swaps. Three ways forward, in order of cost:
-
-1. Chase's encoder-swap workspace is readable from your account, and you point `ARCC_CACHE_ROOT` at it. One command, nothing to rebuild.
-2. Chase copies the caches into your workspace, or grants group read access to that directory.
-3. Nobody can read them, and the caches are rebuilt from [`Code/stage3/blf_token_embeddings.ipynb`](../../Code/stage3/blf_token_embeddings.ipynb). This is a GPU job over four benchmarks and four encoders and is by far the largest single piece of compute in this list.
-
-Each cache also has to carry the input fingerprint and shard checksums written at its extraction; the launcher refuses one without them and compares the fingerprint against the rows in the packaged CSV. A cache that was built before those records existed is not usable here, which is worth asking Chase before assuming option 1 works.
-
-Once the path is settled:
+**Prediction heads** reads four benchmarks' embedding caches. If Chase's encoder-swap cache directory is readable from your account, point `ARCC_CACHE_ROOT` at it and skip the extraction. Otherwise the recipe builds its own, thirteen caches in one GPU job. Download the four checkpoints on the login node first (the commands are in [the recipe's README](prediction_heads/README.md#inputs-on-newton)), then:
 
 ```bash
 cd ~/multi-modal-fusion/prediction-heads-newton
 export ARCC_PROJECT_ROOT="$PWD"
-export ARCC_CACHE_ROOT="PATH_TO_THE_BENCHMARK_EMBEDDINGS"
+export ARCC_CACHE_ROOT="$PWD/inputs/embeddings"
 python -B run_prediction_heads.py --verify-only
 mkdir -p outputs/logs
-sbatch "${job_options[@]}" newton_prediction_heads.sbatch --verify-inputs
-sbatch "${job_options[@]}" --gres=gpu:nvidia_h100_pcie:1 --array="0-14%2" \
-  newton_prediction_heads.sbatch
+EXTRACT_JOB=$(sbatch --parsable "${job_options[@]}" --gres=gpu:nvidia_h100_pcie:1 \
+  --job-name=heads-extract newton_prediction_heads.sbatch --extract)
+sbatch "${job_options[@]}" --gres=gpu:nvidia_h100_pcie:1 \
+  --dependency="afterok:${EXTRACT_JOB%%;*}" --array="0-14%2" \
+  --job-name=heads-train newton_prediction_heads.sbatch
 ```
 
-That array is 264 fits in fifteen jobs, and rows 12 to 14 are the stability set, which carries 32 fits each because the plan's H5 ablations run there. Those three are the long ones.
+That array is 264 fits in fifteen jobs, and rows 12 to 14 are the stability set, which carries 32 fits each because the plan's H5 ablations run there. Those three are the long ones. Stability is also the long part of extraction, since it is by far the largest of the four benchmarks.
 
 **The region-aware recurrence arms** run inside the existing fusion-studies workspace rather than a new upload, because they need the mRNA-bench tables, the homology map and the token caches that workspace already stages. The submission is in [that recipe's README](fusion_studies/README.md#add-the-coupled-mamba-arms-mina-asked-for): `--region-mamba --action train` with the four RNA-FM fit keys, for each of three seeds, and the RiNALMo keys after the RNA-FM arms have run. Send them to their own `--output-root` so the earlier panel evidence stays where it is.
 

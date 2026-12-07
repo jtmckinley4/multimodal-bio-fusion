@@ -149,6 +149,44 @@ def cache_root_for(root, value):
     return cache_root
 
 
+def cache_plan(names):
+    """Every benchmark and encoder cache the named sets read, each once, in set order."""
+    from shared_code.fusion import blf
+
+    plan = []
+    for name in names:
+        benchmark, replaced, _, _ = SETS[name]
+        for encoder in {**blf.ENCODER_OF_MODALITY, **replaced}.values():
+            if (benchmark, encoder) not in plan:
+                plan.append((benchmark, encoder))
+    return plan
+
+
+def extract_job(names, cache_root, verification):
+    """Embed the packaged benchmark rows into the caches the fits read.
+
+    Each cache is written by the shared extractor, which records the ordered-input
+    fingerprint and a checksum per shard, the two records a fit requires. A complete cache
+    is read back and not rebuilt, and an interrupted one resumes from its finished shards,
+    so this job can be submitted again safely.
+    """
+    from shared_code import datasets
+    from shared_code.encoders import ENCODERS
+    from shared_code.fusion import token_embeddings
+
+    plan = cache_plan(names)
+    for done, (benchmark, key) in enumerate(plan, start=1):
+        encoder = ENCODERS[key]
+        rows = datasets.blf_benchmark_rows(benchmark)
+        texts = token_embeddings.inputs_for_rows(encoder, list(rows["sequence"]))
+        print(f"{done}/{len(plan)} {benchmark}/{key}: {len(texts)} rows")
+        cache, computed = token_embeddings.extract(
+            encoder, texts, cache_root / benchmark / key, DEVICE, verification=verification)
+        cache.close()
+        print(f"    {'extracted' if computed else 'already complete'}")
+    print(f"Extraction complete: {len(plan)} caches under {cache_root}. No fits started.")
+
+
 def read_inputs(root, name, cache_root, verification):
     """Open one set's rows and caches and bind them to their recorded extraction.
 
@@ -275,6 +313,8 @@ def main(argv=None):
     mode.add_argument("--verify-only", action="store_true", help="verify package sources")
     mode.add_argument("--verify-inputs", action="store_true",
                       help="verify the benchmark rows and embedding caches")
+    mode.add_argument("--extract", action="store_true",
+                      help="embed the benchmark rows into --cache-root; all sets, or one with --set")
     mode.add_argument("--batch", type=int, help="train the indexed row of batches.tsv, from 0")
     parser.add_argument("--set", choices=tuple(SETS), help="one row of the headline table")
     parser.add_argument("--seed", choices=SEEDS, type=int)
@@ -287,13 +327,13 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.verify_only and (args.set or args.seed is not None or args.cache_root):
         parser.error("Source verification takes no set, seed or cache root.")
-    if args.verify_inputs and args.seed is not None:
-        parser.error("Input verification takes no training seed.")
+    if (args.verify_inputs or args.extract) and args.seed is not None:
+        parser.error("Input verification and extraction take no training seed.")
     if args.batch is not None and (args.set or args.seed is not None):
         parser.error("--batch takes its set and seed from batches.tsv.")
     if not args.verify_only and args.cache_root is None:
         parser.error("Supply --cache-root with the saved embeddings.")
-    training = not (args.verify_only or args.verify_inputs)
+    training = not (args.verify_only or args.verify_inputs or args.extract)
     if (args.head is not None or args.arm is not None) and (not training or args.batch is not None):
         parser.error("--head and --arm require explicit --set and --seed for training.")
     if training and args.batch is None and (args.set is None or args.seed is None):
@@ -305,18 +345,24 @@ def main(argv=None):
     snapshot = verify_package(root)
     if args.verify_only:
         return
-    if training and not os.environ.get("SLURM_JOB_ID"):
-        raise RuntimeError("Training requires an allocated Slurm job.")
+    if (training or args.extract) and not os.environ.get("SLURM_JOB_ID"):
+        raise RuntimeError("Extraction and training require an allocated Slurm job.")
     if args.batch is not None:
         args.set, args.seed = batch_row(root, args.batch)
+    if args.extract:
+        # Extraction is the one mode that may create the cache root.
+        Path(args.cache_root).expanduser().mkdir(parents=True, exist_ok=True)
     cache_root = cache_root_for(root, args.cache_root)
 
     sys.path.insert(0, str(root / "Code"))
     import torch
     from shared_code.fusion import token_embeddings
 
-    gpu = check_gpu(torch, args.expected_gpu) if training else None
+    gpu = check_gpu(torch, args.expected_gpu) if (training or args.extract) else None
     verification = token_embeddings.CacheVerification()
+    if args.extract:
+        extract_job((args.set,) if args.set else tuple(SETS), cache_root, verification)
+        return
     for name in ((args.set,) if args.set else tuple(SETS)):
         streams, caches = read_inputs(root, name, cache_root, verification)
         with closing(streams):

@@ -1743,3 +1743,13 @@ Julian asked on December 7, in the project's assistant conversation, for the Ove
 **Checks.** Both manuscripts compiled in the virtual machine on Julian's computer with no undefined reference. The deck passed `validate.py` against the original, and slides 28 to 31 were rendered to images and inspected. Rendering was LibreOffice's, not PowerPoint's, so line breaks may fall differently in PowerPoint.
 
 **Limits.** Every number in the five slots is the word pending. No comment of Mina's has been answered in the Overleaf file itself, since that file is not in this repository. Chase has reviewed none of it. Not committed.
+
+## 2026-12-07 The prediction-head recipe can build its own caches
+
+Julian asked on December 7, in the project's assistant conversation, to queue every recipe himself without waiting on another account's files. The prediction-head recipe was the one that could not start alone: it read four benchmarks' caches and had no way to make them. The caches on Julian's computer are the October extraction, which records neither the ordered-input fingerprint nor shard checksums, so the launcher refuses them, and the mRNA-FM cache for E. coli is absent there.
+
+**What changed.** `run_prediction_heads.py` gained `--extract`. It embeds the packaged benchmark rows into `--cache-root` through `token_embeddings.extract`, the shared extractor that writes both records, for the thirteen caches the five sets read: three encoders on four benchmarks and mRNA-FM once more on E. coli. It needs an allocated GPU job, may create the cache root, reads a complete cache back instead of rebuilding it, and resumes an interrupted one. The recipe's README, the preparation checklist and the [first-run walkthrough](../execution/arcc/first_run.md) say how to stage the four checkpoints and queue extraction with the training array behind it.
+
+**Checks.** In the virtual machine on Julian's computer under Python 3.13.18, `test_arcc_prediction_heads.py` has 10 checks, the new one covering the thirteen-cache plan and the refusal outside a Slurm job. All pass.
+
+**Limits.** No encoder ran in any check, so the extraction mode has not produced a cache. Its first real run is the Newton job, and `--verify-inputs` afterward is what confirms each cache against the packaged rows. Caches built this way are a separate extraction from the ones the reference TextCNN fits read, with the same registry encoders; RNA-FM, mRNA-FM and ESM-2 8M carry no pinned revision in the registry, so the downloaded revision is whatever the hub serves that day and is recorded in each cache. Not committed.
