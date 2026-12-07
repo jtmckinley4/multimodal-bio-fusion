@@ -565,6 +565,13 @@ All 32 configurations & 10 / 11 / 11 & & 0 / 19 / 13 \\
 
 \begin{figure}[tbp]
 \centering
+\includegraphics[width=1.00\textwidth]{seeds_fusion_counts_slide.png}
+\caption{\textbf{Where fusion is ahead, and where it is not.} For each benchmark and fusion head, the number of the eight encoder swaps in which fusion is ahead of the validation-selected single (interval above zero), unresolved (interval includes zero), or behind (interval below zero), over three seeds. Of 96 comparisons, 17 are ahead, 61 are unresolved and 18 are behind. \ec\ has the most comparisons ahead and CoV-Vac the most behind.}
+\label{fig:fusioncounts}
+\end{figure}
+
+\begin{figure}[tbp]
+\centering
 \includegraphics[width=1.00\textwidth]{seeds_operation_values_slide.png}
 \caption{\textbf{The operation question over three seeds.} For each swapped encoder, concatenation's score and then cross-attention's, same encoders and same test rows, three-seed means. An up triangle marks cross-attention ahead by its 95\% paired interval, a down triangle behind, a dash an interval that includes zero. The MIL gated head against concatenation, and the counts, are in Table~\ref{tab:seedoperation}.}
 \label{fig:seedoperation}
@@ -618,6 +625,13 @@ The encoder difference resolves and no fusion difference resolves upward. On the
 \subsubsection{Sequence-level gate collapse and position-wise gates (Steps 3 and 4)}
 
 The published MIL gated head scores each modality from its mean, takes a softmax so that the three weights compete and sum to one, and adds an entropy term; in Phase A it collapsed onto one modality. The study adds seven variants (84 fits) and compares gates and controls with similar parameter counts: the softmax and sigmoid gates differ by one parameter (1{,}245{,}701 against 1{,}245{,}700 with the original encoders), the sequence-level and position-wise gates have identical counts (890{,}403), and the ungated control, a residual update with no gate, is matched to the position-wise gate (890{,}402).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.00\textwidth]{gate_controls_slide.png}
+\caption{\textbf{The four gate designs compared.} The sequence-level softmax gate, which is the published gate with entropy regularization; the sequence-level independent sigmoid gate; the position-wise independent sigmoid gate; and a position-wise ungated control that mixes the streams with a learned low-rank mixer. Each is drawn over the three codon-aligned streams with its parameter count. Figure~\ref{fig:gates} gives their scores.}
+\label{fig:gatecontrols}
+\end{figure}
 
 \begin{figure}[H]
 \centering
@@ -730,6 +744,13 @@ Mina asked for the \ec\ MIL gated and concatenation configurations rerun with RN
 \includegraphics[width=0.86\textwidth]{ecoli_rna_followup.pdf}
 \caption{Fusion adds 3 to 7 points to each of Mina's RNA encoders on \ec, and none reaches RiNALMo. Open markers are the RNA encoder read alone and filled markers the fused model, both three-seed means; small dots are single seeds, and the dashed line is mRNA-FM read alone. The numbers at right are the fused mean and its gain over the same encoder alone. Exact values in Table~\ref{tab:ernie}.}
 \label{fig:ernie}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.00\textwidth]{rna_encoder_corpora_slide.png}
+\caption{\textbf{What the RNA encoders were pretrained on.} (a) Parameter count and pretraining corpus of the seven RNA encoders; green marks the two pretrained on coding sequences, and the others were pretrained on non-coding RNA only. (b) RiNALMo Mega, mRNA-FM and CaLM, each read alone, minus RNA-FM alone on fungal expression and \ec, with paired intervals. All three are ahead of RNA-FM on both benchmarks, and the two coding-sequence encoders gain the most on \ec.}
+\label{fig:corpora}
 \end{figure}
 
 \begin{table}[H]
@@ -1192,9 +1213,9 @@ The reviews of October 22, October 29 and November 19, with Mina's comments and 
 \bibitem{alignmenttheory} M. Tjandrasuwita et al. Understanding the emergence of multimodal representation alignment. \emph{ICML}, 2025.
 \bibitem{codonbert} S. Li et al. CodonBERT: Large language models for mRNA design and optimization. \emph{bioRxiv}, 2023.
 \bibitem{kudla2009} G. Kudla, A. W. Murray, D. Tollervey, J. B. Plotkin. Coding-sequence determinants of gene expression in \textit{Escherichia coli}. \emph{Science}, 324:255--258, 2009.
-\bibitem{yazdani2024} M. Yazdani-Jahromi et al. HELM: Hierarchical encoding for mRNA language modeling. bioRxiv, 2024.
+\bibitem{yazdani2024} M. Yazdani-Jahromi et al. HELM: Hierarchical encoding for mRNA language modeling. \emph{ICLR}, 2025. arXiv:2410.12459.
 \bibitem{lucaone} Y. He et al. Generalized biological foundation model with unified nucleic acid and protein language. \emph{Nature Machine Intelligence}, 2025.
-\bibitem{mrnabench} mRNABench: A curated benchmark for mature mRNA property and function prediction. bioRxiv 2025.07.05.662870, 2025.
+\bibitem{mrnabench} R. Shi et al. mRNABench: A curated benchmark for mature mRNA property and function prediction. bioRxiv 2025.07.05.662870, 2025.
 \bibitem{fusionconfusion} T. Rheude, R. Eils, B. Wild. Fusion or confusion? Multimodal complexity is not all you need. arXiv:2512.22991, 2025.
 \bibitem{coupledmamba} W. Li et al. Coupled Mamba: Enhanced multi-modal fusion with coupled state space model. \emph{NeurIPS}, 2024.
 \bibitem{mamba} A. Gu, T. Dao. Mamba: Linear-time sequence modeling with selective state spaces. arXiv:2312.00752, 2023.

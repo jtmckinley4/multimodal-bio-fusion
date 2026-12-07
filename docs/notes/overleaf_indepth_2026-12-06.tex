@@ -2461,6 +2461,13 @@ All 32 configurations & 10 / 11 / 11 & & 0 / 19 / 13 \\
 
 \begin{figure}[tbp]
 \centering
+\includegraphics[width=1.00\textwidth]{seeds_fusion_counts_slide.png}
+\caption{\textbf{Where fusion is ahead, and where it is not.} For each benchmark and fusion head, the number of the eight encoder swaps in which fusion is ahead of the validation-selected single (interval above zero), unresolved (interval includes zero), or behind (interval below zero), over three seeds. Of 96 comparisons, 17 are ahead, 61 are unresolved and 18 are behind. \ec\ has the most comparisons ahead and CoV-Vac the most behind.}
+\label{fig:fusioncounts}
+\end{figure}
+
+\begin{figure}[tbp]
+\centering
 \includegraphics[width=1.00\textwidth]{seeds_operation_values_slide.png}
 \caption{\textbf{The operation question over three seeds.} For each swapped encoder, concatenation's score and then cross-attention's, same encoders and same test rows, three-seed means. An up triangle marks cross-attention ahead by its 95\% paired interval, a down triangle behind, a dash an interval that includes zero. The MIL gated head against concatenation, and the counts, are in Table~\ref{tab:seedoperation}.}
 \label{fig:seedoperation}
@@ -2514,6 +2521,13 @@ The encoder difference resolves and no fusion difference resolves upward. On the
 \subsubsection{Sequence-level gate collapse and position-wise gates (Steps 3 and 4)}
 
 The published MIL gated head scores each modality from its mean, takes a softmax so that the three weights compete and sum to one, and adds an entropy term; in Phase A it collapsed onto one modality. The study adds seven variants (84 fits) and compares gates and controls with similar parameter counts: the softmax and sigmoid gates differ by one parameter (1{,}245{,}701 against 1{,}245{,}700 with the original encoders), the sequence-level and position-wise gates have identical counts (890{,}403), and the ungated control, a residual update with no gate, is matched to the position-wise gate (890{,}402).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.00\textwidth]{gate_controls_slide.png}
+\caption{\textbf{The four gate designs compared.} The sequence-level softmax gate, which is the published gate with entropy regularization; the sequence-level independent sigmoid gate; the position-wise independent sigmoid gate; and a position-wise ungated control that mixes the streams with a learned low-rank mixer. Each is drawn over the three codon-aligned streams with its parameter count. Figure~\ref{fig:gates} gives their scores.}
+\label{fig:gatecontrols}
+\end{figure}
 
 \begin{figure}[H]
 \centering
@@ -3410,6 +3424,13 @@ CaLM & 86M & ENA coding DNA, 9.9M after clustering & yes \\
 \label{tab:corpora}
 \end{table}
 
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.00\textwidth]{rna_encoder_corpora_slide.png}
+\caption{\textbf{What the RNA encoders were pretrained on.} (a) Parameter count and pretraining corpus of the seven RNA encoders; green marks the two pretrained on coding sequences, and the others were pretrained on non-coding RNA only. (b) RiNALMo Mega, mRNA-FM and CaLM, each read alone, minus RNA-FM alone on fungal expression and \ec, with paired intervals. All three are ahead of RNA-FM on both benchmarks, and the two coding-sequence encoders gain the most on \ec.}
+\label{fig:corpora}
+\end{figure}
+
 \FloatBarrier
 
 \FloatBarrier
@@ -4134,22 +4155,22 @@ DNA with RNA or protein (GTEx) & Near-chance correspondence; consistent gains ex
 \bibitem{saluki} V. Agarwal, D. R. Kelley. The genetic and biochemical determinants of mRNA degradation rates in mammals. \emph{Genome Biology}, 2022.
 \bibitem{ribonn} D. Zheng et al. Predicting the translation efficiency of messenger RNA in mammalian cells. bioRxiv 2024.08.11.607362, 2024.
 \bibitem{eraslan} B. Eraslan et al. Quantification and discovery of sequence determinants of protein-per-mRNA amount in 29 human tissues. \emph{Molecular Systems Biology}, 2019.
-\bibitem{mrnabench} mRNABench: A curated benchmark for mature mRNA property and function prediction. bioRxiv 2025.07.05.662870, 2025.
+\bibitem{mrnabench} R. Shi et al. mRNABench: A curated benchmark for mature mRNA property and function prediction. bioRxiv 2025.07.05.662870, 2025.
 \bibitem{sample2019} P. J. Sample et al. Human 5$'$ UTR design and variant effect prediction from a massively parallel translation assay. \emph{Nature Biotechnology}, 2019.
 \bibitem{beacon} Y. Ren et al. BEACON: Benchmark for comprehensive RNA tasks and language models. arXiv:2406.10391, 2024.
-\bibitem{cdt} Central Dogma Transformer: Towards mechanism-oriented AI for cellular understanding. arXiv:2601.01089, 2026.
+\bibitem{cdt} N. Ota. Central Dogma Transformer: Towards mechanism-oriented AI for cellular understanding. arXiv:2601.01089, 2026.
 \bibitem{wint2022} R. Wint, A. Salamov, I. V. Grigoriev. Kingdom-wide analysis of fungal protein-coding and tRNA genes reveals conserved patterns of adaptive evolution. \emph{Molecular Biology and Evolution}, 2022.
-\bibitem{ding2022} Z. Ding et al. mRNA design with codon usage and secondary structure for enhanced protein expression in \textit{E. coli}. \emph{Nucleic Acids Research}, 2022.
+\bibitem{ding2022} Z. Ding et al. MPEPE, a predictive approach to improve protein expression in \textit{E. coli} based on deep learning. \emph{Computational and Structural Biotechnology Journal}, 20:1142--1153, 2022.
 \bibitem{diez2022} M. Diez et al. iCodon customizes gene expression based on the codon composition. \emph{Scientific Reports}, 2022.
-\bibitem{yazdani2024} M. Yazdani-Jahromi et al. HELM: Hierarchical encoding for mRNA language modeling. bioRxiv, 2024.
+\bibitem{yazdani2024} M. Yazdani-Jahromi et al. HELM: Hierarchical encoding for mRNA language modeling. \emph{ICLR}, 2025. arXiv:2410.12459.
 \bibitem{leppek2022} K. Leppek et al. Combinatorial optimization of mRNA structure, stability, and translation for RNA-based therapeutics. \emph{Nature Communications}, 2022.
 \bibitem{kudla2009} G. Kudla, A. W. Murray, D. Tollervey, J. B. Plotkin. Coding-sequence determinants of gene expression in \textit{Escherichia coli}. \emph{Science}, 324:255--258, 2009.
 \bibitem{lucaone} Y. He et al. Generalized biological foundation model with unified nucleic acid and protein language. \emph{Nature Machine Intelligence}, 2025.
-\bibitem{mimic} S. Golkar et al. MIMIC: Multimodal conditioning for biological sequence modeling. arXiv:2604.24506, 2026.
+\bibitem{mimic} S. Golkar et al. MIMIC: A generative multimodal foundation model for biomolecules. arXiv:2604.24506, 2026.
 \bibitem{rkd} W. Park, D. Kim, Y. Lu, M. Cho. Relational knowledge distillation. \emph{CVPR}, 2019.
 \bibitem{fitnets} A. Romero et al. FitNets: Hints for thin deep nets. \emph{ICLR}, 2015.
 \bibitem{fusionconfusion} T. Rheude, R. Eils, B. Wild. Fusion or confusion? Multimodal complexity is not all you need. arXiv:2512.22991, 2025.
-\bibitem{msalign} P. Krzakala et al. MSAlign: Aligning mass spectra and molecules with frozen encoders for molecule retrieval. arXiv:2605.19752, 2026.
+\bibitem{msalign} P. Krzakala et al. MSAlign: Aligning molecule and mass spectra representations for metabolite identification. arXiv:2605.19752, 2026.
 \bibitem{comet} COMET: Benchmark for comprehensive biological multi-omics evaluation tasks and language models. arXiv:2412.10347, 2024.
 \bibitem{saplm} C. Chen, D. Heurtel-Depeiges, R. M. Vernon, C. J. Langmead, Y. Bengio, Q. Fournier. Structure-aligned protein language model. arXiv:2505.16896, 2025.
 \bibitem{omnigenome} H. Yang, R. Chen, K. Li. Bridging sequence-structure alignment in RNA foundation models. \emph{AAAI}, 2025.
