@@ -1820,3 +1820,15 @@ Julian asked on December 7, in the project's assistant conversation, whether the
 ## 2026-12-07 Slide 10 of the December 9 deck defines the anchor and each row of its figure
 
 Mina asked what the anchor is and asked that the anchor slide be checked. On slide 10 of the December 9 deck (`docs/notes/Slides/Mina_Progress_2026-12-09.pptx`) the block under the figure, "What the anchor is", became "What the anchor is, and what each row does". It defines the anchor and each row of the figure: projected anchor alone, mixer with no attention, attention with no skip, attention with skip, and the sequence-level and position-wise gates. The speaker notes gained the same definitions at more length. The definitions were read from `Code/shared_code/fusion/controlled_models.py` and the Stage 4 guide. The sentence comparing all-to-all attention with anchor-only attention on CoV-Vac left the slide body; its numbers are in the table beside it and the sentence remains in the notes. No number changed, no slide was added, and nothing was run.
+
+## 2026-12-07 NPInter-matched paired report, and its slide in the December 9 deck
+
+Chase pushed the Newton fits for NPInter-matched (54) and DAVIS (53 of 54) on December 7. Julian asked for them to be added to the deck.
+
+**What was computed.** `python -m shared_code.fusion.partner_reporting --table npinter-matched`, the same calculation as RPI2241 and DAP-seq, wrote `Code/stage4/results/newton_pair_tables/reports/npinter-matched-paired-auroc-v1.json`: 18 three-seed scores and 44 paired contrasts, 2,000 draws over RNA or protein groups. With the RNA held out every fusion model is resolved above RNA only and protein only, by 0.21 to 0.30, and cross-attention is resolved below pooled concatenation by 0.022. With both partners held out, or the protein held out, the fusion models are resolved above RNA only and not above protein only.
+
+**What changed in the deck.** Slide 32 is new and carries the NPInter-matched table, the reading of its intervals and the table's limits. Slide 28 counts five result sets back and lists DAVIS as 53 of 54 and KIBA as running. No earlier slide number changed.
+
+**How the report was written.** The module publishes with a hard link, which the virtual machine's mount of the repository refuses. The calculation was therefore run with a copy of the saved fits outside the mount as its result root, and the finished report was copied into the repository. The fits, the recipe record and the pair table were read from the repository unchanged.
+
+**Limits.** The DAVIS paired report is not built. The module refuses it: the run's recorded `pairs_sha256` is the one the recipe carried before the December 7 repair of the DAVIS record, and one fit (interleaved Mamba, seed 1, first partner held out) has not returned. DAVIS means were read and are not on any slide. KIBA has not returned. The Overleaf is not updated. Not committed.
