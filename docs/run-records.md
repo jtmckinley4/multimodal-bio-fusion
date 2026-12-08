@@ -1856,3 +1856,15 @@ Julian downloaded the result records, without weights, from three Newton workspa
 **What changed in the deck.** Slides 30 and 31 of the December 9 deck carry the ROBIN and GTEx means in the slots that read pending, and their titles state the reading. Slide 29, the prediction heads, still reads pending: its columns are the plan's fusion gain and its interval, which need `prediction_head_report.py` and the saved TextCNN reference fits, and have not been computed.
 
 **Limits.** Every number in this entry is a mean of test scores. The single encoder named highest was chosen on the test means here, not on validation as the report requires. Not committed.
+
+## 2026-12-07 The prediction-head fusion gain, Δ(H) and I(H), on four benchmark sets
+
+Julian asked for the returned prediction-head fits to go into the December 9 deck in the plan's own terms.
+
+**What was computed.** `prediction_head_report.fusion_gain` on CoV-Vac, fungal expression, E. coli and E. coli with mRNA-FM: the four replacement heads from `Code/stage4/results/newton_prediction_heads/` and the TextCNN from the completed three-seed Newton reference fits in `newton_h100_seeds012`, every arm at seeds 0, 1 and 2, 2,000 draws. The four reports are in `Code/stage4/results/newton_prediction_heads/reports/`. For the mRNA-FM set the protein single is the ESM-2 8M fit of the original set, which is the same encoder on the same rows.
+
+**What it shows.** On CoV-Vac every replacement head has I(H) above zero, +0.015 to +0.102. For attention pooling, mean pooling and the mean readout the fused model scores below the TextCNN and the single scores further below it. The TextCNN with mean and max pooling is above the TextCNN on both, 0.842 fused against 0.830 for RNA-FM alone. On E. coli attention pooling and mean pooling have I(H) below zero, −0.051 and −0.033. On E. coli with mRNA-FM no interval excludes zero. On fungal expression the plan's Δ is measured against RNA or protein and is +0.06 to +0.13 under every head; the DNA single is the strongest there, and against it Δ is +0.004 to +0.014 under every head, the TextCNN included.
+
+**What changed in the deck.** Slide 29 gives Δ(H) and I(H) for each head on the four sets, with the intervals and the chosen reference arms in its speaker notes. The plan-item column was folded into the head names and the four ablation rows into one, which reads two of three seeds back.
+
+**Limits.** On fungal expression and E. coli the interval resamples test rows and not sequence groups, because the test rows the trainer keeps were not matched to the CSV for grouping; CoV-Vac has no repeated test sequence. The intervals are not adjusted for sixteen comparisons. mRNA stability, the H5 ablations and Stage A are not in the table. Not committed.

@@ -1,0 +1,127 @@
+{
+ "schema": "prediction-heads.fusion-gain.v1",
+ "task": "regression",
+ "fused_arm": "cross",
+ "baseline": "textcnn",
+ "heads": [
+  "textcnn",
+  "attention_pooling",
+  "textcnn_mean",
+  "textcnn_mean_max",
+  "mean_readout"
+ ],
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "delta_singles": [
+  "unimodal:rna",
+  "unimodal:prot"
+ ],
+ "exploratory_singles": [
+  "unimodal:rna",
+  "unimodal:prot",
+  "unimodal:dna"
+ ],
+ "selection": {
+  "rule": "highest saved validation score at the selection seed, candidate order breaking ties, held fixed across the draws",
+  "selection_seed": 0
+ },
+ "interval": {
+  "statistic": "I(H) = Delta(H) - Delta(baseline)",
+  "draws": 2000,
+  "seed": 0,
+  "rows": 400,
+  "groups": 400,
+  "resampled": "groups",
+  "seeds": "averaged inside each draw"
+ },
+ "heads_report": {
+  "textcnn": {
+   "scores": {
+    "cross": 0.834901593134957,
+    "unimodal:rna": 0.8373342958393489,
+    "unimodal:prot": 0.8201453134082087,
+    "unimodal:dna": 0.7961017256357851
+   },
+   "reference": "unimodal:rna",
+   "delta": -0.002432702704391887,
+   "I": 0.0,
+   "ci_low": 0.0,
+   "ci_high": 0.0,
+   "above_zero": 0.0,
+   "exploratory_reference": "unimodal:rna",
+   "exploratory_delta": -0.002432702704391887,
+   "exploratory_I": 0.0
+  },
+  "attention_pooling": {
+   "scores": {
+    "cross": 0.8094924343277144,
+    "unimodal:rna": 0.7099604372527328,
+    "unimodal:prot": 0.6178242989018681,
+    "unimodal:dna": 0.7032501453134081
+   },
+   "reference": "unimodal:rna",
+   "delta": 0.09953199707498162,
+   "I": 0.1019646997793735,
+   "ci_low": 0.06330693940761133,
+   "ci_high": 0.1421209963655971,
+   "above_zero": 1.0,
+   "exploratory_reference": "unimodal:rna",
+   "exploratory_delta": 0.09953199707498162,
+   "exploratory_I": 0.1019646997793735
+  },
+  "textcnn_mean": {
+   "scores": {
+    "cross": 0.7696416227601423,
+    "unimodal:rna": 0.7163429771436071,
+    "unimodal:prot": 0.6751204070025437,
+    "unimodal:dna": 0.7732803330020812
+   },
+   "reference": "unimodal:rna",
+   "delta": 0.05329864561653519,
+   "I": 0.05573134832092708,
+   "ci_low": 0.021586511874741053,
+   "ci_high": 0.08936607713794882,
+   "above_zero": 0.999,
+   "exploratory_reference": "unimodal:dna",
+   "exploratory_delta": -0.0036387102419389583,
+   "exploratory_I": -0.0012060075375470714
+  },
+  "textcnn_mean_max": {
+   "scores": {
+    "cross": 0.8423407021293882,
+    "unimodal:rna": 0.8301043131519572,
+    "unimodal:prot": 0.8094629341433383,
+    "unimodal:dna": 0.8093283708023176
+   },
+   "reference": "unimodal:rna",
+   "delta": 0.012236388977430956,
+   "I": 0.014669091681822843,
+   "ci_low": 0.0009727121129446403,
+   "ci_high": 0.02837277648763625,
+   "above_zero": 0.9845,
+   "exploratory_reference": "unimodal:rna",
+   "exploratory_delta": 0.012236388977430956,
+   "exploratory_I": 0.014669091681822843
+  },
+  "mean_readout": {
+   "scores": {
+    "cross": 0.7465038531490821,
+    "unimodal:rna": 0.6957112856955355,
+    "unimodal:prot": 0.5614398839992748,
+    "unimodal:dna": 0.6517611360071
+   },
+   "reference": "unimodal:rna",
+   "delta": 0.050792567453546544,
+   "I": 0.05322527015793843,
+   "ci_low": 0.016576015624245297,
+   "ci_high": 0.08981544531262384,
+   "above_zero": 0.999,
+   "exploratory_reference": "unimodal:rna",
+   "exploratory_delta": 0.050792567453546544,
+   "exploratory_I": 0.05322527015793843
+  }
+ }
+}
