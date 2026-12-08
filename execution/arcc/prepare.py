@@ -19,6 +19,7 @@ from fusion_studies import package_spec as fusion_studies
 from grouped_stability import package_spec as grouped_stability
 from partner_tasks import package_spec as partner_tasks
 from coupled_mamba import package_spec as coupled_mamba
+from fusion_variants import package_spec as fusion_variants
 from pair_tables import package_spec as pair_tables
 from prediction_heads import package_spec as prediction_heads
 from gtex_mamba import package_spec as gtex_mamba
@@ -33,6 +34,7 @@ RECIPES = {
     "fusion_studies": fusion_studies,
     "partner_tasks": partner_tasks,
     "coupled_mamba": coupled_mamba,
+    "fusion_variants": fusion_variants,
     "pair_tables": pair_tables,
     "prediction_heads": prediction_heads,
     "gtex_mamba": gtex_mamba,

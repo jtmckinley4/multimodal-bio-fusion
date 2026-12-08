@@ -1,0 +1,68 @@
+# Fusion variants from the December 1 comments, on Newton
+
+This recipe trains seven fusion variants on the four BioLangFusion benchmarks at three training seeds, giving **84 fits in twelve training jobs**. Each job fits the seven variants for one benchmark and seed. Every variant changes one thing about a design that has already run, so each is read against that design's saved Newton fits on the same test rows. The rows, splits, encoders and training settings are those of the [Coupled Mamba recipe](../coupled_mamba/README.md).
+
+Follow the [shared Newton guide](../README.md) for account access, binary file transfer, Conda, Slurm allocation and monitoring. This page gives the experiment-specific inputs and commands. Repository-relative links in a copied README refer to the maintained checkout.
+
+## What each job fits
+
+| Variant | Launcher argument | What it changes | Read against | Comment it answers |
+| --- | --- | --- | --- | --- |
+| Shared recurrence, state size 64 | `coupled_mamba_state64` | The Mamba state size, from 16 to the paper's 64. | `coupled_mamba` | December 1, slide 12 |
+| Shared recurrence, three layers | `coupled_mamba_layers3` | The depth, from two layers to the paper's three. | `coupled_mamba` | Slide 12 |
+| Shared recurrence, both directions | `coupled_mamba_bidirectional` | A second stack reads each row from its last codon to its first; the two are averaged. It has twice the Mamba parameters. | `coupled_mamba` | Slide 12 |
+| Shared recurrence without the TextCNN | `coupled_mamba@mean_readout` | The TextCNN is replaced by a masked mean and a small readout. | `coupled_mamba` | Slide 12 |
+| Projected concatenation | `projected_concat` | Every stream is projected to the Mamba width before joining, with no normalization. | `concat` and `mamba_bottleneck` | Slide 10 |
+| Normalized concatenation | `normalized_concat` | Every stream is normalized before joining, with BioLangFusion's own widths. | `concat` and `mamba_bottleneck` | Slide 10 |
+| GELU gate | `gelu_gate` | Each projected stream gates itself through a GELU; no softmax and no sigmoid. | `mil` and the sigmoid gates | Slide 14 |
+
+No recurrence (`mamba_bottleneck`) projects and normalizes every stream and scores like Cross-attention. Concatenation does neither. The two concatenation variants each do one, so the four together say whether the projection, the normalization or both account for that difference.
+
+The variants are defined in [fusion_variants.py](../../../Code/shared_code/fusion/fusion_variants.py). Importing that module registers them by name; the launcher imports it before any fit. The benchmarks are `ecoli_proteins` (accuracy) and `cov_vac_degradation`, `fungal_expression` and `mrna_stability` (Spearman correlation), each on its supplied split, with Nucleotide Transformer v2 100M multi-species (`ntv2_100m`), RNA-FM (`rnafm`) and ESM-2 8M (`esm2_8m`).
+
+## Inputs on Newton
+
+The upload folder carries the four benchmark CSVs. The token embeddings stay on Newton and are read in place. Point `ARCC_CACHE_ROOT` at an embeddings directory that holds these twelve folders, each with `meta.json` and every recorded shard:
+
+```text
+$ARCC_CACHE_ROOT/
+  ecoli_proteins/{ntv2_100m,rnafm,esm2_8m}/
+  cov_vac_degradation/{ntv2_100m,rnafm,esm2_8m}/
+  fungal_expression/{ntv2_100m,rnafm,esm2_8m}/
+  mrna_stability/{ntv2_100m,rnafm,esm2_8m}/
+```
+
+The caches the [prediction-head recipe](../prediction_heads/README.md) extracted are these caches, so a workspace that ran its extraction can be named here. The launcher compares each cache's input fingerprint with the packaged CSV and hashes every shard before any fit. No reference fit is read at training time.
+
+## Prepare, upload and check
+
+On your computer, at the repository root:
+
+```bash
+python -B execution/arcc/prepare.py fusion_variants --destination "../ARCC Fusion Variants Newton"
+```
+
+Upload that folder to Newton as `~/multi-modal-fusion/fusion-variants-newton`. On Newton, after loading the Conda environment as the shared guide describes:
+
+```bash
+cd ~/multi-modal-fusion/fusion-variants-newton && export ARCC_PROJECT_ROOT="$PWD"
+export ARCC_CACHE_ROOT="$HOME/multi-modal-fusion/prediction-heads-newton/inputs/embeddings"
+mkdir -p outputs/logs
+python -B run_fusion_variants.py --verify-only
+```
+
+## Submit
+
+```bash
+job_options=(--account="${ARCC_ACCOUNT:?}" --partition=normal --qos=normal --exclude=evc46 \
+  --cpus-per-task=4 --mem=64G --time=24:00:00 --gres=gpu:nvidia_h100_pcie:1)
+PREFLIGHT_JOB=$(sbatch --parsable "${job_options[@]}" newton_fusion_variants.sbatch --verify-inputs)
+sbatch "${job_options[@]}" --dependency="afterok:${PREFLIGHT_JOB%%;*}" --array="0-11%4" \
+  newton_fusion_variants.sbatch
+```
+
+Rows 0 to 8 are E. coli, CoV-Vac and fungal expression; rows 9 to 11 are mRNA stability, the largest. A job that reaches its time limit is resubmitted with the same command and its row: completed fits are read back and not refitted. For one variant alone, name it, for example `newton_fusion_variants.sbatch --benchmark ecoli_proteins --seed 0 --design gelu_gate`.
+
+## What comes back
+
+Each fit writes its record, test predictions and weights under `outputs/fusion-variants-newton/<benchmark>/`, beside the `run-inputs.json` that pins the caches, settings and source snapshot. Download the JSON records, not the weights, into `Code/stage4/results/newton_fusion_variants/`. No reading notebook exists yet; the paired comparison with the saved reference fits is written once the fits return.

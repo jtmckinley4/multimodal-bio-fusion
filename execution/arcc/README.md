@@ -11,6 +11,7 @@ An easy way to follow the commands is to keep the guide for the experiment youâ€
 - [Fusion mechanism experiments](fusion_studies/README.md)
 - [RPI2241 partner-task fits](partner_tasks/README.md)
 - [Coupled Mamba fits](coupled_mamba/README.md)
+- [Fusion variants from the December 1 comments](fusion_variants/README.md)
 - [Prediction-head fits](prediction_heads/README.md)
 - [DNA, ligand and NPInter partner-table fits](pair_tables/README.md)
 - [GTEx interleaved Mamba fits](gtex_mamba/README.md)

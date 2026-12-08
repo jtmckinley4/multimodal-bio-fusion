@@ -41,7 +41,9 @@ class RegistrationTests(unittest.TestCase):
     def test_all_three_designs_are_reachable_by_name(self):
         for name in DESIGNS:
             self.assertIs(heads.FUSIONS[name], CM.DESIGNS[name])
-        self.assertEqual(set(heads.FUSIONS) - set(DESIGNS), {"concat", "mil", "cross"})
+        # The December 1 variants register on import and are checked in their own file.
+        from shared_code.fusion.fusion_variants import VARIANTS
+        self.assertEqual(set(heads.FUSIONS) - set(DESIGNS) - set(VARIANTS), {"concat", "mil", "cross"})
 
     def test_the_pipeline_builds_each_design_by_name(self):
         for name in DESIGNS:
