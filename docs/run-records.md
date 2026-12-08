@@ -1884,3 +1884,7 @@ Mina's comment on slide 8 of the December 1 deck asks for the E. coli dataset in
 **What changed in the deck.** Slide 11 of the December 9 deck says the E. coli version is built and tested and has not run, in place of not built.
 
 **Limits.** Nothing has run on real data or on a GPU. The anchors here are refitted, so their accuracy will differ slightly from the saved reference singles. No reading notebook exists. Not committed.
+
+## 2026-12-07 Status lines of the December 9 deck brought to the state of Newton
+
+After the fusion variants (jobs 1304751 and 1304752) and the E. coli anchor correction (jobs 1304781 and 1304782) were submitted from Julian's account, the status lines of the December 9 deck were updated. Slide 2 says which comments now have results back or runs queued. Slide 5 says RiNALMo Micro and Giga are built and queued. Slide 11 says the E. coli correction is queued, 90 fits. Slide 28 lists eight result sets back, the runs running, queued and not queued, and the two changes that still need code: the interleaved Mamba variants and the gates on grouped stability. No result changed. Not committed.
