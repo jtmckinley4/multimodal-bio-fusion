@@ -74,7 +74,7 @@ python -B verify_inputs.py --scope references --reference-root "$swap_root"
 
 ### Choose the study and inputs
 
-Set `study` to `gates` or `attention` for `cov_vac_degradation` or `ecoli_proteins`. For `correction`, choose `cov_vac_degradation` or `fungal_expression`. Use the appropriate pair in this block.
+Set `study` to `gates` or `attention` for `cov_vac_degradation` or `ecoli_proteins`. The gate study also takes `fungal_expression`, with the same two encoder combinations; its references are the fungal fits of the encoder swaps, so use the workspace that holds them and their embeddings. For `correction`, choose `cov_vac_degradation` or `fungal_expression`. Use the appropriate pair in this block.
 
 ```bash
 study=gates

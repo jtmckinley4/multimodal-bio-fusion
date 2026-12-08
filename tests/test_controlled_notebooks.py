@@ -112,9 +112,13 @@ class ControlledNotebookTests(unittest.TestCase):
             })
             exec(cells["saved-reference-choices"], namespace)
             display = namespace["display"]
-            self.assertEqual(display.call_args.args[0]["Validation-selected single"].tolist(), [
+            shown = display.call_args.args[0]["Validation-selected single"]
+            self.assertEqual(shown.tolist()[:4], [
                 "RNA-FM native single", "ESM-2 8M native single", "ESM-2 8M native single", "mRNA-FM native single",
             ])
+            # Fungal expression is declared and has no saved selection until its fits return.
+            self.assertEqual(len(shown), 6)
+            self.assertTrue(shown.iloc[4:].isna().all())
             self.assertEqual(namespace["selected_anchor"].call_count, 4)
             namespace["RUN_DIAGNOSTICS"] = True
             exec(cells["saved-reference-choices"], namespace)
@@ -130,11 +134,11 @@ class ControlledNotebookTests(unittest.TestCase):
             display.reset_mock()
             exec(cells["coverage"], namespace)
             summary, missing = [call.args[0] for call in display.call_args_list]
-            self.assertEqual(summary["New fits"].tolist(), ["42/42", "42/42"])
-            self.assertEqual(summary["Reused MIL fits"].tolist(), ["6/6", "5/6"])
-            self.assertEqual(summary["Missing"].tolist(), [0, 1])
+            self.assertEqual(summary["New fits"].tolist(), ["42/42", "42/42", "42/42"])
+            self.assertEqual(summary["Reused MIL fits"].tolist(), ["6/6", "5/6", "6/6"])
+            self.assertEqual(summary["Missing"].tolist(), [0, 1, 0])
             self.assertEqual(missing.iloc[0]["model"], "mil_entropy")
-            self.assertEqual(len(namespace["coverage_table"]), 96)
+            self.assertEqual(len(namespace["coverage_table"]), 144)
             forbidden.assert_not_called()
 
     def test_gate_overview_and_lookup_keep_references_and_metric_units_distinct(self):
@@ -171,12 +175,12 @@ class ControlledNotebookTests(unittest.TestCase):
                              gate_report=None)
             exec(cells["saved-report-plot"], namespace)
             overview = namespace["display"].call_args.args[0]
-            self.assertEqual(len(overview), 4)
-            self.assertEqual(overview["Encoder combination"].tolist(), ["RNA-FM", "mRNA-FM"] * 2)
+            self.assertEqual(len(overview), 6)
+            self.assertEqual(overview["Encoder combination"].tolist(), ["RNA-FM", "mRNA-FM"] * 3)
             self.assertEqual(overview["Same-input concatenation"].tolist(),
-                             ["1 above zero / 0 include zero / 0 below zero"] * 4)
+                             ["1 above zero / 0 include zero / 0 below zero"] * 6)
             self.assertEqual(overview["Validation-selected single"].tolist(),
-                             ["0 above zero / 1 include zero / 0 below zero"] * 4)
+                             ["0 above zero / 1 include zero / 0 below zero"] * 6)
 
             detail_source = cells["saved-diagnostic-detail"]
             source = detail_source.replace(
@@ -356,7 +360,8 @@ class ControlledNotebookTests(unittest.TestCase):
 
     def test_required_control_panel_counts_and_missing_new_fit_block_statistics(self):
         for name, expected_fits, missing_key in (
-                (NAMES[0], 84, "joint_sequence_sigmoid"),
+                # 84 completed on CoV-Vac and E. coli, and 42 declared for fungal expression.
+                (NAMES[0], 126, "joint_sequence_sigmoid"),
                 (NAMES[1], 72, "anchor_concat_control")):
             with self.subTest(name=name), tempfile.TemporaryDirectory() as folder:
                 cells, namespace, _ = self.fixture(name, Path(folder))
