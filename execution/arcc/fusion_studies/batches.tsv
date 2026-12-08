@@ -26,6 +26,12 @@ gates-fungal_expression-seed1-train	gates	fungal_expression	1	train	verified-pac
 gates-fungal_expression-seed1-diagnostics	gates	fungal_expression	1	diagnostics	gates-fungal_expression-seed1-train;verified-Newton-MIL-reference-weights	gpu
 gates-fungal_expression-seed2-train	gates	fungal_expression	2	train	verified-package-inputs-and-resource-approval;gates-fungal_expression-seed0-train	gpu
 gates-fungal_expression-seed2-diagnostics	gates	fungal_expression	2	diagnostics	gates-fungal_expression-seed2-train;verified-Newton-MIL-reference-weights	gpu
+gates-mrna_stability-seed0-train	gates	mrna_stability	0	train	verified-package-inputs-and-resource-approval;grouped-stability-compatible-baselines	gpu
+gates-mrna_stability-seed0-diagnostics	gates	mrna_stability	0	diagnostics	gates-mrna_stability-seed0-train	gpu
+gates-mrna_stability-seed1-train	gates	mrna_stability	1	train	verified-package-inputs-and-resource-approval;grouped-stability-compatible-baselines;gates-mrna_stability-seed0-train	gpu
+gates-mrna_stability-seed1-diagnostics	gates	mrna_stability	1	diagnostics	gates-mrna_stability-seed1-train	gpu
+gates-mrna_stability-seed2-train	gates	mrna_stability	2	train	verified-package-inputs-and-resource-approval;grouped-stability-compatible-baselines;gates-mrna_stability-seed0-train	gpu
+gates-mrna_stability-seed2-diagnostics	gates	mrna_stability	2	diagnostics	gates-mrna_stability-seed2-train	gpu
 attention-cov_vac_degradation-seed0-train	attention	cov_vac_degradation	0	train	verified-package-inputs-and-resource-approval	gpu
 attention-cov_vac_degradation-seed0-diagnostics	attention	cov_vac_degradation	0	diagnostics	attention-cov_vac_degradation-seed0-train	gpu
 attention-cov_vac_degradation-seed1-train	attention	cov_vac_degradation	1	train	verified-package-inputs-and-resource-approval;attention-cov_vac_degradation-seed0-train	gpu

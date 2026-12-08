@@ -299,6 +299,66 @@ class ControlledNotebookTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "producer"):
                     exec(cells["execution-guards"], namespace)
 
+    def test_grouped_stability_reads_grouped_references_and_fits_every_gate(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cells, namespace, _ = self.fixture("gate_diagnostics.ipynb", Path(folder))
+            self.assertEqual(namespace["GROUPED_BENCHMARKS"], ("mrna_stability",))
+            self.assertNotIn("mrna_stability", namespace["BENCHMARKS"])
+            self.assertEqual(namespace["GROUPED_REFERENCE_ROOT"], namespace["GROUPED_SPLIT_PATH"].parent)
+            # Unnamed reading stays on the supplied-split panel; stability is chosen by name.
+            exec(cells["execution-guards"], namespace)
+            self.assertEqual(namespace["ACTIVE_BENCHMARKS"], namespace["BENCHMARKS"])
+            namespace["BENCHMARK"] = "mrna_stability"
+            exec(cells["execution-guards"], namespace)
+            self.assertEqual(namespace["ACTIVE_BENCHMARKS"], ("mrna_stability",))
+            namespace["BENCHMARK"] = "mrfp_expression"
+            with self.assertRaisesRegex(ValueError, "outside the declared panel"):
+                exec(cells["execution-guards"], namespace)
+            namespace["BENCHMARK"] = "mrna_stability"
+            for identity in ("panel", "configuration-helpers", "reference-readers",
+                             "saved-fit-readers", "training-helper", "diagnostic-helper"):
+                exec(cells[identity], namespace)
+            grouped = Mock(return_value="grouped fit")
+            namespace["grouped_references"] = SimpleNamespace(read_reference=grouped)
+            supplied = namespace["study_references"].read_reference
+            self.assertEqual(namespace["reference"]("mrna_stability", "mrnafm", "concat", 1), "grouped fit")
+            self.assertEqual(grouped.call_args.args[:4],
+                             (namespace["GROUPED_REFERENCE_ROOT"], "mrnafm", "concat", 1))
+            self.assertEqual(grouped.call_args.args[4].entropy_lambda, 0)
+            supplied.assert_not_called()
+            namespace["reference"]("cov_vac_degradation", "mrnafm", "concat", 1)
+            self.assertEqual(supplied.call_args.args[0], namespace["REFERENCE_ROOT"])
+            self.assertEqual(grouped.call_count, 1)
+            # The grouped MIL is not reused: its entry is a new fit read from the study folder.
+            entry = next(item for item in namespace["PANEL"] if item["key"] == "mil_entropy")
+            self.assertEqual(namespace["fit_source"]("mrna_stability", "original", entry, 0),
+                             (None, namespace["fit_path"]("mrna_stability", "original", "mil_entropy", 0)))
+            self.assertEqual(grouped.call_count, 1)
+
+            split_paths = []
+            @contextmanager
+            def opened(*args, **kwargs):
+                split_paths.append(kwargs["stability_split"])
+                yield object(), {}, [], {}, {"fixture": True}
+            namespace["study_inputs"] = SimpleNamespace(open_streams=opened)
+            required = namespace["require_reference"] = Mock(return_value=object())
+            namespace["selected_anchor"] = Mock(return_value={"key": "unimodal:prot", "modality": "prot"})
+            run_fit, collect = Mock(), Mock()
+            namespace["experiment"] = SimpleNamespace(run_fit=run_fit, collect_diagnostics=collect,
+                SEQUENCE_VARIANTS=experiment.SEQUENCE_VARIANTS, ATTENTION_VARIANTS=experiment.ATTENTION_VARIANTS)
+            namespace["run_context"]("mrna_stability", "original")
+            self.assertEqual(split_paths, [namespace["GROUPED_SPLIT_PATH"]])
+            self.assertEqual([call.args[2] for call in required.call_args_list], ["concat", "unimodal:prot"])
+            self.assertEqual(run_fit.call_count, len(namespace["PANEL"]))
+            fitted = [(call.args[1], call.args[2].entropy_lambda) for call in run_fit.call_args_list]
+            self.assertEqual(fitted[:2], [("sequence_softmax", 0.01), ("sequence_softmax", 0.0)])
+            # Diagnostics come from the study's own fits, never from grouped MIL weights.
+            namespace["collect_context_diagnostics"]("mrna_stability", "original", 0)
+            collected = [call.args[1] for call in collect.call_args_list]
+            self.assertEqual(collected.count("sequence_softmax"), 2)
+            self.assertNotIn("position_residual_control", collected)
+            namespace["study_references"].collect_reference_diagnostics.assert_not_called()
+
     def test_training_dispatch_reuses_mil_and_keeps_contexts_explicit(self):
         for name in NAMES:
             with self.subTest(name=name), tempfile.TemporaryDirectory() as folder:
@@ -543,7 +603,8 @@ class ControlledNotebookTests(unittest.TestCase):
             self.assertIn('"diagnostics-v2"', cells["configuration-helpers"])
             self.assertIn("three-seed-comparison-v2.json", cells["analysis"])
             if name == NAMES[0]:
-                self.assertIn('REPORT_PATH = RESULTS_ROOT / "reports" / "three-seed-comparison-v4.json"', cells["analysis"])
+                self.assertIn('"grouped-stability-three-seed-v1.json" if GROUPED_JOB else "three-seed-comparison-v4.json"', cells["analysis"])
+                self.assertIn('"grouped-stability-gate-distributions-v1.json" if GROUPED_JOB else "gate-distributions-v3.json"', cells["gate-analysis"])
                 self.assertIn("position_sigmoid minus position_residual_control", cells["interval-helper"])
             self.assertIn("gate-distributions-v2.json", cells["gate-analysis"])
 

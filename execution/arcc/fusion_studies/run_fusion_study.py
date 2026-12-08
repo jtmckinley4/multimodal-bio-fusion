@@ -18,7 +18,7 @@ STUDIES = {"correction": "anchor_correction", "gates": "gate_diagnostics",
            "attention": "anchor_cross_attention", "regions": "region_aware_fusion"}
 PANELS = {
     "correction": ("cov_vac_degradation", "fungal_expression", "mrna_stability"),
-    "gates": ("cov_vac_degradation", "ecoli_proteins", "fungal_expression"),
+    "gates": ("cov_vac_degradation", "ecoli_proteins", "fungal_expression", "mrna_stability"),
     "attention": ("cov_vac_degradation", "ecoli_proteins"),
     "regions": ("rnahl-human", "translation-efficiency-human"),
 }
@@ -298,7 +298,8 @@ def main(argv=None):
     needed = (set() if args.preflight else
               {"region_data_root", "region_cache_root"} if args.study == "regions" else
               {"data_root", "cache_root"})
-    if args.study in ("gates", "attention") or (args.study == "correction" and args.benchmark != "mrna_stability"):
+    # Grouped stability reads its references beside the grouped split, not from the Newton results.
+    if args.study in ("gates", "attention", "correction") and args.benchmark != "mrna_stability":
         needed.add("reference_root")
     if args.benchmark == "mrna_stability":
         needed.add("grouped_split")

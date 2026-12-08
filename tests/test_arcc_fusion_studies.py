@@ -316,24 +316,50 @@ class ExecutionTests(unittest.TestCase):
                             for target in node.targets if isinstance(target, ast.Name)}
                 self.assertFalse(assigned & protected, (filename, assigned & protected))
 
-    def test_gate_panel_adds_fungal_expression_and_keeps_grouped_stability_out(self):
+    def test_gate_panel_adds_fungal_expression_and_grouped_stability(self):
         self.assertEqual(runner.PANELS["gates"],
-                         ("cov_vac_degradation", "ecoli_proteins", "fungal_expression"))
-        # The attention panel is unchanged, and no study takes supplied-split stability controls.
+                         ("cov_vac_degradation", "ecoli_proteins", "fungal_expression", "mrna_stability"))
+        # The attention panel is unchanged.
         self.assertEqual(runner.PANELS["attention"], ("cov_vac_degradation", "ecoli_proteins"))
-        self.assertNotIn("mrna_stability", runner.PANELS["gates"])
         notebook = nbformat.read(ROOT / "Code/stage4/gate_diagnostics.ipynb", as_version=4)
         settings, = [cell.source for cell in notebook.cells
                      if "fusion-study-settings" in cell.metadata.get("tags", [])]
-        declared = next(ast.literal_eval(node.value) for node in ast.parse(settings).body
-                        if isinstance(node, ast.Assign) and node.targets[0].id == "BENCHMARKS")
-        self.assertEqual(declared, runner.PANELS["gates"])
+        declared = {node.targets[0].id: ast.literal_eval(node.value) for node in ast.parse(settings).body
+                    if isinstance(node, ast.Assign)
+                    and node.targets[0].id in ("BENCHMARKS", "GROUPED_BENCHMARKS")}
+        # Stability is declared apart from the supplied-split panel, so reading
+        # saved results never mixes the two cohorts.
+        self.assertEqual(declared["GROUPED_BENCHMARKS"], ("mrna_stability",))
+        self.assertEqual((*declared["BENCHMARKS"], *declared["GROUPED_BENCHMARKS"]),
+                         runner.PANELS["gates"])
         with (ROOT / "execution/arcc/fusion_studies/batches.tsv").open(encoding="utf-8") as handle:
             rows = [line.split("\t") for line in handle.read().splitlines()[1:]]
         gates = [(row[2], int(row[3]), row[4]) for row in rows if row[1] == "gates"]
         self.assertCountEqual(gates, [(benchmark, seed, action)
                                       for benchmark in runner.PANELS["gates"] for seed in (0, 1, 2)
                                       for action in ("train", "diagnostics")])
+        # The grouped MIL is not reused, so no stability row waits on reference weights.
+        stability = [row for row in rows if row[1] == "gates" and row[2] == "mrna_stability"]
+        self.assertFalse(any("reference-weights" in row[5] for row in stability))
+
+    def test_grouped_stability_gates_need_the_grouped_split_not_the_newton_results(self):
+        with tempfile.TemporaryDirectory() as folder:
+            config = self.configuration(Path(folder))
+            config.update(study="gates", benchmark="mrna_stability")
+            for action in ("train", "diagnostics"):
+                runner.validate_configuration({**config, "action": action}, {})
+            with self.assertRaisesRegex(ValueError, "overlap"):
+                runner.validate_configuration({**config, "grouped_split": config["output_root"]}, {})
+            with self.assertRaises(ValueError):
+                runner.validate_configuration({**config, "study": "attention"}, {})
+        arguments = ["--study", "gates", "--benchmark", "mrna_stability", "--seed", "0", "--kernel", "k",
+                     "--expected-gpu", "H100", "--data-root", "/d", "--cache-root", "/c"]
+        with patch.object(runner, "verify_package", return_value=({}, {})), \
+                patch.dict(runner.os.environ, {"SLURM_JOB_ID": "1"}), \
+                patch.object(sys, "stderr", io.StringIO()) as stderr, self.assertRaises(SystemExit):
+            runner.main(arguments)
+        self.assertEqual(stderr.getvalue().strip().splitlines()[-1].split("error: ")[1],
+                         "Declare --grouped-split explicitly.")
 
     def test_seed_scoped_diagnostics_do_not_expand_to_training_seed_panel(self):
         for filename in ("gate_diagnostics", "anchor_cross_attention"):

@@ -93,6 +93,16 @@ study_inputs=(--data-root "$swap_root/datasets"
   --cache-root "$swap_root/Code/stage3/embeddings" --grouped-split "$grouped_results/split.json")
 ```
 
+For the gates on grouped stability, use the same grouped results with `study=gates`. Concatenation and the validation-selected single are read from the grouped fits beside `split.json`, with no weights needed. Every gate is fit in this study, including entropy-regularized MIL, so each seed is 16 fits across the two encoder combinations. One grouped concatenation fit took 85 minutes on an H100, so a job may reach the 24-hour limit; resubmit the same command and completed fits are reused.
+
+```bash
+study=gates
+benchmark=mrna_stability
+grouped_results="$HOME/multi-modal_fusion_grouped_stability/outputs/study"
+study_inputs=(--data-root "$swap_root/datasets"
+  --cache-root "$swap_root/Code/stage3/embeddings" --grouped-split "$grouped_results/split.json")
+```
+
 ### Train and run diagnostics
 
 Submit seed 0 first and save its ID separately before you reuse `TRAIN_JOB`. For seeds 1 and 2, change `seed` and set `train_after` to that same seed-0 ID. Correction fixes the anchor choice using seed-0 validation. [Batch inventory](batches.tsv)
