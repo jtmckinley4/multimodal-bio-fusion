@@ -1,0 +1,184 @@
+{
+  "schema": "pair-tables-newton.run.v1",
+  "table": {
+    "name": "npinter-matched",
+    "kind": "binding",
+    "modalities": {
+      "left": "rna",
+      "right": "protein"
+    },
+    "pairs": 22516,
+    "entities": {
+      "left": 6147,
+      "right": 327
+    },
+    "provenance": {
+      "measured_positive": 11258,
+      "artificial_sampled": 11258
+    },
+    "pairs_sha256": "414f617ec3efbae6746e2d553529ad830c5460edfab7843b376f8706d0f8c16c"
+  },
+  "source_snapshot_sha256": "c480cbe4490a8070b15877b38015fba2e515db71e2624a7244b5e80b21d085f4",
+  "cache_sha256": {
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/entities.json": "6046c6e361bdab4b311793180fa2b89c086c460a95b0623d3294280fd40bfc3d",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00000.npz": "1c83c9a0d46e644f7ce4d9033d2cb36de8e509ab4c2d60fd8f6e14b7d7eca479",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00001.npz": "9331f8bfe7b11d663445030fae9e74d43f3e665890393715651d2e796cebb332",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00002.npz": "ed632e60bc647244579b3ee7160f39f38f239ccf39c3d3b7f8823a7d5c15d139",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00003.npz": "da80c508af7e18785a04b6c131788928674e9f3dc096c2e7e26432437f270544",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00004.npz": "43d766452def3c30dc8587c218b1f13f987f4376b33101fc1d3435e8b5448e9a",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00005.npz": "4f0c47874ec1ea2cf61d2a0ed777ad131fc09021a93fbeaa132a236cdae7b17c",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00006.npz": "878468bfa2b2260bd1e9dd9caa626f046de4d02c836594e41339d487f1fe5a19",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00007.npz": "a8f21b64e14fb93d7d2f1586e98ea712db21784c23fbeca4d3dd66f653986cd4",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00008.npz": "4bbf868859b53841b953de38153f20757ac939a1ced681f8680b577815dff206",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00009.npz": "8d4569e0997d17181379f226b238c64f0ae461b71b0a78221930d299cc4cd5b1",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00010.npz": "dc738a907c07a071f3c1e45fb85f0b668cd36895efb9bdff798e13b53e2c674b",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00011.npz": "add3454680c512865f8c2369596c29e8f5e9340b4eee6a978c19ad56ac4d6039",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00012.npz": "18d3d6b7bbe86db83e7fa7518b9441569538ac2a88246c5f6f1e4305aa3c9fee",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00013.npz": "b0c97e2b1528b56a300f8454188dd09d65e719a56785bf9b9a74d322facfaf52",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00014.npz": "af5d1f6029627dfba87d88690b790f3b654571310b59524ce61104d477b3949f",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00015.npz": "65e72fc2b02e8bf521d7bce06b9b784613cd3b303abd89a7d5d89efd065a3628",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00016.npz": "8df29c2980f0db0f066222572e29ecc83b645be64abcbbcaa31361d1c6abf098",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00017.npz": "20a377583315029e9fd9976598c7e25f2b533a2a47d1d37177eeb654053ca39e",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00018.npz": "805a35bb2a761644ac38ea38b91a72a7f8f4c1d2691180be3d499a988c3ba2f3",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00019.npz": "c1a64ec4f6aec3fb123a40b6a0072b3d3483b28bbaf9825de0548f9087e21c4b",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00020.npz": "7dab17366e4e4fa9f6c174754313d6d77254282da4e34aadae5c7f9ebbbc8d6b",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00021.npz": "fa16ad737c0f16b3b68d368f95b567802f4966ed9cddadb71e8f53d117818d68",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00022.npz": "a4259d79554e32a04bda25d65b9f90e995b132b3797dd611818a4203c9424900",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00023.npz": "b18d57d05f1c4b4e719157687195c3aa1522588dbb8eec7b7cb918351bc3799c",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00024.npz": "ce76ae048acf033876d81d3b79607ae95f6a7e7f1b29ebcd55a96236db6cdfb0",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00025.npz": "2fdd5a155fc04601c4d1f9e753cee5c66122fab562c614edc4dc92327faa967b",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00026.npz": "5c8adc92b50941aa2e18bb3d15459ddfe0d3ee96e18e31b51903612ae4139c93",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00027.npz": "8adf5dd124768acb0ed2e19e8e84850914d2f8a369500caae308b92ca35bc9de",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00028.npz": "3f366d2f40ad5af88697156d03baad8fec65e4a7b63d7ea0069226bf26105d21",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00029.npz": "234aac688a538994d39dc20a97d324b92559930fa81fcb67b4f16b1d23ebe977",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00030.npz": "488e1ec31000960d77de9d48b163dd31e4cb2e916eafa2e4b24619cfe715fca8",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00031.npz": "c9860dc5a6acf8936ad2d56489cb1e125f00bc3ad29ad904caf67d75f9e98a31",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00032.npz": "9ed35c269c66d6c1cc736a1dacda3eb115e7931172e8a6ffe31f69a48e4d9e74",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00033.npz": "28516e370692d698d945ea1ed58cbce66ffaee5042d4bf13a90b830e9b814a4c",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00034.npz": "32b0f47be064ecd4a484074a02e5e1be4b438c36bfd319d40d71b4ea28c2e261",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00035.npz": "22523f70f10881554ad8e09b1c9495e1fdf5c466572b4fd646f4afe3d06c17b9",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00036.npz": "3f2e5ee4a789241c378ffd9e28169685c4a8c1d9877d0da7ca1eb9373b823063",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00037.npz": "6f0cd4dd6fe27159a314bfe6ebea35c43e4e0b4c2912d30d83f7e4906a5dbc17",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00038.npz": "3c6964290e78033733f418f212db9e1a10f6f01f23650ef5dc0efefaa5f3afac",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00039.npz": "ed053764e32acd8f7311ba7e9bd9981b7f9b1e947af4a991a6913577e048b0ec",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00040.npz": "33a84b76a516f6e47aed638f715588fc9ed1823f240cf07d8b7f5c8a85319b69",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00041.npz": "4cd1498ff43284fcae096909b8e1eb20c0487905c61e880b31efbe37b355b421",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00042.npz": "8bd8d50313a9429e9cd28b49a1610a854bae4f96985e8de27f6b57ed9e5012a1",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00043.npz": "30675a9fd972379ef42cba164b3da2af6e5faacc7b97316922a24b6a6d77c4ca",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00044.npz": "545f5fc77e71e4d54c9a33378e39c04b4ee012849febe9ac0ca1c7042b369a8c",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00045.npz": "f572fcc9bb071ce90935760aafa114704413893d53a86a50cb7dca68036a3cfd",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00046.npz": "5368fa71731d4a36317fca1e2224dd8ecd70707c6c21beb6e205ad7f014e2ed8",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00047.npz": "2363a073752d9f1ec7af2478ae2b78a6490c1d10ccd50f8774700bf81f1ba390",
+    "inputs/pair_entities/npinter-matched/left__rna__rinalmo/shard-00048.npz": "1458c3bfdf063afa7c9561b0819cef9d881fdb649087ea350fc1af2330da7eb0",
+    "inputs/pair_entities/npinter-matched/right__protein__esm2_150m/entities.json": "e78ccb3d214a80f43f2bb6c553fc4a4e9a9fbade67969b1c2e7b7679cb25705f",
+    "inputs/pair_entities/npinter-matched/right__protein__esm2_150m/shard-00000.npz": "34e1e21ed757c0548d5fbe66a64e6979cf5771e8972869a948b2104d52a63b2a",
+    "inputs/pair_entities/npinter-matched/right__protein__esm2_150m/shard-00001.npz": "436ba1375fe88b6c713b926a229beab0f637428352093eb3c80114f7b6069e69",
+    "inputs/pair_entities/npinter-matched/right__protein__esm2_150m/shard-00002.npz": "641690d413059d670c70ba1cfd95b60fe9d9d39fce3217d11f569ea358ffe4d5",
+    "inputs/pair_entities/npinter-matched/extraction.json": "7a941d296523e6d6d72f57ba5b0aa3447e226eaba908a5e4abad023f518a718d"
+  },
+  "caches": {
+    "left": {
+      "modality": "rna",
+      "encoder": "rinalmo",
+      "revision": "5e3a682eb856148fe81f12a25301962c9ffaf0ed",
+      "width": 640,
+      "token_limit": 1022,
+      "entities": 6147,
+      "at_token_limit": 5018,
+      "input_sha256": "366e77c16f012c3b6c9ee90d0d44cb397a710b5081670ded7130187d1cc6630e"
+    },
+    "right": {
+      "modality": "protein",
+      "encoder": "esm2_150m",
+      "revision": "a695f6045e2e32885fa60af20c13cb35398ce30c",
+      "width": 640,
+      "token_limit": 1022,
+      "entities": 327,
+      "at_token_limit": 41,
+      "input_sha256": "71452af223b85fd6fb2d5303563f3d275173f443fe9a3d2a9260f776f1ce4bba"
+    }
+  },
+  "splits": {
+    "left": {
+      "held_out": "left",
+      "seed": 42,
+      "ratios": [
+        0.7,
+        0.15,
+        0.15
+      ],
+      "dropped": 0,
+      "rows": {
+        "train": 15790,
+        "val": 3292,
+        "test": 3434
+      },
+      "indices_sha256": {
+        "train": "e1d222be6ca7d965eb9030f64b547d192be1fe1836773a64efd057d9d243e4e5",
+        "val": "35c8b0e7f61c3ce7ae5d8c17ad974d4f5d36bbd0f875f7d94cd657eb66011dea",
+        "test": "d04137edbecacdc27b39ea27816996f24b9e8fae7a97b36ab10b3f51dc35fdbf"
+      }
+    },
+    "right": {
+      "held_out": "right",
+      "seed": 42,
+      "ratios": [
+        0.7,
+        0.15,
+        0.15
+      ],
+      "dropped": 0,
+      "rows": {
+        "train": 9163,
+        "val": 7058,
+        "test": 6295
+      },
+      "indices_sha256": {
+        "train": "8c95f04360efe87313e73abd92b4563e4ffee5d686dbfb24be6043ea65651b71",
+        "val": "2803ad9c9ea0a369de6a0b32d2281f5a90c0038fcbe6bd7c76ab82fe9ec65c1f",
+        "test": "9cffdcb48e8c4d052820765263b82d26e6453b358859057651c685302d8b1242"
+      }
+    },
+    "both": {
+      "held_out": "both",
+      "seed": 42,
+      "ratios": [
+        0.7,
+        0.15,
+        0.15
+      ],
+      "dropped": 8445,
+      "rows": {
+        "train": 13620,
+        "val": 100,
+        "test": 351
+      },
+      "indices_sha256": {
+        "train": "6fb323c6658d77fd55e2403dd900df166139bd51d8fdbca44aefa821e58982dd",
+        "val": "af46b53f5324f23048ae92e7fd45b427c6deb5f40d740149fc47499424a6196c",
+        "test": "193c586d0f79e26fef548139e1c8ac8dcc7482cb6913242661ccdb2f9e7582e1"
+      }
+    }
+  },
+  "config": {
+    "lr": 0.001,
+    "weight_decay": 1e-05,
+    "batch_size": 32,
+    "max_epochs": 50,
+    "early_stopping_patience": 5,
+    "max_tokens": 1024,
+    "positive_weight": "balanced",
+    "selection_metric": null,
+    "microbatch": 8
+  },
+  "gpu": "NVIDIA H100 PCIe",
+  "cuda": "12.6",
+  "python": "3.11.18",
+  "packages": {
+    "numpy": "2.3.5",
+    "pandas": "3.1.1",
+    "scipy": "1.16.3",
+    "scikit-learn": "1.9.1",
+    "torch": "2.10.0+cu126"
+  }
+}
