@@ -20,6 +20,12 @@ gates-ecoli_proteins-seed1-train	gates	ecoli_proteins	1	train	verified-package-i
 gates-ecoli_proteins-seed1-diagnostics	gates	ecoli_proteins	1	diagnostics	gates-ecoli_proteins-seed1-train;verified-Newton-MIL-reference-weights	gpu
 gates-ecoli_proteins-seed2-train	gates	ecoli_proteins	2	train	verified-package-inputs-and-resource-approval;gates-ecoli_proteins-seed0-train	gpu
 gates-ecoli_proteins-seed2-diagnostics	gates	ecoli_proteins	2	diagnostics	gates-ecoli_proteins-seed2-train;verified-Newton-MIL-reference-weights	gpu
+gates-fungal_expression-seed0-train	gates	fungal_expression	0	train	verified-package-inputs-and-resource-approval	gpu
+gates-fungal_expression-seed0-diagnostics	gates	fungal_expression	0	diagnostics	gates-fungal_expression-seed0-train;verified-Newton-MIL-reference-weights	gpu
+gates-fungal_expression-seed1-train	gates	fungal_expression	1	train	verified-package-inputs-and-resource-approval;gates-fungal_expression-seed0-train	gpu
+gates-fungal_expression-seed1-diagnostics	gates	fungal_expression	1	diagnostics	gates-fungal_expression-seed1-train;verified-Newton-MIL-reference-weights	gpu
+gates-fungal_expression-seed2-train	gates	fungal_expression	2	train	verified-package-inputs-and-resource-approval;gates-fungal_expression-seed0-train	gpu
+gates-fungal_expression-seed2-diagnostics	gates	fungal_expression	2	diagnostics	gates-fungal_expression-seed2-train;verified-Newton-MIL-reference-weights	gpu
 attention-cov_vac_degradation-seed0-train	attention	cov_vac_degradation	0	train	verified-package-inputs-and-resource-approval	gpu
 attention-cov_vac_degradation-seed0-diagnostics	attention	cov_vac_degradation	0	diagnostics	attention-cov_vac_degradation-seed0-train	gpu
 attention-cov_vac_degradation-seed1-train	attention	cov_vac_degradation	1	train	verified-package-inputs-and-resource-approval;attention-cov_vac_degradation-seed0-train	gpu

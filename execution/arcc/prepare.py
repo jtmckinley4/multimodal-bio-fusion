@@ -22,6 +22,7 @@ from coupled_mamba import package_spec as coupled_mamba
 from pair_tables import package_spec as pair_tables
 from prediction_heads import package_spec as prediction_heads
 from gtex_mamba import package_spec as gtex_mamba
+from rinalmo_sizes import package_spec as rinalmo_sizes
 from input_guidance import describe_inputs
 from package_update import update_package
 
@@ -35,6 +36,7 @@ RECIPES = {
     "pair_tables": pair_tables,
     "prediction_heads": prediction_heads,
     "gtex_mamba": gtex_mamba,
+    "rinalmo_sizes": rinalmo_sizes,
 }
 
 

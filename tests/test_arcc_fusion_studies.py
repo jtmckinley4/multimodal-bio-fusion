@@ -316,6 +316,25 @@ class ExecutionTests(unittest.TestCase):
                             for target in node.targets if isinstance(target, ast.Name)}
                 self.assertFalse(assigned & protected, (filename, assigned & protected))
 
+    def test_gate_panel_adds_fungal_expression_and_keeps_grouped_stability_out(self):
+        self.assertEqual(runner.PANELS["gates"],
+                         ("cov_vac_degradation", "ecoli_proteins", "fungal_expression"))
+        # The attention panel is unchanged, and no study takes supplied-split stability controls.
+        self.assertEqual(runner.PANELS["attention"], ("cov_vac_degradation", "ecoli_proteins"))
+        self.assertNotIn("mrna_stability", runner.PANELS["gates"])
+        notebook = nbformat.read(ROOT / "Code/stage4/gate_diagnostics.ipynb", as_version=4)
+        settings, = [cell.source for cell in notebook.cells
+                     if "fusion-study-settings" in cell.metadata.get("tags", [])]
+        declared = next(ast.literal_eval(node.value) for node in ast.parse(settings).body
+                        if isinstance(node, ast.Assign) and node.targets[0].id == "BENCHMARKS")
+        self.assertEqual(declared, runner.PANELS["gates"])
+        with (ROOT / "execution/arcc/fusion_studies/batches.tsv").open(encoding="utf-8") as handle:
+            rows = [line.split("\t") for line in handle.read().splitlines()[1:]]
+        gates = [(row[2], int(row[3]), row[4]) for row in rows if row[1] == "gates"]
+        self.assertCountEqual(gates, [(benchmark, seed, action)
+                                      for benchmark in runner.PANELS["gates"] for seed in (0, 1, 2)
+                                      for action in ("train", "diagnostics")])
+
     def test_seed_scoped_diagnostics_do_not_expand_to_training_seed_panel(self):
         for filename in ("gate_diagnostics", "anchor_cross_attention"):
             notebook = nbformat.read(ROOT / "Code/stage4" / f"{filename}.ipynb", as_version=4)

@@ -18,7 +18,7 @@ STUDIES = {"correction": "anchor_correction", "gates": "gate_diagnostics",
            "attention": "anchor_cross_attention", "regions": "region_aware_fusion"}
 PANELS = {
     "correction": ("cov_vac_degradation", "fungal_expression", "mrna_stability"),
-    "gates": ("cov_vac_degradation", "ecoli_proteins"),
+    "gates": ("cov_vac_degradation", "ecoli_proteins", "fungal_expression"),
     "attention": ("cov_vac_degradation", "ecoli_proteins"),
     "regions": ("rnahl-human", "translation-efficiency-human"),
 }
