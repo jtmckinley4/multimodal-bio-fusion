@@ -22,6 +22,8 @@ A stronger replacement can improve a fused model without establishing complement
 | [Anchor correction, gates and cross-attention](#proposed-tests-of-fusion-explanations) | Mina’s Steps 2–5 test how auxiliary encoders help a predictor. Three-seed gate and cross-attention comparisons are available for CoV-Vac and E. coli. Anchor correction has its own workflow. |
 | [Region-Aware Fusion](region_aware_fusion.ipynb) | Step 6, Test biological region alignment and position-wise gating, asks whether the region mask and position-wise gate improve prediction. The notebook reads five saved human mRNA half-life fits at training seed 0. |
 | [Partner Tasks](#transfer-to-other-molecular-relationships) | Do the models predict RNA–protein binding, protein–small-molecule affinity, or DNA–protein binding? The notebook shows the five tables and their fit coverage. |
+| [Prediction heads](#does-the-prediction-head-limit-what-fusion-shows) | Mina’s plan of 2026-12-06: is the TextCNN why fusion rarely passes the strongest single encoder? Four replacement heads on five benchmark sets at three seeds. Submitted to Newton; no fit has been read into a notebook yet. |
+| [RiNALMo sizes on E. coli](#does-rinalmos-size-carry-the-e-coli-fusion-score) | Mina’s comment on the December 1 deck: does the E. coli fusion score depend on RiNALMo’s size, and can size stand in for coding-sequence pretraining? Micro and Giga beside the completed Mega fits. Submitted to Newton; no fit has been read into a notebook yet. |
 
 Encoders reading a common coding sequence can expose different predictive patterns without adding an independently measured molecule. Genomic flanks and untranslated regions can instead supply sequence context absent from a translated protein. Neither guarantees a fusion gain. Cross-notebook differences can also change datasets, targets, predictors or evaluation, so they cannot isolate one biological cause.
 
@@ -79,6 +81,20 @@ The retained human encoder comparisons use pooled frozen embeddings and ridge, n
 The [historical human results](../../docs/run-records.md#2026-10-22-stage4-human-probes-completed-half-life-translation-efficiency-and-lucaone-results) report mean Pearson improvements of about **0.053 for half-life** and **0.030 for TE** when joining full-transcript and protein representations, relative to a single selected by mean test performance. These are descriptive correlation gains, not percentage increases in lifetime or protein output. The reported standard errors are not paired confidence intervals for the gains.
 
 The split seeds vary which gene groups are held out. Related genes may occur in different partitions, and the reported fits concern human transcripts. The [matched follow-up](halflife_translation_efficiency.ipynb#Part-4:-test-complementarity-with-matched-evaluation) identifies its own reference models and evaluation partitions.
+
+### Does RiNALMo's size carry the E. coli fusion score?
+
+Encoder Swaps fitted RiNALMo Mega on E. coli, the middle of the model's three sizes. Mina's comment on the December 1 deck asks for the other two: Micro in fusion and Giga as a single encoder. The [RiNALMo sizes recipe](../../execution/arcc/rinalmo_sizes/README.md) fits each size alone, MIL gated and concatenated with Nucleotide Transformer v2 100M and ESM-2 8M, at training seeds 0, 1 and 2, under the settings of the Mega fits. That is 18 fits.
+
+| Size | Parameters | What its fits are read for |
+| --- | --- | --- |
+| Micro | 33M | Fused: whether a much smaller RNA encoder still reaches Mega's fused score |
+| Mega | 148M | The completed reference, from Encoder Swaps |
+| Giga | 651M | Alone: whether size reaches what mRNA-FM alone reaches |
+
+If Micro fused lands close to Mega fused, the fusion score on E. coli comes mostly from the DNA and protein streams. If it falls well short, RiNALMo's capacity is doing the work. If Giga alone passes mRNA-FM alone, size can stand in for pretraining on coding sequences; if not, the coding-sequence corpus is what matters. Each reading needs a paired interval over the same test rows, and neither has one yet.
+
+Both sizes run all three arms, six fits more than the comment asks for, so each can be read the way Mega is. The DNA and protein embeddings these fits read are a separate extraction from the ones the Mega fits read, with the same registry encoders and revisions. A notebook that reads the returned fits beside Mega's is still to be written.
 
 ### Focused comparisons using completed inputs
 
@@ -144,6 +160,23 @@ Mina asked on 2026-12-05 for the Coupled Mamba recurrence here as well, so three
 
 The team’s implementation keeps C’s concatenation and predictor in D when adding the gates. The [control plan](../../docs/research-execution-plan.md#control-repairs-before-newton) records the added sequence-level and nongated controls for D and E. Select the strongest single on seed-0 validation across the RNA-only configurations and native protein-only, then hold that choice across training seeds. Model E always uses RNA for the skip path, regardless of which single encoder supplies that comparison.
 
+### Does the prediction head limit what fusion shows?
+
+Every fit in this project ends in the TextCNN that BioLangFusion uses: convolutions, a ReLU and max pooling over positions. Mina's [prediction-head plan](../../docs/notes/Prediction_Head_Research_Plan%20(v4).docx) of 2026-12-06 asks whether that head discards what fusion adds, which would make fusion look no better than a single encoder for a reason that has nothing to do with fusion. The [prediction-head recipe](../../execution/arcc/prediction_heads/README.md) refits five rows of the headline comparison with the TextCNN replaced, at three training seeds.
+
+| Head | Plan item | What it changes |
+| --- | --- | --- |
+| Attention pooling | H5 | A network per position, four learned queries that each summarize the sequence, and the mean of the input as a skip path |
+| TextCNN with mean pooling | H1 | Mean pooling in place of max pooling |
+| TextCNN with mean and max | H1 | The mean and the max concatenated |
+| Mean readout | H4 | The mean over positions read by one hidden layer, with no convolution |
+
+Each head is fitted on the fused model and on the single encoders of the same benchmark set, so a head that helps fusion can be told apart from a head that helps every input. The plan's quantity is the fusion gain under each head, the fused score minus the reference single's, compared with the same gain under the TextCNN. Four ablations of H5 run on mRNA stability only: one query, no skip path, a plain softmax, and independent sigmoid weights. Each replacement head is sized to the TextCNN's parameter count at the same input width, so a difference is the head's shape and not its capacity.
+
+The plan separates two protocols. In Stage B the fusion and the head train together, which is how every existing fit was made and what the 264 submitted fits are; a head that scores higher there may have changed the fusion with it. In Stage A a trained fusion is held fixed and only the head is trained, which is the comparison the plan puts first. Stage A is implemented in [`frozen_heads.py`](../shared_code/fusion/frozen_heads.py) and needs the saved fusion checkpoints, so it follows the Stage B fits. These two are stages of the plan and are unrelated to Stage 3 and Stage 4 of the project.
+
+The heads are in [`prediction_heads.py`](../shared_code/fusion/prediction_heads.py) and the report that computes the gains with paired intervals is [`prediction_head_report.py`](../shared_code/fusion/prediction_head_report.py). A notebook that reads the returned fits through that report is still to be written.
+
 ### Transfer to other molecular relationships
 
 Julian’s [Partner Tasks notebook](partner_tasks.ipynb) covers RNA–protein interactions (Step 7), protein–small-molecule affinity (Step 8), the project’s DNA–protein binding extension, and RNA–small-molecule binding. The six pair tables are under `data/pairs/`. Read the notebook for the split definitions, fit coverage and saved comparisons.
@@ -190,6 +223,17 @@ Use the step names in [Mina’s November protocol](../../docs/Biological_Fusion_
 | 8. Benchmark protein–small-molecule affinity | [Partner Tasks](partner_tasks.ipynb), protein–ligand interactions | 48 |
 
 The [planning workbook](../../docs/Research_Project_Plan_Gantt.xlsx) gives dependencies and schedules. Its task 42 covers both the earlier whole-transcript pooled comparisons and Step 6.
+
+Mina's later requests are outside the eight steps. Each has a Newton recipe; two do not have a reading notebook yet.
+
+| Mina’s request | Project notebook or guide | Newton recipe |
+| --- | --- | --- |
+| Prediction-head plan, 2026-12-06 | [Prediction heads](#does-the-prediction-head-limit-what-fusion-shows); notebook to be written | [`prediction_heads`](../../execution/arcc/prediction_heads/README.md) |
+| RiNALMo Micro and Giga, December 1 deck | [RiNALMo sizes](#does-rinalmos-size-carry-the-e-coli-fusion-score); notebook to be written | [`rinalmo_sizes`](../../execution/arcc/rinalmo_sizes/README.md) |
+| RNA–small-molecule binding, 2026-12-05 | [Partner Tasks](partner_tasks.ipynb), the two ROBIN tables | [`pair_tables`](../../execution/arcc/pair_tables/README.md) |
+| Mamba on GTEx, 2026-12-05 | [Interleaved aggregation](../stage3/gtex_interleaved_mamba.ipynb), in Stage 3 | [`gtex_mamba`](../../execution/arcc/gtex_mamba/README.md) |
+| Coupled Mamba on half-life and translation efficiency, 2026-12-05 | [Region-Aware Fusion](region_aware_fusion.ipynb) | [`fusion_studies`](../../execution/arcc/fusion_studies/README.md) |
+| The gates on fungal expression, December 1 deck | [Gate Diagnostics](gate_diagnostics.ipynb) | [`fusion_studies`](../../execution/arcc/fusion_studies/README.md) |
 
 ### Keep published references and proposed methods distinct
 
