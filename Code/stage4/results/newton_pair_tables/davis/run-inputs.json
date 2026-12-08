@@ -1,0 +1,135 @@
+{
+  "schema": "pair-tables-newton.run.v1",
+  "table": {
+    "name": "davis",
+    "kind": "affinity",
+    "modalities": {
+      "left": "protein",
+      "right": "ligand"
+    },
+    "pairs": 25772,
+    "entities": {
+      "left": 379,
+      "right": 68
+    },
+    "provenance": {
+      "measured_positive": 25772
+    },
+    "pairs_sha256": "cfce481a833540585f04a7380c2917f08a8163c8834e9b7e5284fbf16be6f1c6"
+  },
+  "source_snapshot_sha256": "c480cbe4490a8070b15877b38015fba2e515db71e2624a7244b5e80b21d085f4",
+  "cache_sha256": {
+    "inputs/pair_entities/davis/left__protein__esm2_150m/entities.json": "32db6cb590faa05fa3eeb92f905da112fe7d10d8efcaa2670e466c38f93010e2",
+    "inputs/pair_entities/davis/left__protein__esm2_150m/shard-00000.npz": "ff9f8d7c4a45a13a30c09d451cd13cd49df93d34944452ecfd092ba0b2b8012b",
+    "inputs/pair_entities/davis/left__protein__esm2_150m/shard-00001.npz": "0419ee6859e710e67f1fd667735104aa0e99ac6ded58f6771ab74ce0662675a0",
+    "inputs/pair_entities/davis/left__protein__esm2_150m/shard-00002.npz": "43fb2a2ba628cb64798d9a88001a364177a9c1a3b8eb81ad5636e23faf78de73",
+    "inputs/pair_entities/davis/right__ligand__chemberta/entities.json": "805b5f9051e0a1d92ea143873e44445b00930db872420c8ba6d910d9bbb5020a",
+    "inputs/pair_entities/davis/right__ligand__chemberta/shard-00000.npz": "ee7abe8bbf7fae7dae313747392adc836292ce64d97ba9f69d0a501d9fc70247",
+    "inputs/pair_entities/davis/extraction.json": "6afa81a29bcec73f497158e01b3bff8b2e0c844d27c3c8fe9e4c788a3e0ca2f6"
+  },
+  "caches": {
+    "left": {
+      "modality": "protein",
+      "encoder": "esm2_150m",
+      "revision": "a695f6045e2e32885fa60af20c13cb35398ce30c",
+      "width": 640,
+      "token_limit": 1022,
+      "entities": 379,
+      "at_token_limit": 70,
+      "input_sha256": "34f50e375130e00a0c2bcf78ec7c7f36ca5ddc44a424a5854c6a82754d1c19b9"
+    },
+    "right": {
+      "modality": "ligand",
+      "encoder": "chemberta",
+      "revision": "ed8a5374f2024ec8da53760af91a33fb8f6a15ff",
+      "width": 384,
+      "token_limit": 510,
+      "entities": 68,
+      "at_token_limit": 0,
+      "input_sha256": "5333a50c325094689c6120c9082ab606f687b64cfaaaa71278b2b9d578f97ae1"
+    }
+  },
+  "splits": {
+    "left": {
+      "held_out": "left",
+      "seed": 42,
+      "ratios": [
+        0.7,
+        0.15,
+        0.15
+      ],
+      "dropped": 0,
+      "rows": {
+        "train": 18020,
+        "val": 3876,
+        "test": 3876
+      },
+      "indices_sha256": {
+        "train": "af19c7c9f4f079f56e14e5939ea83aca8f91c16eb5b6462795ef0519c4994cff",
+        "val": "eebc90a7cb7711cd6d01b0fb1d89a031575970d84cf10b64a3f973ce15a854e3",
+        "test": "ab8e52d6f12b1ef466c8c97060ede1126a5ee166a77bce13332b015b39d4d267"
+      }
+    },
+    "right": {
+      "held_out": "right",
+      "seed": 42,
+      "ratios": [
+        0.7,
+        0.15,
+        0.15
+      ],
+      "dropped": 0,
+      "rows": {
+        "train": 18192,
+        "val": 3790,
+        "test": 3790
+      },
+      "indices_sha256": {
+        "train": "3d44f21a6735e8da183f59b81bee5ffe6caebed70f5cca7f5f9ba3af5c63b9b6",
+        "val": "f7a9c749f08f008416f4aadaad900f560f19da0e5f2999adad70551985ee1896",
+        "test": "acd7ebf09be9602e4d1325274f7e09488f6925cb4962e0f9dd95871c052bd7d9"
+      }
+    },
+    "both": {
+      "held_out": "both",
+      "seed": 42,
+      "ratios": [
+        0.7,
+        0.15,
+        0.15
+      ],
+      "dropped": 11912,
+      "rows": {
+        "train": 12720,
+        "val": 570,
+        "test": 570
+      },
+      "indices_sha256": {
+        "train": "a9a3cef02f7cce8bec88f4f89ebe357ad1190c354e9ba70c3fea283c3301916d",
+        "val": "131bc05166306b6fd4f987136e8fb58dc09edee197911869141295b30ad5f68b",
+        "test": "493be0d04006785e4746e467ff499a8b0cbd728034df8a32095e0e1340bbe9de"
+      }
+    }
+  },
+  "config": {
+    "lr": 0.001,
+    "weight_decay": 1e-05,
+    "batch_size": 32,
+    "max_epochs": 50,
+    "early_stopping_patience": 5,
+    "max_tokens": 1024,
+    "positive_weight": "balanced",
+    "selection_metric": null,
+    "microbatch": 8
+  },
+  "gpu": "NVIDIA H100 PCIe",
+  "cuda": "12.6",
+  "python": "3.11.18",
+  "packages": {
+    "numpy": "2.3.5",
+    "pandas": "3.0.1",
+    "scipy": "1.16.3",
+    "scikit-learn": "1.9.1",
+    "torch": "2.10.0+cu126"
+  }
+}
