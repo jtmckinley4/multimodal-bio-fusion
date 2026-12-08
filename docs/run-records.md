@@ -1930,3 +1930,17 @@ Julian pasted the current text of both Overleaf projects on December 7 and asked
 **Checks.** Both drafts compiled with `pdflatex` in the virtual machine on Julian's computer, three passes, with no undefined reference and no line more than 5 pt over the margin. The headline table, the prediction-head table and the queued-runs table were rendered and inspected. Every number was copied from the saved reports or the December 9 deck, which were built from the saved fits; nothing was recomputed.
 
 **Limits.** The half-life recurrence table still reads pending. mRNA stability and the H5 ablations are not in the prediction-head table. The Overleaf projects themselves were not edited; Julian pastes the files. Not committed.
+
+## 2026-12-08 RiNALMo sizes, two seeds of the stability heads and two ROBIN signal holdouts, read into the deck and both drafts
+
+Julian copied the result JSONs from his Newton account on December 8 into `Claude outputs/newton_returns/2026-12-08/` (not tracked). Three sets were new. Every number below was computed in the virtual machine on Julian's computer from those files and from the saved Newton reference fits; nothing was refitted.
+
+**RiNALMo Micro and Giga, all 18 fits.** E. coli accuracy, three-seed means: Micro alone 51.5, MIL gated 58.7, concatenated 57.9; Giga alone 56.1, MIL gated 58.9, concatenated 57.9; Mega, from the Newton cohort, 55.6, 59.1 and 60.1. Size adds little alone, and fused the three sizes land within 2.2 points; neither size alone passes mRNA-FM alone, 58.2. No paired interval yet.
+
+**Prediction heads on mRNA stability, seeds 0 and 1.** Every fit trained normally, for 40 to 270 epochs with a falling loss. On all 3,579 test rows the two max-pooling heads score about 0.55 for every input and the others 0.31 to 0.48; the max-pooling heads also reach a much lower training loss, which fits recalling the 68% of test rows that repeat a training sequence. On the 1,135 rows absent from training, identified from the supplied split by exact canonical sequence, the TextCNN is still the best head (fused 0.359) and fused minus the better of the RNA and protein singles is +0.014 to +0.030 under every head. Of the H5 ablations, the independent sigmoid form scores 0.264 against 0.300 for attention pooling. The reference single was read from test scores, not chosen on validation, and there is no interval; the third seed is running.
+
+**ROBIN signal.** The RNA-held-out column is complete, interleaved Mamba now 0.157 at three seeds. With the compound held out, every model is within 0.02 of the training-label baseline, 0.157, and fusion about 0.01 above the RNA alone. Both held out is running.
+
+**The recurrence on half-life and translation efficiency.** Job 1303007 reached its 12-hour limit without completing one fit; checkpoints exist for the shared-recurrence arm at all three seeds. Seed 0 was resubmitted at 24 hours as job 1305571.
+
+**What changed.** Slides 2, 5, 28, 29 and 30 of the December 9 deck, with speaker notes, and both December 8 drafts: a RiNALMo table, a stability-head table with the rows absent from training, the H5 ablation column, the ROBIN table and every status line that named these runs. Mina's fifteen comments in the short draft were checked unchanged by the editing script. The deck passed `validate.py` against the version before these edits, and both drafts compiled with no undefined reference and no line more than 5 pt over the margin. Not committed.
