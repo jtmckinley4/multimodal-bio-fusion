@@ -70,7 +70,7 @@ The [November 19 Newton return](docs/run-records.md#2026-11-19-verified-newton-r
 | [Code/](Code/) | Stage guides connect experiments; notebooks retain their inputs, choices, code, outputs and interpretation. |
 | [Code/shared_code/](Code/shared_code/) | Reused methods, including [fusion implementations](Code/shared_code/fusion/). Comments and docstrings explain local mechanics. |
 | [datasets/](datasets/) | Included input CSVs; additional downloads follow the cache policy below. |
-| [execution/arcc/](execution/arcc/README.md) | Cluster/transfer guidance and one recipe per Newton run: encoder swaps, grouped stability, controlled fusion studies, Coupled Mamba, the first partner panel and the partner tables, prediction heads, the GTEx interleaved Mamba, RiNALMo sizes, and the fusion variants from the December 1 comments. A recipe launches a Stage 3 or Stage 4 experiment; it is not a stage of its own. |
+| [execution/arcc/](execution/arcc/README.md) | Cluster/transfer guidance and one recipe per Newton run: encoder swaps, grouped stability, controlled fusion studies, Coupled Mamba, the first partner panel and the partner tables, prediction heads, the GTEx interleaved Mamba, RiNALMo sizes, the fusion variants from the December 1 comments, and the anchor correction on E. coli. A recipe launches a Stage 3 or Stage 4 experiment; it is not a stage of its own. |
 | [docs/](docs/README.md) | Shared methods, planning, selected sources, meeting records and figure guidance. |
 | [Papers/](Papers/README.md) | Retained paper versions and source locations. |
 | [tests/](tests/README.md) | Controlled software checks, separate from scientific validation. |

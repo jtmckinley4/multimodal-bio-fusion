@@ -1868,3 +1868,19 @@ Julian asked for the returned prediction-head fits to go into the December 9 dec
 **What changed in the deck.** Slide 29 gives Δ(H) and I(H) for each head on the four sets, with the intervals and the chosen reference arms in its speaker notes. The plan-item column was folded into the head names and the four ablation rows into one, which reads two of three seeds back.
 
 **Limits.** On fungal expression and E. coli the interval resamples test rows and not sequence groups, because the test rows the trainer keeps were not matched to the CSV for grouping; CoV-Vac has no repeated test sequence. The intervals are not adjusted for sixteen comparisons. mRNA stability, the H5 ablations and Stage A are not in the table. Not committed.
+
+## 2026-12-07 The anchor correction for E. coli, in the logit form, and its Newton recipe
+
+Mina's comment on slide 8 of the December 1 deck asks for the E. coli dataset in the anchor correction table. Julian asked on December 7, in the project's assistant conversation, for it to be built. Nothing was fitted.
+
+**What was written.** [`logit_correction.py`](../Code/shared_code/fusion/logit_correction.py) implements Step 2 for a classification benchmark: fixed anchor logits plus a corrector's logits, trained with cross-entropy. Training rows carry out-of-fold anchor logits from five group-aware folds, each fold's anchor stopped on rows taken from its own fitting folds; validation and test rows carry the final anchor's logits. The controls are another row's auxiliary inputs and Gaussian features with each feature's training mean and spread. The [`logit_correction`](../execution/arcc/logit_correction/README.md) recipe runs two encoder sets at three seeds, 90 fits in six jobs.
+
+**Why it is a separate module.** Every saved regression correction fit records a hash of `correction_experiment.py`, so adding classification to that file would make the Anchor Correction notebook refuse the evidence already reported. The new module imports nothing from it, trains its own anchors and reads no earlier fit, so it runs from any workspace with the E. coli caches.
+
+**Decisions that are ours.** The anchors are declared, ESM-2 8M for the original set and mRNA-FM for the mRNA-FM set, as the anchor studies recorded them, and are not reselected. The correctors always read the auxiliary streams on the codon grid. The shuffle control pairs each row with another row of its split and is not stratified. No weights are saved.
+
+**Checks.** In the virtual machine on Julian's computer under Python 3.13: the six checks of `test_logit_correction.py` and the nine of `test_arcc_logit_correction.py` pass, the second including a CPU run of the packaged launcher that writes all fifteen fits of one job, with the held rows of the five folds covering every training row once.
+
+**What changed in the deck.** Slide 11 of the December 9 deck says the E. coli version is built and tested and has not run, in place of not built.
+
+**Limits.** Nothing has run on real data or on a GPU. The anchors here are refitted, so their accuracy will differ slightly from the saved reference singles. No reading notebook exists. Not committed.

@@ -29,6 +29,7 @@ SCHEMAS = {
     "partner_tasks": ("partner-tasks.package.v1", None),
     "coupled_mamba": ("coupled-mamba.package.v1", None),
     "fusion_variants": ("fusion-variants.package.v1", None),
+    "logit_correction": ("logit-correction.package.v1", None),
     "pair_tables": ("pair-tables.package.v1", None),
     "prediction_heads": ("prediction-heads.package.v1", None),
     "gtex_mamba": ("gtex-mamba.package.v1", None),

@@ -142,6 +142,28 @@ def describe_inputs(recipe, experiment="full"):
                 'python -B run_rinalmo_sizes.py --verify-inputs --cache-root "${ARCC_CACHE_ROOT:?}"',
             ],
         }
+    if recipe == "logit_correction":
+        return {
+            "packaged": [
+                "Three-stream readers, the logit-correction module, command-line launcher, Slurm "
+                "wrapper, six-row batch plan, Python package versions and the E. coli benchmark "
+                "CSV. No notebook, embeddings or earlier fit is copied."
+            ],
+            "newton_needs": [
+                "Set ARCC_CACHE_ROOT to the embeddings directory containing ecoli_proteins/ with "
+                "ntv2_100m, rnafm, mrnafm and esm2_8m, each with meta.json and every recorded shard.",
+                "The caches need the input fingerprint and shard checksums written at "
+                "extraction. A cache without them is refused.",
+                "Run the staged-input check on a compute node. It reads the rows and hashes "
+                "every shard without extracting embeddings or training.",
+                "New fit evidence belongs under outputs/logit-correction-newton/ and logs under "
+                "outputs/logs/. Preparation updates manage source files only.",
+            ],
+            "verify": [
+                "python -B run_logit_correction.py --verify-only",
+                'python -B run_logit_correction.py --verify-inputs --cache-root "${ARCC_CACHE_ROOT:?}"',
+            ],
+        }
     if recipe == "fusion_variants":
         return {
             "packaged": [
