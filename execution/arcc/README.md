@@ -13,6 +13,7 @@ An easy way to follow the commands is to keep the guide for the experiment youâ€
 - [Coupled Mamba fits](coupled_mamba/README.md)
 - [Fusion variants from the December 1 comments](fusion_variants/README.md)
 - [Anchor correction on E. coli, the logit form](logit_correction/README.md)
+- [Interleaved Mamba variants on the RNA and protein table](pair_variants/README.md)
 - [Prediction-head fits](prediction_heads/README.md)
 - [DNA, ligand and NPInter partner-table fits](pair_tables/README.md)
 - [GTEx interleaved Mamba fits](gtex_mamba/README.md)

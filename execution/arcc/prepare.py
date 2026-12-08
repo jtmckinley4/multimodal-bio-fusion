@@ -22,6 +22,7 @@ from coupled_mamba import package_spec as coupled_mamba
 from fusion_variants import package_spec as fusion_variants
 from logit_correction import package_spec as logit_correction
 from pair_tables import package_spec as pair_tables
+from pair_variants import package_spec as pair_variants
 from prediction_heads import package_spec as prediction_heads
 from gtex_mamba import package_spec as gtex_mamba
 from rinalmo_sizes import package_spec as rinalmo_sizes
@@ -38,6 +39,7 @@ RECIPES = {
     "fusion_variants": fusion_variants,
     "logit_correction": logit_correction,
     "pair_tables": pair_tables,
+    "pair_variants": pair_variants,
     "prediction_heads": prediction_heads,
     "gtex_mamba": gtex_mamba,
     "rinalmo_sizes": rinalmo_sizes,

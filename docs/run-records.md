@@ -1888,3 +1888,15 @@ Mina's comment on slide 8 of the December 1 deck asks for the E. coli dataset in
 ## 2026-12-07 Status lines of the December 9 deck brought to the state of Newton
 
 After the fusion variants (jobs 1304751 and 1304752) and the E. coli anchor correction (jobs 1304781 and 1304782) were submitted from Julian's account, the status lines of the December 9 deck were updated. Slide 2 says which comments now have results back or runs queued. Slide 5 says RiNALMo Micro and Giga are built and queued. Slide 11 says the E. coli correction is queued, 90 fits. Slide 28 lists eight result sets back, the runs running, queued and not queued, and the two changes that still need code: the interleaved Mamba variants and the gates on grouped stability. No result changed. Not committed.
+
+## 2026-12-07 Interleaved Mamba variants for the RNA-held-out question, and their Newton recipe
+
+Mina's comment on slide 13 of the December 1 deck asks whether interleaved Mamba can be improved where the RNA is held out. Slide 26 of the December 9 deck proposed the changes: protein first, state size 64, three layers, and a cross-attention update before the Mamba pass. Julian asked on December 7 for them to be built. Nothing was fitted.
+
+**What was written.** [`pair_variants.py`](../Code/shared_code/fusion/pair_variants.py) names four keys. Three are settings the existing scorer already takes. The fourth, `interleaved_mamba__attended`, is a new scorer in which each molecule's tokens attend to the other's before the joined sequence is scanned. The module registers its scorer and keys when imported; `pair_models.py` and `pair_study.py` are unchanged, so the partner-table packages on Newton are unchanged. The [`pair_variants`](../execution/arcc/pair_variants/README.md) recipe fits the four on `npinter-matched`, three splits and three seeds, 36 fits in nine jobs after one extraction, with the partner-table recipe's launcher and its recorded table identity.
+
+**Decisions that are ours.** Only `npinter-matched` is scheduled, because the comment is about RNA with protein and that table's core arms are back. The attention step adds two attention blocks, so a gain needs the cross-attention arm beside it to be read. With both directions already read, protein first is expected to change little.
+
+**Checks.** In the virtual machine on Julian's computer under Python 3.13, the seven checks of `test_pair_variants.py` pass, including a fit of every variant through the shared pair trainer on an invented task. The package could not be prepared inside the virtual machine, which may not write beside the repository, so `prepare.py pair_variants` and `--verify-only` are first run on Julian's computer and on Newton.
+
+**Limits.** Nothing has run on real data or on a GPU, and no timing exists. The DNA and ligand tables are not scheduled. The longer patience and extra seeds that slide 26 lists first are not part of this recipe. Two unused copies made while writing the recipe were moved to `Claude outputs/_to_delete/`. Not committed.

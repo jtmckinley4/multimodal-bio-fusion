@@ -39,6 +39,31 @@ def describe_inputs(recipe, experiment="full"):
                 "python -B run_partner_tasks.py --verify-inputs",
             ],
         }
+    if recipe == "pair_variants":
+        return {
+            "packaged": [
+                "Partner-task Python helpers, the interleaved Mamba variants, command-line "
+                "launcher, Slurm wrapper, nine-row batch plan, the partner-table recipe's "
+                "source/input identity record and Python package versions. No notebook, table, "
+                "embeddings or previous fit is copied."
+            ],
+            "newton_needs": [
+                "Stage the built table from Code/stage4/data/pairs/npinter-matched/ at "
+                "inputs/npinter-matched/, with dataset.json, pairs.csv, groups.json and both "
+                "entity files.",
+                "The pinned RiNALMo Mega and ESM-2 150M weights must be in the Hugging Face hub "
+                "cache. Extraction runs offline, embeds the table's entities once into "
+                "inputs/pair_entities/ and records the result in extraction.json.",
+                "New fit evidence belongs under outputs/pair-variants-newton/ and logs under "
+                "outputs/logs/. Preparation updates manage source files only; the staged table, "
+                "caches and outputs remain outside the update inventory.",
+            ],
+            "verify": [
+                "python -B run_pair_variants.py --verify-only",
+                "python -B run_pair_variants.py --verify-table --table npinter-matched",
+                "python -B run_pair_variants.py --verify-inputs --table npinter-matched",
+            ],
+        }
     if recipe == "pair_tables":
         return {
             "packaged": [
