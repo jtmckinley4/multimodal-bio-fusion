@@ -1806,3 +1806,17 @@ Mina's comment on the December 1 deck asked why the gate study ran on E. coli an
 **Checks.** In the virtual machine on Julian's computer under Python 3.13.18, all 33 fungal references the study reads, the three singles, the codon-grid RNA single, concatenation and MIL gated for both encoder combinations at three seeds, were read from the repository copy and passed the reader's recorded-identity checks; the comparison with present caches was not exercised. `test_controlled_notebooks.py`, `test_arcc_fusion_studies.py`, `test_arcc_fusion_package.py`, `test_arcc_fusion_inputs.py`, `test_stage4_saved_results.py` and `test_notebook_reorganization.py` ran 76 checks and all pass, with three notebook checks updated from the two-benchmark panel to three and one added for the declared panel.
 
 **Limits.** Nothing has run. Diagnostics need the fungal MIL gated best-weight files, which are on Newton and not in the repository. The saved three-seed report covers two benchmarks; a report that includes fungal expression needs a new destination, because the notebook preserves a completed report that differs. Not committed.
+
+## 2026-12-07 The stage guides name every Newton run
+
+Julian asked on December 7, in the project's assistant conversation, whether the four-stage organization still held once the work moved to Newton. It does: a Newton recipe launches a Stage 3 or Stage 4 experiment and is not a stage. Two runs were reachable only through `execution/arcc/`, and one table was out of date.
+
+**What changed.** The Stage 4 guide gained a section for the prediction heads and one for RiNALMo Micro and Giga on E. coli, a row for each in its table of investigations, and a table that maps Mina's requests outside the eight protocol steps to their notebook or guide and their recipe. The Stage 3 guide's GTEx paragraph names the interleaved recipe and its matched cross-attention reference in place of a statement that nothing is fitted. The repository structure table in the main README lists all nine recipes.
+
+**Checks.** The relative links and heading anchors added to the three files were resolved against the working tree. `test_notebook_reorganization.py` and `test_stage4_saved_results.py`, 23 checks, pass.
+
+**Limits.** The prediction heads and the RiNALMo sizes have no reading notebook; both guides say so. No returned fit was read for any statement in these edits. Not committed.
+
+## 2026-12-07 Slide 10 of the December 9 deck defines the anchor and each row of its figure
+
+Mina asked what the anchor is and asked that the anchor slide be checked. On slide 10 of the December 9 deck (`docs/notes/Slides/Mina_Progress_2026-12-09.pptx`) the block under the figure, "What the anchor is", became "What the anchor is, and what each row does". It defines the anchor and each row of the figure: projected anchor alone, mixer with no attention, attention with no skip, attention with skip, and the sequence-level and position-wise gates. The speaker notes gained the same definitions at more length. The definitions were read from `Code/shared_code/fusion/controlled_models.py` and the Stage 4 guide. The sentence comparing all-to-all attention with anchor-only attention on CoV-Vac left the slide body; its numbers are in the table beside it and the sentence remains in the notes. No number changed, no slide was added, and nothing was run.
