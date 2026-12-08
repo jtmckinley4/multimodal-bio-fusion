@@ -1,0 +1,75 @@
+{
+  "schema": "gtex-mamba-newton.run.v1",
+  "design": "interleaved_mamba",
+  "source_snapshot_sha256": "50329ac97edc84c7d2a19d7e533ea6eef8c386c5f5343b45a6ddfe5676c98430",
+  "pilot_sha256": "0aff4b2ae85d26fa438fc54f092d3309e923da3c5b9ea5ec1d13003d6281ba57",
+  "extraction": {
+    "schema": "gtex-mamba-newton.extraction.v1",
+    "crop": {
+      "dna": null,
+      "rna": 12000,
+      "prot": 1022
+    },
+    "streams": {
+      "dna": {
+        "encoder": "ntv2_100m",
+        "rows": 2000,
+        "width": 512,
+        "cropped_rows": 0,
+        "crop": null,
+        "estimated_content_tokens": 1000,
+        "extracted": true
+      },
+      "rna": {
+        "encoder": "ntv2_100m",
+        "rows": 2000,
+        "width": 512,
+        "cropped_rows": 11,
+        "crop": 12000,
+        "estimated_content_tokens": 2000,
+        "extracted": true
+      },
+      "prot": {
+        "encoder": "esm2_150m",
+        "rows": 2000,
+        "width": 640,
+        "cropped_rows": 124,
+        "crop": 1022,
+        "estimated_content_tokens": 1022,
+        "extracted": true
+      }
+    }
+  },
+  "settings": {
+    "lr": 3e-05,
+    "weight_decay": 1e-05,
+    "batch_size": 16,
+    "max_epochs": 500,
+    "early_stopping_patience": 20,
+    "plateau_patience": 5,
+    "entropy_lambda": 0.0,
+    "channels": 100,
+    "tconv": "appendix"
+  },
+  "schedule": {
+    "n_heads": 8,
+    "budget": 300000000,
+    "val_fraction": 0.05
+  },
+  "variants": [
+    "dna+rna+prot@interleaved_mamba",
+    "dna+rna@interleaved_mamba",
+    "dna+prot@interleaved_mamba",
+    "rna+prot@interleaved_mamba",
+    "rna+prot"
+  ],
+  "gpu": "NVIDIA H100 PCIe",
+  "cuda": "12.6",
+  "python": "3.11.18",
+  "packages": {
+    "numpy": "2.3.5",
+    "pandas": "3.1.1",
+    "scipy": "1.16.3",
+    "torch": "2.10.0+cu126"
+  }
+}

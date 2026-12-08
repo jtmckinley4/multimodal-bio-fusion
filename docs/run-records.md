@@ -1844,3 +1844,15 @@ Julian asked on December 7, in the project's assistant conversation, for the cod
 **Checks.** In the virtual machine on Julian's computer under Python 3.13: the twelve checks of `test_fusion_variants.py` and the nine of `test_arcc_fusion_variants.py` pass, the second including a CPU run of the packaged launcher that fits all seven variants and reads them back.
 
 **Limits.** No variant has run on real data or on a GPU. The bidirectional variant's cost on mRNA stability is not measured. No reading notebook exists. The other three requests, the E. coli anchor correction, the interleaved Mamba changes and the gates on grouped stability, are not written. Not committed.
+
+## 2026-12-07 First returns from Julian's Newton runs: GTEx, ROBIN and the prediction heads
+
+Julian downloaded the result records, without weights, from three Newton workspaces on December 7. They were read from `Claude outputs/newton_returns/` and the complete sets were copied into the repository.
+
+**What came back.** The GTEx interleaved Mamba, 15 fits, in `Code/stage3/results/newton_gtex_mamba/`. The ROBIN binary table `robin-rna`, 54 fits, in `Code/stage4/results/newton_pair_tables/robin-rna/`. The prediction heads on four of five benchmark sets, 180 fits, in `Code/stage4/results/newton_prediction_heads/`. Not copied because they are incomplete: mRNA stability under the prediction heads, 57 fits at two seeds or fewer, and the ROBIN signal table, 17 of 54 fits.
+
+**What the means show, with no paired interval yet.** On the GTEx pilot interleaved Mamba is within 0.014 test Spearman of cross-attention on all four stream sets, and its three seeds differ by up to 0.05. On ROBIN binding the compound alone scores as high as any fusion model on every split, and with the RNA held out the training-label baseline, 0.737 average precision, matches interleaved Mamba, 0.736, and is above the rest. On the ROBIN signal with the RNA held out the training-label baseline scores 0.572 Spearman against 0.174 for the highest model. Under the replacement prediction heads the TextCNN with mean and max pooling scores highest or level on every set, and the gap between the fused model and the highest single encoder stays small under it: 0.012 on CoV-Vac, 0.007 on E. coli with mRNA-FM and 0.006 to 0.014 on fungal expression. Attention pooling and the mean readout score lower on CoV-Vac for every arm.
+
+**What changed in the deck.** Slides 30 and 31 of the December 9 deck carry the ROBIN and GTEx means in the slots that read pending, and their titles state the reading. Slide 29, the prediction heads, still reads pending: its columns are the plan's fusion gain and its interval, which need `prediction_head_report.py` and the saved TextCNN reference fits, and have not been computed.
+
+**Limits.** Every number in this entry is a mean of test scores. The single encoder named highest was chosen on the test means here, not on validation as the report requires. Not committed.

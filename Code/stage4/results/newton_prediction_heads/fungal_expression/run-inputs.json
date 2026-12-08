@@ -1,0 +1,250 @@
+{
+  "schema": "prediction-heads-newton.run.v1",
+  "set": "fungal_expression",
+  "benchmark": "fungal_expression",
+  "source_snapshot_sha256": "6b49c5d234bf3cda3ef9ce1d128e84d47cfa4b37ef5d7d6e0459c50a581091e8",
+  "dataset_sha256": "633cbf07bdfc8c4367957c57e53e47ecbfe05653b05d4ae0026e2e5a51e0dc92",
+  "encoders": {
+    "dna": "ntv2_100m",
+    "rna": "rnafm",
+    "prot": "esm2_8m"
+  },
+  "caches": {
+    "dna": {
+      "shard_version": 1,
+      "encoder": "ntv2_100m",
+      "checkpoint": "InstaDeepAI/nucleotide-transformer-v2-100m-multi-species",
+      "revision": "f34324c6fde36a4f635f0f1f06cac5d25acd6798",
+      "max_len": 2048,
+      "dtype": "float16",
+      "n_sequences": 3138,
+      "chunk_size": 256,
+      "n_shards": 13,
+      "input_sha256": "61b2b2cc227aab0ab4a46a5269758ed631c0294b1d51ab1b89f6e240c819d972",
+      "width": 512,
+      "array_dtype": "<f2",
+      "shards": [
+        {
+          "name": "shard_00000.npz",
+          "sha256": "fbd470100a7253fe11369e8f88c321b30b408e8bf49b054e621b069272070b7f"
+        },
+        {
+          "name": "shard_00001.npz",
+          "sha256": "2a7b4d6ef30effebd98558ace259d755da6aa1ebac12ed769ccde38dd8b2fad1"
+        },
+        {
+          "name": "shard_00002.npz",
+          "sha256": "1ca1e37ec432c0e2ce79c478f2de6cd6b1b52c3ff071fdb513a2131110874c25"
+        },
+        {
+          "name": "shard_00003.npz",
+          "sha256": "466f10f17ed58d6e22ab2d5a81babd802b86e129e5c3f8698850982bc2f5b02a"
+        },
+        {
+          "name": "shard_00004.npz",
+          "sha256": "f56566b59be150026d785eb3f525874b8993d3d8e05397df5c2cd70407c77b2f"
+        },
+        {
+          "name": "shard_00005.npz",
+          "sha256": "d659a83e3dbe8c8451b0ab871024c28ab01889065dbe4e0f09b810ad27d5fa5a"
+        },
+        {
+          "name": "shard_00006.npz",
+          "sha256": "817ca7dfc03d7cb0ac9b301ce0d1c5d294d1f309d7de6e0efc4fbacd5ea9ef5e"
+        },
+        {
+          "name": "shard_00007.npz",
+          "sha256": "1d8904a6db5319ce5136c5e783203f93cfaa2d3b1844f367bcd30adb8495f081"
+        },
+        {
+          "name": "shard_00008.npz",
+          "sha256": "6aeeb11794a8c152899a5f366ef21f47fad3e3ca0cf68ff05cabea822998fc9b"
+        },
+        {
+          "name": "shard_00009.npz",
+          "sha256": "b0c52e6c977f5ad3f9556f2f70f5fd5d515fa5a765cfafa22039e6f52160bfd7"
+        },
+        {
+          "name": "shard_00010.npz",
+          "sha256": "3bcff16f7423c3afd20482d72c67ebf2485dfe31b403001c88688492cf31fc00"
+        },
+        {
+          "name": "shard_00011.npz",
+          "sha256": "a0d00d4b1950c2d39079369c5fbff47ec122e6a3beffe39730790ef1c6d656c4"
+        },
+        {
+          "name": "shard_00012.npz",
+          "sha256": "6391d5a46efb58bb4963e36c2bd8dbb666476f7daf11723e166a8e1f03f8fdea"
+        }
+      ]
+    },
+    "rna": {
+      "shard_version": 1,
+      "encoder": "rnafm",
+      "checkpoint": "multimolecule/rnafm",
+      "revision": "",
+      "max_len": 1024,
+      "dtype": "float16",
+      "n_sequences": 3138,
+      "chunk_size": 256,
+      "n_shards": 13,
+      "input_sha256": "be62ca949c397582d3169c619fe21dacac46244f4e1050222215a474dd02ecc9",
+      "width": 640,
+      "array_dtype": "<f2",
+      "shards": [
+        {
+          "name": "shard_00000.npz",
+          "sha256": "dbf46157eed8b1d550af781cb702726b4ed8259249bda667a79b3eccbd56fec8"
+        },
+        {
+          "name": "shard_00001.npz",
+          "sha256": "dd3abf4de8ce99bbbd7bb8fc36fa91668ba35299c31c696fee171f2774b403da"
+        },
+        {
+          "name": "shard_00002.npz",
+          "sha256": "fd6e092d22af57b1b43dde9e7c792af29406e500ecee5d5a625cf85544d8edf2"
+        },
+        {
+          "name": "shard_00003.npz",
+          "sha256": "2e04999aba7f791cfd0d0ab5938f29a71b907b2a1d8c5b681ec6831dbd6126c5"
+        },
+        {
+          "name": "shard_00004.npz",
+          "sha256": "771cd951dc403fd479c8c41608b9b3a96ea43fea91a586ec4c698820111d78e6"
+        },
+        {
+          "name": "shard_00005.npz",
+          "sha256": "b534b3047b2500dbfcdcc661cbbf46c681bebac5b2427a6ab9cda6e87bd8a397"
+        },
+        {
+          "name": "shard_00006.npz",
+          "sha256": "042cef3268fa9fc015169f51c9f228e8f016054feb574fc4eebb75b58625067c"
+        },
+        {
+          "name": "shard_00007.npz",
+          "sha256": "830065f3c42abcad17b291b3a6e7046f470c643a18bf2f340573b462dbb2491c"
+        },
+        {
+          "name": "shard_00008.npz",
+          "sha256": "b78176eb7bbbb59d749f4dc4531b3573977c004db0ec3042e66cd76dd30dd259"
+        },
+        {
+          "name": "shard_00009.npz",
+          "sha256": "893b48042e68f794257dd77ef2c3a79a7dbfe71f49856086180ca89219710e3a"
+        },
+        {
+          "name": "shard_00010.npz",
+          "sha256": "f64c7223cd12beeb4403d395d425e55496b2bfaebcdc8e981c6ed57314911cec"
+        },
+        {
+          "name": "shard_00011.npz",
+          "sha256": "829d0eceff31c95d59a0de2c9f8cf9873d285e14d5daf66d30f3cacb5d93fc4f"
+        },
+        {
+          "name": "shard_00012.npz",
+          "sha256": "2724936a75e0972476adc74d7a583f817110392d1b1ecfe1b5e75b30060c1d0f"
+        }
+      ]
+    },
+    "prot": {
+      "shard_version": 1,
+      "encoder": "esm2_8m",
+      "checkpoint": "facebook/esm2_t6_8M_UR50D",
+      "revision": "",
+      "max_len": 1024,
+      "dtype": "float16",
+      "n_sequences": 3138,
+      "chunk_size": 256,
+      "n_shards": 13,
+      "input_sha256": "4b935a2a4cdedbb12477872f8ae27c85add58c1ef04c024b458413be8952bfb3",
+      "width": 320,
+      "array_dtype": "<f2",
+      "shards": [
+        {
+          "name": "shard_00000.npz",
+          "sha256": "dde6e78802237aecd738be177c3524630182829e29affeded5dda5aab1f25128"
+        },
+        {
+          "name": "shard_00001.npz",
+          "sha256": "f54a7d8943ea8a0a911be67ca4bb6b9a58aae492f75f1743e927b5f2ce5dbf4c"
+        },
+        {
+          "name": "shard_00002.npz",
+          "sha256": "a18765ccc4581d39fd4903d324670d77c9dfd48e0fb03f868b52f24ea51bdea9"
+        },
+        {
+          "name": "shard_00003.npz",
+          "sha256": "26f3e29ec18683b5a4adc92fc36cf075842b49dd24af96226121cccd015d45a0"
+        },
+        {
+          "name": "shard_00004.npz",
+          "sha256": "8f96aa87ec0dde740f490c9424d9b54afa7af42e6e2bbbd6d176c52e5ae64c66"
+        },
+        {
+          "name": "shard_00005.npz",
+          "sha256": "1d40ea994607edaf328f0f56fa2f20b27fdc95bca5e2f78b6f44e77b0181918a"
+        },
+        {
+          "name": "shard_00006.npz",
+          "sha256": "dfa3fd8a1c5ca319c66e6d8acd8b0110cd390b28ab750805cf5a1a19864aa2a7"
+        },
+        {
+          "name": "shard_00007.npz",
+          "sha256": "7d788f84c0b99ba7c876b057b1c62703fea36a02db929686cec3407cd4dc5615"
+        },
+        {
+          "name": "shard_00008.npz",
+          "sha256": "baec39e7498963d48c34d30d42e7612e0a00f5717fae1614ff19ff86de285700"
+        },
+        {
+          "name": "shard_00009.npz",
+          "sha256": "4ec527b999fb48f1e99af1d3ef212e21dcc66247ca025f04cbf7d2ea76796991"
+        },
+        {
+          "name": "shard_00010.npz",
+          "sha256": "ef86a1a4fc7015fd10a7039463b82711e71909db4decd5729c644a8a938b3da9"
+        },
+        {
+          "name": "shard_00011.npz",
+          "sha256": "a5a84d533a1772bb9ec61e868a249ae0354cbe96a46ade58b087d69fc22dd8f0"
+        },
+        {
+          "name": "shard_00012.npz",
+          "sha256": "0cfbb04e31b9d04566eafcfd5690cfe5acf14a3f6820a60eb78660a1318617ea"
+        }
+      ]
+    }
+  },
+  "settings": {
+    "lr": 3e-05,
+    "weight_decay": 1e-05,
+    "batch_size": 32,
+    "max_epochs": 500,
+    "early_stopping_patience": 20,
+    "plateau_patience": 5,
+    "entropy_lambda": 0.0,
+    "channels": 100,
+    "tconv": "equation"
+  },
+  "arms": [
+    "cross",
+    "unimodal:dna",
+    "unimodal:rna",
+    "unimodal:prot"
+  ],
+  "heads": [
+    "attention_pooling",
+    "textcnn_mean",
+    "textcnn_mean_max",
+    "mean_readout"
+  ],
+  "gpu": "NVIDIA H100 PCIe",
+  "cuda": "12.6",
+  "python": "3.11.18",
+  "packages": {
+    "numpy": "2.3.5",
+    "pandas": "3.1.1",
+    "scipy": "1.16.3",
+    "torch": "2.10.0+cu126"
+  }
+}

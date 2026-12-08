@@ -1,0 +1,170 @@
+{
+  "schema": "pair-tables-newton.run.v1",
+  "table": {
+    "name": "robin-rna",
+    "kind": "binding",
+    "modalities": {
+      "left": "rna",
+      "right": "ligand"
+    },
+    "pairs": 6812,
+    "entities": {
+      "left": 25,
+      "right": 4726
+    },
+    "provenance": {
+      "measured_positive": 3406,
+      "measured_negative": 3406
+    },
+    "pairs_sha256": "323999fcb69052321d12c81b09ed039a26073749519c90de6487a3e382823646"
+  },
+  "source_snapshot_sha256": "144cf32d378b60157d730caa5e02f9a15502f56b043e2b4439f474d21c35f6d8",
+  "cache_sha256": {
+    "inputs/pair_entities/robin-rna/left__rna__rinalmo/entities.json": "0127a0e83c41ba8437a49f689b52b72990cc38704c5f978cb6de8b82adea6b53",
+    "inputs/pair_entities/robin-rna/left__rna__rinalmo/shard-00000.npz": "3483a9e754458e19725378b1a96bfb30e120821076a2d46deb070858f90aa2ac",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/entities.json": "2c5700d476b92de62cbf2cc00fa6b8b39866889988f12b7a90d9bef62d8a621c",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00000.npz": "b1500edfd023df7c30caad26abeb15757fb19d2dafb08efd07c030b526d848d5",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00001.npz": "7bf9602622be2bcc6576893bbd593bc7bd8f61a1e3352097ff7c4d208c56b25d",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00002.npz": "2f3104308459677dcece3fe099922c16571ea83c1b9cc320d86575694ac0f87f",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00003.npz": "678cf7ee7371b76fd9b484d35a00a774bc58465cd68c4a4e7e254d51fb4b25b5",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00004.npz": "d99c82d103fa593d1cbed5c387e102016c590111391ad713a04c6bf213d50428",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00005.npz": "a58ea86071fb265c9843145568f91da0a2e28e436d641e4911979f7f568c8c62",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00006.npz": "1acaae6983451e3754e4cf7dfee51861d458eaa2ad058b57f2c29c2c3613a8d5",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00007.npz": "9696d9c6d72ad784b10cf771d1ffbbeb3195bc4e91bbf1a173f2d1e3f5f09e20",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00008.npz": "edde899bba0b52bb62450167189887e3b01d99839d8381c4abb7699ff1205ffa",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00009.npz": "68c4596a23902a98cf7d6118a83899bc78eb7bdb0c3880d17bef111201d386c9",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00010.npz": "21c165b888e80e9748c314206b2f6faaae0ced17ae5ca6900b4209efbf352c49",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00011.npz": "c0dce425a369213ccc783927b12d4a13964e1c7d511fd273231df9d61ac1942b",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00012.npz": "0fda0f8e64b19ad07a8cae8a3dafe4fbe43131946596ad199bc31b33bf5ac6df",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00013.npz": "48cc298b0b3f46fe9f71f0093d56402429bd254a67f452d372d5d23afe2a038b",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00014.npz": "684f25e3324df822fe6ac7e0cbf3b9d08ebac2e7c8a8686b096365b930defa31",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00015.npz": "33666be1589a1b79ddab5a67d89904da19b0ec6ec74a530cde05f823b18e7587",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00016.npz": "0736526cd3f6322fb89662d8043f4bb55a0055c2b67fadd261e2c1f442b2e209",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00017.npz": "27b976789db408824a7943c0991c4281d43c3d4bfcade4f3b894a7d3bba08045",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00018.npz": "29a2ebcdc593dac3ea52847ad6a5d35654cb6fa75604e3874086703ebc1b87d7",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00019.npz": "e45620349e86f37fb9a6eeb0657ccbdd8e6172e10d4802024d1d3e3bdfb03e27",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00020.npz": "1b3488f56058b02d2b1611a3a87e9090c4970fd34b5dabc67f77497a39966564",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00021.npz": "c270e8e12b1001df87ed8962d35acd776d0a8d315e785e96fd36c179e0fe7335",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00022.npz": "993fca97d43a23478a56dbe05ac0b4f94a2c4904f527b287081dbee320334ad7",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00023.npz": "e24a609d4dda3b46b6920413198bdab8884470f9289076ac57c1173e34bf4c97",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00024.npz": "98d5ca7b78cefd4bbddccb7cbde2e9093f26a3d99220604018adc9b1bd0e02cc",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00025.npz": "737f2d387fd79cb36c2689b9e53f3206c0afe6e3aec6be27572f3832e276456f",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00026.npz": "953d028929f23f57e6793611532e0826c8f143a1dd2fddc94554a9b633f1774f",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00027.npz": "0023a55601f7b08f2f7a283fba6269927d7f8f5c6f4acb21221697259edd60e5",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00028.npz": "2287aa666b38c289a69c759b3aa5474d22e2f482defe7d41ce4bc237596eb1af",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00029.npz": "0a5958079f596ea53c9e7f6cc27c3f4b709b27d8acf82c5fdbcea5bc9793d61f",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00030.npz": "96f373deeef6049205607930d368ee216ff313e9b5bd560e97d9e40515f4331f",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00031.npz": "6200431385bee511c77c5b8765291fcaa622eb6a3c301781a89fe6421fe9d894",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00032.npz": "21f85fd3c8c85ee90f19bcf133787d723a76966d0b8636d386730f46e0c8230b",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00033.npz": "e9452f231c67ab3f2aacf6684f55076b28e6fbe6c379a340b740f31bb439d464",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00034.npz": "64bd32d16f042c5088dfc7906195a73e78cdcf3ce37b04f83ee77ba4118cab88",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00035.npz": "a7dab306d4ef88ed9f2305faf49e2bd3fa93f8ead39885d6176efeafef2a84e0",
+    "inputs/pair_entities/robin-rna/right__ligand__chemberta/shard-00036.npz": "ffbd2f6cd8e4a16aecf3b7919076c940d85879e93edbfe3a63e2e09dfd8fccb8",
+    "inputs/pair_entities/robin-rna/extraction.json": "81f122e7fa58beb9bbcbf915dd554067a0a10db64ff61e6b69d720c03dc415f7"
+  },
+  "caches": {
+    "left": {
+      "modality": "rna",
+      "encoder": "rinalmo",
+      "revision": "5e3a682eb856148fe81f12a25301962c9ffaf0ed",
+      "width": 640,
+      "token_limit": 1022,
+      "entities": 25,
+      "at_token_limit": 0,
+      "input_sha256": "fefe006fd44b33d0e120560dd7c9b8a2eed87aadce29c83b4d75c26b89e691b3"
+    },
+    "right": {
+      "modality": "ligand",
+      "encoder": "chemberta",
+      "revision": "ed8a5374f2024ec8da53760af91a33fb8f6a15ff",
+      "width": 384,
+      "token_limit": 510,
+      "entities": 4726,
+      "at_token_limit": 0,
+      "input_sha256": "94199f424b571c6ee9c06097f1cf2aea0b90652fae40095ef080d2bfc0450b3a"
+    }
+  },
+  "splits": {
+    "left": {
+      "held_out": "left",
+      "seed": 42,
+      "ratios": [
+        0.7,
+        0.15,
+        0.15
+      ],
+      "dropped": 0,
+      "rows": {
+        "train": 4630,
+        "val": 1064,
+        "test": 1118
+      },
+      "indices_sha256": {
+        "train": "501dad975add1370ae2b1319b4fd4288a668ebba02157a84f06fb056a4117ebe",
+        "val": "2c3d3afe57e5a024a5d5d84ea7b4895e34ca4c6775d6a9d3071ce7221050afcd",
+        "test": "c73a3acc85c606c4635ccf036762a4b947559f6cff1179d6d58b4f0cd07ed7e7"
+      }
+    },
+    "right": {
+      "held_out": "right",
+      "seed": 42,
+      "ratios": [
+        0.7,
+        0.15,
+        0.15
+      ],
+      "dropped": 0,
+      "rows": {
+        "train": 4742,
+        "val": 1080,
+        "test": 990
+      },
+      "indices_sha256": {
+        "train": "129c206e4dab593ee220847bb936c63bb2c8d6f8b5f1c0ee8fd3f7d6a33ef745",
+        "val": "2b2dec42b03867c5d3bda172d44404b3cbbe3980e5ab44d64ee2975297a37dc4",
+        "test": "1b6ae6a8a618270381fca0ffc1ce09f9d72ff5eb4155d2aebc55c8062d99c2be"
+      }
+    },
+    "both": {
+      "held_out": "both",
+      "seed": 42,
+      "ratios": [
+        0.7,
+        0.15,
+        0.15
+      ],
+      "dropped": 3306,
+      "rows": {
+        "train": 3171,
+        "val": 169,
+        "test": 166
+      },
+      "indices_sha256": {
+        "train": "99f5c0ff550c1b4c526670568f56289a92bcfc58274d4544082e0febc1dd917f",
+        "val": "69b9a54a08d5195956227fbb5b24ef74cefd54faf2a4a82d03bea9b575deaa61",
+        "test": "8fda66a8efd1c9772158a80a3d56687b2185bdbfda0096391492eeb6128f2868"
+      }
+    }
+  },
+  "config": {
+    "lr": 0.001,
+    "weight_decay": 1e-05,
+    "batch_size": 32,
+    "max_epochs": 50,
+    "early_stopping_patience": 5,
+    "max_tokens": 1024,
+    "positive_weight": "balanced",
+    "selection_metric": null,
+    "microbatch": 8
+  },
+  "gpu": "NVIDIA H100 PCIe",
+  "cuda": "12.6",
+  "python": "3.11.18",
+  "packages": {
+    "numpy": "2.3.5",
+    "pandas": "3.1.1",
+    "scipy": "1.16.3",
+    "scikit-learn": "1.9.1",
+    "torch": "2.10.0+cu126"
+  }
+}
