@@ -95,13 +95,13 @@ For sequence preparation and feature construction, see [From sequences to predic
 
 | Term | Meaning in this project |
 | --- | --- |
-| Meeting deck | The slide file for one advisor meeting, named by the meeting date, such as `docs/notes/Slides/Mina_Progress_2026-12-09.pptx`. Say **the December 9 deck**. A deck shows the evidence available on its date and is not a live result inventory. Mina’s comments on a deck are stored in the file as PowerPoint comments and refer to its slide numbers. |
+| Meeting deck | The slide file for one advisor meeting, named by the meeting date, such as `docs/meetings/Mina_Progress_2026-12-09.pptx`. Say **the December 9 deck**. A deck shows the evidence available on its date and is not a live result inventory. Mina’s comments on a deck are stored in the file as PowerPoint comments and refer to its slide numbers. |
 | Short and in-depth manuscripts | Two dated LaTeX drafts of the same work in `docs/notes/`. `overleaf_short_YYYY-MM-DD.tex` is the brief version Mina reads. `overleaf_indepth_YYYY-MM-DD.tex` is the full version with the reasoning. Each is copied into its Overleaf project by hand. Name the version and date when citing one. |
-| Manuscript figure and slide-size figure | The shared figure set is in `docs/notes/figures/figures_overleaf/`. A manuscript figure is exported as PDF and PNG. A slide-size figure is a PNG with the suffix `_slide`. The generator scripts in `docs/notes/figures/` draw both from the same saved reports. Reuse this set in a deck before drawing a new figure. |
+| Manuscript figure and slide-size figure | The shared figure set is in `docs/manuscript/figures_overleaf/`. A manuscript figure is exported as PDF and PNG. A slide-size figure is a PNG with the suffix `_slide`. The generator scripts in `docs/manuscript/figure-sources/` draw both from the same saved reports. Reuse this set in a deck before drawing a new figure. |
 
 ## Replaced labels
 
-These earlier labels appear in older figures, tables, and notes. Use the current term in new work. The [figure label check](tests/test_figure_labels.py) reads the first column and fails when a figure script in `docs/notes/figures/` draws one of them, so keep one label, or several separated by semicolons, in each cell. Keep an earlier label where it quotes a comment, a published name, or a stored key.
+These earlier labels appear in older figures, tables, and notes. Use the current term in new work. The [figure label check](tests/test_figure_labels.py) reads the first column and fails when a figure script in `docs/manuscript/figure-sources/` draws one of them, so keep one label, or several separated by semicolons, in each cell. Keep an earlier label where it quotes a comment, a published name, or a stored key.
 
 | Earlier label | Use instead |
 | --- | --- |

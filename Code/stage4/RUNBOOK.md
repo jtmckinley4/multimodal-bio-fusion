@@ -195,9 +195,9 @@ Correction now uses `row_shuffle_v1`: each donor row appears once within its per
 
 Shared project imports in the gate and attention notebooks follow path setup. Region-Aware Fusion validates the retained cohort at each fit or diagnostics boundary and checks for compatible completed fits before constructing loaders or models.
 
-The [Step 6 input reports](results/decision_inspections/20261117_pre_newton/regions/README.md) describe the candidate cohorts and splits, mixed homology/gene grouping, separate RNA windows, storage and mask perturbation. The team’s controls for D and E preserve each model’s readout and CDS availability while changing its gate. A native protein-only fit is also eligible for the validation-selected single-encoder reference. The legacy unrestricted-query attention key continues to identify its original operation. See the [control plan](../../docs/research-execution-plan.md#control-repairs-before-newton) for the full comparisons and the [earlier revision record](../../docs/run-records.md#2026-11-17-frequency-preserving-shuffle-and-full-width-control) for the historical design.
+The [Step 6 input reports](results/decision_inspections/20261117_pre_newton/regions/README.md) describe the candidate cohorts and splits, mixed homology/gene grouping, separate RNA windows, storage and mask perturbation. The team’s controls for D and E preserve each model’s readout and CDS availability while changing its gate. A native protein-only fit is also eligible for the validation-selected single-encoder reference. The legacy unrestricted-query attention key continues to identify its original operation. See the [control plan](../../docs/planning/research-execution-plan.md#control-repairs-before-newton) for the full comparisons and the [earlier revision record](../../docs/run-records.md#2026-11-17-frequency-preserving-shuffle-and-full-width-control) for the historical design.
 
-Before execution, review the notebook's panel, missing-input inventory, output root and resource budget. The [batch plan](../../docs/research-execution-plan.md) owns human decisions and expansion gates. No new research results were produced by the implementation and synthetic checks.
+Before execution, review the notebook's panel, missing-input inventory, output root and resource budget. The [batch plan](../../docs/planning/research-execution-plan.md) owns human decisions and expansion gates. No new research results were produced by the implementation and synthetic checks.
 
 ## Historical execution snapshots
 
@@ -232,7 +232,7 @@ Coordinate before taking over an assigned run. Separate result folders reduce wr
 
 ### The order
 
-Task IDs refer to the `Gantt` and `Details` sheets in the [research plan](../../docs/Research_Project_Plan_Gantt.xlsx). A task can appear in more than one row because a completed gate, a completed human analysis and an unverified mouse analysis need different next actions. The workbook owns research priorities and scheduled windows; the dependencies here identify files or checks required to run the stated work. For example, LucaOne does not technically require the Phase B sweep to finish, even though the plan places it later.
+Task IDs refer to the `Gantt` and `Details` sheets in the [research plan](../../docs/planning/Research_Project_Plan_Gantt.xlsx). A task can appear in more than one row because a completed gate, a completed human analysis and an unverified mouse analysis need different next actions. The workbook owns research priorities and scheduled windows; the dependencies here identify files or checks required to run the stated work. For example, LucaOne does not technically require the Phase B sweep to finish, even though the plan places it later.
 
 **Complete** means that the stated scope has retained outputs consistent with its run record. It does not mean the whole Gantt task is finished or its scientific conclusions have been accepted. **No local completion evidence** does not establish that work was never attempted on another machine. Dates below come from run records or saved execution output, not file modification times. All rows were checked on October 25.
 

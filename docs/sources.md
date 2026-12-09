@@ -1,6 +1,6 @@
 # Selected sources and readings
 
-Use these readings to revisit useful explanations, evidence, and guidance for the project. Start with the [paper catalog](../Papers/README.md) and [individual reviews](notes/Reviews/) for the biological literature. The catalog identifies retained files, versions, source links, and availability; this page records reading scope and relevance to the project. Add useful research readings here as they arise; group them by the question they help answer.
+Use these readings to revisit useful explanations, evidence, and guidance for the project. Start with the [paper catalog](literature/papers/README.md) and [individual reviews](literature/reviews/) for the biological literature. The catalog identifies retained files, versions, source links, and availability; this page records reading scope and relevance to the project. Add useful research readings here as they arise; group them by the question they help answer.
 
 A citation that already serves a specific claim can stay in its owning page. This index gives reusable readings a route beyond that single use. Selection and annotation guidance lives in the [shared-documentation workflow](../.agents/skills/multimodal-bio-shared-documentation/SKILL.md).
 
@@ -68,7 +68,7 @@ The ARCC guide uses these ideas to carry the local upload folder into the WinSCP
 
 [MLA, Beyond Citation: Describing AI Use in Your Work](https://style.mla.org/describing-ai-use/).
 
-**Why retain it:** It informed the distinction between citing underlying evidence and explaining an assistant's role in the [literature review](<annotated-Literature Review - Biological Foundation Models-2.pdf>), under Preparation and AI Assistance.
+**Why retain it:** It informed the distinction between citing underlying evidence and explaining an assistant's role in the [literature review](<literature/annotated-Literature Review - Biological Foundation Models-2.pdf>), under Preparation and AI Assistance.
 
 **Reading scope and limits:** The editorial guidance was checked on October 5, 2026. It is writing guidance, not biological evidence or a statement of the professor's policy. Its relevance belongs beside the disclosure, separate from the scientific Works Cited.
 
@@ -76,11 +76,11 @@ The ARCC guide uses these ideas to carry the local upload folder into the WinSCP
 
 ### Mina's revised biological fusion protocol
 
-[Biological Foundation-Model Fusion: revised implementation protocol](Biological_Fusion_Plan.docx), November 2026, supplied by Chase as Mina's additional project notes.
+[Biological Foundation-Model Fusion: revised implementation protocol](planning/Biological_Fusion_Plan.docx), November 2026, supplied by Chase as Mina's additional project notes.
 
 **Why retain it.** The [Stage 4 protocol map](../Code/stage4/README.md#organize-the-preparation-notebooks-around-questions) traces Mina’s eight steps to the project notebooks. The protocol’s decision rule makes residual-feature experiments optional and makes Mamba conditional on a measured long-sequence bottleneck, changing the earlier architecture sequence.
 
-**Reading scope and limits, November 10, 2026:** Read the definitions, equations, all eight proposed experiments and final decision rule. The repository copy preserves the supplied document unchanged. It proposes comparisons; it does not establish results, implementation fidelity, compute costs or a finalized experiment matrix. The unnamed “four remaining” candidate gains still need an explicit shortlist. Chase authorized the documentation and planning connections, not execution, in the Stage 5 setup request. The [Gantt/Details workbook](Research_Project_Plan_Gantt.xlsx) records task mappings; the guide distinguishes current evidence from future experiments.
+**Reading scope and limits, November 10, 2026:** Read the definitions, equations, all eight proposed experiments and final decision rule. The repository copy preserves the supplied document unchanged. It proposes comparisons; it does not establish results, implementation fidelity, compute costs or a finalized experiment matrix. The unnamed “four remaining” candidate gains still need an explicit shortlist. Chase authorized the documentation and planning connections, not execution, in the Stage 5 setup request. The [Gantt/Details workbook](planning/Research_Project_Plan_Gantt.xlsx) records task mappings; the guide distinguishes current evidence from future experiments.
 
 **Implementation comparison, November 17, 2026:** Rechecked Steps A.2–A.6 against the prepared notebooks and helpers. Position gates take combined modality features; attention-update gates take the anchor and all auxiliary updates through affine sigmoid maps. Earlier per-stream/nonlinear departures are corrected in the new study code. Mina asks for comparable-capacity controls but does not specify a bottleneck rank. Fold counts, split/control seeds, optimizer settings, context windows and mask-permutation details remain identified project choices. The notebooks now inspect these choices without automatically revising them; no research analysis or training was run in this pass.
 
@@ -88,7 +88,7 @@ The ARCC guide uses these ideas to carry the local upload folder into the WinSCP
 
 [Mélot-Chesnel's research proposal, section 4 and Gantt figure](https://journals.sagepub.com/doi/10.3233/FAIA260562), and [UQ's AGRC7617 proposal assignment](https://course-profiles.uq.edu.au/course-profiles/AGRC7617-62151-7660).
 
-**Why retain them:** These examples informed the September 27 discussion of scheduling research, interpretation, and revision. Their local use is explained in the [Gantt workbook's Details planning notes](Research_Project_Plan_Gantt.xlsx) and the [presentation's speaker notes](Research_Project_Plan_Gantt.pptx).
+**Why retain them:** These examples informed the September 27 discussion of scheduling research, interpretation, and revision. Their local use is explained in the [Gantt workbook's Details planning notes](planning/Research_Project_Plan_Gantt.xlsx) and the [presentation's speaker notes](planning/Research_Project_Plan_Gantt.pptx).
 
 **Reading scope and limits:** Section 4 and the figure caption, plus UQ's proposal/Gantt and AI-feedback passage, were rechecked on October 5, 2026. These examples do not establish CAP6942 deadlines or measured AI time savings; the team's schedule remains its own plan.
 
@@ -104,15 +104,15 @@ UCF ARCC's [cluster documentation](https://arcc.ist.ucf.edu/docs/), [Newton desc
 
 **Use on Newton, November 20, 2026.** Read the remaining-dependency format in `squeue` and dependency updates in `scontrol`. `afterok` waits for successful completion, while `afterany` waits for the job to end. This distinction let the remaining correction seeds become eligible independently after seed 0 succeeded, while the half-life seeds still waited for the native-token trial. Eligible jobs still wait for scheduling priority and available resources. [Slurm queue fields](https://slurm.schedmd.com/squeue.html) · [Slurm job updates](https://slurm.schedmd.com/scontrol.html) · [Newton monitoring guide](../execution/arcc/README.md#monitor-or-retry)
 
-## Papers raised in October 2026 (fusion evaluation, alignment, multi-omics benchmarks)
+## docs/literature/papers raised in October 2026 (fusion evaluation, alignment, multi-omics benchmarks)
 
 Eight papers came in by email on October 9 and 10 (three from Chase, five from Mina). Each is placed by role in the Overleaf related-work table and in Section 6.6 of the project notes; this index records why each is retained.
 
-**Identity and availability check, 19 October 2026:** First pages and abstracts were checked for the seven locally held manuscripts below other than LucaOne. The [paper catalog](../Papers/README.md) records the exact versions, license evidence, five retained PDFs, and the source-only status of COMET and OmniGenome. This check does not replace the dated reading scopes below or constitute a full rereading.
+**Identity and availability check, 19 October 2026:** First pages and abstracts were checked for the seven locally held manuscripts below other than LucaOne. The [paper catalog](literature/papers/README.md) records the exact versions, license evidence, five retained PDFs, and the source-only status of COMET and OmniGenome. This check does not replace the dated reading scopes below or constitute a full rereading.
 
 ### Rheude, Eils and Wild: Fusion or Confusion
 
-[arXiv 2512.22991v3](https://arxiv.org/abs/2512.22991v3), [retained PDF](../Papers/supporting/Fusion_or_Confusion_arxiv_v3.pdf), and the [simple baseline repository](https://github.com/TillmannRheude/simple_mml_baseline).
+[arXiv 2512.22991v3](https://arxiv.org/abs/2512.22991v3), [retained PDF](literature/papers/supporting/Fusion_or_Confusion_arxiv_v3.pdf), and the [simple baseline repository](https://github.com/TillmannRheude/simple_mml_baseline).
 
 **Why retain it:** Nineteen multimodal methods are compared across nine datasets under controlled evaluation. SimBaMM projects modality embeddings, joins their tokens, applies a Transformer self-attention head and produces a task prediction; SimBaMM-CLS uses one token per modality. It is not plain concatenation or a projection-only baseline. The study motivates strong unimodal and fusion baselines without establishing a universal advantage for either. Its clinical and multi-omics datasets also differ from our sequence-derived DNA–RNA–protein inputs.
 
@@ -126,7 +126,7 @@ Section 5.3 gives **six** recommendations: comparable experimental conditions, m
 
 ### mRNABench
 
-[bioRxiv 2025.07.05.662870v1](https://www.biorxiv.org/content/10.1101/2025.07.05.662870v1), [retained PDF](../Papers/supporting/mRNABench_biorxiv_v1.pdf), and the [repository](https://github.com/morrislab/mRNABench).
+[bioRxiv 2025.07.05.662870v1](https://www.biorxiv.org/content/10.1101/2025.07.05.662870v1), [retained PDF](literature/papers/supporting/mRNABench_biorxiv_v1.pdf), and the [repository](https://github.com/morrislab/mRNABench).
 
 **Why retain it:** Ten mature-mRNA datasets and 59 subtasks with homology-aware splits, and evidence that random splits overestimate generalization. Supplies the half-life and translation-efficiency tasks (research plan items 3 and 4) and the grouped evaluation in the common rules.
 
@@ -138,7 +138,7 @@ Section 5.3 gives **six** recommendations: comparable experimental conditions, m
 
 ### Krzakala et al.: MSAlign
 
-[MSAlign: Aligning Molecule and Mass Spectra representations for Metabolite Identification, arXiv 2605.19752v2](https://arxiv.org/abs/2605.19752v2), [retained PDF](../Papers/supporting/MSAlign_arxiv_v2.pdf), and the [repository](https://github.com/KrzakalaPaul/MSAlign-NeurIPS2026).
+[MSAlign: Aligning Molecule and Mass Spectra representations for Metabolite Identification, arXiv 2605.19752v2](https://arxiv.org/abs/2605.19752v2), [retained PDF](literature/papers/supporting/MSAlign_arxiv_v2.pdf), and the [repository](https://github.com/KrzakalaPaul/MSAlign-NeurIPS2026).
 
 **Why retain it:** MSAlign addresses metabolite identification by retrieving molecular structures from tandem mass spectra, aligning representations from frozen DreaMS and MolDeBERTa encoders through learned projections. Its relevance here is methodological: retrieval-based evaluation and the trade-off between leakage prevention and distribution shift when constructing splits. It does not directly validate DNA–RNA–protein alignment. Adapting these ideas to Stage 2 remains a proposed application; this source record does not establish implementation.
 
@@ -150,7 +150,7 @@ Section 5.3 gives **six** recommendations: comparable experimental conditions, m
 
 ### Golkar et al.: MIMIC
 
-[MIMIC: A Generative Multimodal Foundation Model for Biomolecules, arXiv 2604.24506v1](https://arxiv.org/abs/2604.24506v1), [retained PDF](../Papers/supporting/MIMIC_arxiv_v1.pdf), [repository](https://github.com/PolymathicAI/MIMIC), and [model](https://huggingface.co/polymathic-ai/MIMIC).
+[MIMIC: A Generative Multimodal Foundation Model for Biomolecules, arXiv 2604.24506v1](https://arxiv.org/abs/2604.24506v1), [retained PDF](literature/papers/supporting/MIMIC_arxiv_v1.pdf), [repository](https://github.com/PolymathicAI/MIMIC), and [model](https://huggingface.co/polymathic-ai/MIMIC).
 
 **Why retain it:** A generative multimodal model conditioned across biomolecules, evaluated on mRNABench tasks. Motivates the full-transcript tasks; it is not evidence that fusing separately pretrained encoders helps.
 
@@ -160,7 +160,7 @@ Section 5.3 gives **six** recommendations: comparable experimental conditions, m
 
 ### Ren et al.: COMET
 
-[arXiv 2412.10347v1](https://arxiv.org/abs/2412.10347v1). Repository availability is recorded in the [source-only catalog](../Papers/README.md#source-links-without-repository-pdfs).
+[arXiv 2412.10347v1](https://arxiv.org/abs/2412.10347v1). Repository availability is recorded in the [source-only catalog](literature/papers/README.md#source-links-without-repository-pdfs).
 
 **Why retain it:** A benchmark spanning seventeen DNA, RNA, protein, cross-molecule and multi-molecule tasks, with comparisons of individual and combined representations. It supplies candidate tasks and evaluation context, not a fusion architecture. Distinct-molecule comparisons remain proposals until a dataset, inputs and split are explicitly selected; a source entry does not establish that COMET tasks were adopted or run here.
 
@@ -180,7 +180,7 @@ Section 5.3 gives **six** recommendations: comparable experimental conditions, m
 
 ### Chen et al.: Structure-Aligned Protein Language Model
 
-[arXiv 2505.16896v2](https://arxiv.org/abs/2505.16896v2) and [retained PDF](../Papers/supporting/Structure_Aligned_Protein_Language_Model_arxiv_v2.pdf).
+[arXiv 2505.16896v2](https://arxiv.org/abs/2505.16896v2) and [retained PDF](literature/papers/supporting/Structure_Aligned_Protein_Language_Model_arxiv_v2.pdf).
 
 **Why retain it:** Contrastive alignment of a protein language model's residue states to a structure encoder; a different sense of alignment (sequence to structure within one molecule), named in the Overleaf so it is not confused with alignment across molecules; a candidate structure feature for research plan item 6.
 
@@ -188,7 +188,7 @@ Section 5.3 gives **six** recommendations: comparable experimental conditions, m
 
 ### Yang, Chen and Li: OmniGenome
 
-[Bridging Sequence-Structure Alignment in RNA Foundation Models, AAAI 2025 proceedings](https://doi.org/10.1609/aaai.v39i20.35500), by Yang, Chen and Li, introduces OmniGenome. The [arXiv manuscript](https://arxiv.org/abs/2407.11242) is a separate version; the [source-only catalog](../Papers/README.md#source-links-without-repository-pdfs) identifies the proceedings copy checked on 19 October 2026.
+[Bridging Sequence-Structure Alignment in RNA Foundation Models, AAAI 2025 proceedings](https://doi.org/10.1609/aaai.v39i20.35500), by Yang, Chen and Li, introduces OmniGenome. The [arXiv manuscript](https://arxiv.org/abs/2407.11242) is a separate version; the [source-only catalog](literature/papers/README.md#source-links-without-repository-pdfs) identifies the proceedings copy checked on 19 October 2026.
 
 **Why retain it:** OmniGenome connects RNA sequences with secondary-structure representations through bidirectional modeling. Its pretraining uses structures calculated with ViennaRNA, so “structure-aligned” does not mean alignment to experimentally measured structures for every training RNA. It remains a candidate encoder/structure source, not an adopted protein–RNA fusion method.
 
@@ -200,7 +200,7 @@ Section 5.3 gives **six** recommendations: comparable experimental conditions, m
 
 ### Tjandrasuwita et al.: Understanding multimodal representation alignment
 
-[Understanding the Emergence of Multimodal Representation Alignment, ICML 2025](https://proceedings.mlr.press/v267/tjandrasuwita25a.html) and the [retained paper](../Papers/core/Alignment_Theory.pdf).
+[Understanding the Emergence of Multimodal Representation Alignment, ICML 2025](https://proceedings.mlr.press/v267/tjandrasuwita25a.html) and the [retained paper](literature/papers/core/Alignment_Theory.pdf).
 
 **Why retain it:** The paper examines how task-relevant redundancy, uniqueness and modality heterogeneity affect the relationship between representation alignment and performance. This helps interpret why greater agreement need not be better. It does not make high CKA proof of redundancy, low agreement proof of useful uniqueness, or our alignment/error diagnostic equivalent to the paper's across-model analysis.
 
@@ -220,7 +220,7 @@ Section 5.3 gives **six** recommendations: comparable experimental conditions, m
 
 **Why retain them:** BioLangFusion already evaluates token-level attention after codon alignment and selects its sequence-level gated method; codon-level gating alone therefore does not establish a new contribution. Flamingo combines cross-attention with learned layer-specific gates, showing that gating and cross-attention are compatible. Its scalar gates differ from our input-dependent modality weights. Coupled Mamba supplies a separate state-space design; its BRCA experiment uses measured expression, methylation and miRNA features, which differ from the sequence-derived streams here.
 
-**Reading scope and limits, November 1, 2026:** Inspected the named architecture descriptions and ablations and Coupled Mamba's biological benchmark description. These readings qualify the call's proposed gating direction; they do not establish a biological benefit or an adopted architecture. The [paper catalog](../Papers/README.md) previously described Coupled Mamba as the architecture used by BioLangFusion. That description was corrected: BioLangFusion compares concatenation, gated MIL and cross-attention. This was a catalog correction, not a model change. No PDF copies were added.
+**Reading scope and limits, November 1, 2026:** Inspected the named architecture descriptions and ablations and Coupled Mamba's biological benchmark description. These readings qualify the call's proposed gating direction; they do not establish a biological benefit or an adopted architecture. The [paper catalog](literature/papers/README.md) previously described Coupled Mamba as the architecture used by BioLangFusion. That description was corrected: BioLangFusion compares concatenation, gated MIL and cross-attention. This was a catalog correction, not a model change. No PDF copies were added.
 
 **Version reconciliation, November 11, 2026:** The repository's `CoupledMamba.pdf` is the 13-page arXiv:2405.18014v2 preprint dated 29 May 2024, marked under review. The linked NeurIPS 2024 final paper is 25 pages; the personal reading collection contains that final version. They are versions of one work, not interchangeable source files. Name the version used when checking architecture or results; this identity check did not replace either PDF or revalidate the project implementation.
 
@@ -230,7 +230,7 @@ Section 5.3 gives **six** recommendations: comparable experimental conditions, m
 
 **Why retain it:** Mina asked on December 2 whether gates other than softmax and sigmoid, GELU for example, could improve the gated head. This paper replaces the sigmoid of a gated linear unit with other functions, GELU among them, in the Transformer's feed-forward layers. It is a candidate reading of her comment and a possible form for one more gate variant beside the softmax and sigmoid gates of the gate study (`Gantt`/`Details` task 46).
 
-**Reading scope and limits, December 4 and 5, 2026:** Abstract only. That Mina meant this paper is the assistant's guess, asked back in the notes of slide 21 of the [December 9 deck](notes/Slides/Mina_Progress_2026-12-09.pptx). The paper concerns feed-forward layers in language models, not weights over modalities, and does not show that a GELU gate helps fusion. No such gate exists in the code and none is approved. [December 9 deck record](run-records.md#2026-12-05-december-9-deck-answering-the-comments-on-the-december-1-deck)
+**Reading scope and limits, December 4 and 5, 2026:** Abstract only. That Mina meant this paper is the assistant's guess, asked back in the notes of slide 21 of the [December 9 deck](meetings/Mina_Progress_2026-12-09.pptx). The paper concerns feed-forward layers in language models, not weights over modalities, and does not show that a GELU gate helps fusion. No such gate exists in the code and none is approved. [December 9 deck record](run-records.md#2026-12-05-december-9-deck-answering-the-comments-on-the-december-1-deck)
 
 ### Peng et al.: Balanced multimodal learning
 
@@ -260,7 +260,7 @@ Section 5.3 gives **six** recommendations: comparable experimental conditions, m
 
 ### IsoFormer dataset and model cards
 
-**Source figures in the reproduction notebook.** [Fuller reproduction is deferred](../Code/stage4/RUNBOOK.md#isoformer-reproduction-specification); its preparation notebook and detailed specification are private material, not supplied with this checkout. Their mentions below record earlier decisions and source influence. During preparation, the notebook used the authors' [Figure 2](https://proceedings.neurips.cc/paper_files/paper/2024/file/8f6b3692297e49e5d5c91ba00281379c-Paper-Conference.pdf#page=5) (p. 5) to connect isoform biology to expression prediction and [Figure 1](https://proceedings.neurips.cc/paper_files/paper/2024/file/8f6b3692297e49e5d5c91ba00281379c-Paper-Conference.pdf#page=2) (p. 2) to explain the aggregation module. Both were visually checked and cropped directly from the [retained final paper](../Papers/core/Multi-Modal-Transfer-Learning.pdf), also available from [NeurIPS](https://proceedings.neurips.cc/paper_files/paper/2024/file/8f6b3692297e49e5d5c91ba00281379c-Paper-Conference.pdf). The artwork and labels were not redrawn; each PNG records the source URL, PDF SHA-256, page, crop bounds and rendering scale in its metadata. The notebook distinguishes the paper's general three-stream diagram from the released configuration's DNA-only update/pooling path. These images explain the source architecture, not an executed reproduction.
+**Source figures in the reproduction notebook.** [Fuller reproduction is deferred](../Code/stage4/RUNBOOK.md#isoformer-reproduction-specification); its preparation notebook and detailed specification are private material, not supplied with this checkout. Their mentions below record earlier decisions and source influence. During preparation, the notebook used the authors' [Figure 2](https://proceedings.neurips.cc/paper_files/paper/2024/file/8f6b3692297e49e5d5c91ba00281379c-Paper-Conference.pdf#page=5) (p. 5) to connect isoform biology to expression prediction and [Figure 1](https://proceedings.neurips.cc/paper_files/paper/2024/file/8f6b3692297e49e5d5c91ba00281379c-Paper-Conference.pdf#page=2) (p. 2) to explain the aggregation module. Both were visually checked and cropped directly from the [retained final paper](literature/papers/core/Multi-Modal-Transfer-Learning.pdf), also available from [NeurIPS](https://proceedings.neurips.cc/paper_files/paper/2024/file/8f6b3692297e49e5d5c91ba00281379c-Paper-Conference.pdf). The artwork and labels were not redrawn; each PNG records the source URL, PDF SHA-256, page, crop bounds and rendering scale in its metadata. The notebook distinguishes the paper's general three-stream diagram from the released configuration's DNA-only update/pooling path. These images explain the source architecture, not an executed reproduction.
 
 **Matched fusion comparison, November 20, 2026.** Read BioLangFusion's fusion methods, IsoFormer's aggregation description and the released forward pass. BLF concatenation joins features at each aligned codon. Its joint attention lets each modality read a shared context. IsoFormer's released model updates DNA from RNA, then uses that updated DNA to read protein before pooling. The paper's general formulation can concatenate representations after attention. This distinction informs the Stage 3 adapter, which keeps the released update order and uses the BLF grid and TextCNN. A planned Stage 4 comparison would test this head with matched frozen embeddings. [BLF §2.2](https://arxiv.org/html/2506.08936v1#S2.SS2) · [IsoFormer §§4.1–4.2](https://proceedings.neurips.cc/paper_files/paper/2024/file/8f6b3692297e49e5d5c91ba00281379c-Paper-Conference.pdf#page=4) · [Released model code](https://huggingface.co/InstaDeepAI/isoformer/blob/afac2a386c8f2241faf8fad3c5971a9307c13775/modeling_isoformer.py) · [Stage 3 reference notebook](../Code/stage3/isoformer_reference.ipynb)
 
@@ -395,11 +395,11 @@ The [Zenodo base checkpoint](https://zenodo.org/records/16989562) identifies the
 
 **Why retain it:** The project's RiNALMo encoder is the mega checkpoint, the only size in the [encoder registry](../Code/shared_code/encoders.py). Mina asked on December 2 for micro inside the fusion and giga alone on E. coli, to separate RiNALMo's size from what the DNA and protein streams add. The card's table gives micro 12 layers, width 480 and 33.48M parameters; mega 30 layers, width 640 and 148.04M; and giga 33 layers, width 1,280 and 650.88M. It names RNAcentral, Rfam, Ensembl and GenBank nucleotide sequences as the pretraining data, about 36 million non-coding RNAs.
 
-**Reading scope and limits, December 4 and 5, 2026:** The variants table and pretraining description of the giga card were read through a summarizing fetch. The table states a maximum of 1,022 tokens; whether that value applies to all three sizes was not confirmed. The micro and giga checkpoints were not downloaded, loaded or run, and each needs a registry entry at a pinned revision and a loading check before any fit. The 18 E. coli fits proposed on slide 4 of the [December 9 deck](notes/Slides/Mina_Progress_2026-12-09.pptx) are not approved or scheduled. [December 9 deck record](run-records.md#2026-12-05-december-9-deck-answering-the-comments-on-the-december-1-deck)
+**Reading scope and limits, December 4 and 5, 2026:** The variants table and pretraining description of the giga card were read through a summarizing fetch. The table states a maximum of 1,022 tokens; whether that value applies to all three sizes was not confirmed. The micro and giga checkpoints were not downloaded, loaded or run, and each needs a registry entry at a pinned revision and a loading check before any fit. The 18 E. coli fits proposed on slide 4 of the [December 9 deck](meetings/Mina_Progress_2026-12-09.pptx) are not approved or scheduled. [December 9 deck record](run-records.md#2026-12-05-december-9-deck-answering-the-comments-on-the-december-1-deck)
 
 ### ProtTrans and ESM-2: Interpreting protein encoder swaps
 
-Elnaggar et al.'s [ProtTrans paper](https://arxiv.org/abs/2007.06225), the [Rostlab/prot_bert model card](https://huggingface.co/Rostlab/prot_bert), and its [configuration at the project's pinned revision](https://huggingface.co/Rostlab/prot_bert/blob/7a894481acdc12202f0a415dd567f6cfdb698908/config.json); Lin et al.'s [ESM-2 paper](https://doi.org/10.1126/science.ade2574) and the [official model and dataset tables](https://github.com/facebookresearch/esm#pre-trained-models). The [paper catalog](../Papers/README.md) already identifies both works; this entry adds their use in the swap comparison.
+Elnaggar et al.'s [ProtTrans paper](https://arxiv.org/abs/2007.06225), the [Rostlab/prot_bert model card](https://huggingface.co/Rostlab/prot_bert), and its [configuration at the project's pinned revision](https://huggingface.co/Rostlab/prot_bert/blob/7a894481acdc12202f0a415dd567f6cfdb698908/config.json); Lin et al.'s [ESM-2 paper](https://doi.org/10.1126/science.ade2574) and the [official model and dataset tables](https://github.com/facebookresearch/esm#pre-trained-models). The [paper catalog](literature/papers/README.md) already identifies both works; this entry adds their use in the swap comparison.
 
 **Why retain them:** They identify consequential differences in the [protein encoder swaps](../Code/stage4/encoder_swaps.ipynb): approximately 420 million parameters and 1,024 features per residue for ProtBERT, compared with 8/35/150 million parameters and 320/480/640 features for the selected ESM-2 checkpoints. Both learn masked amino-acid prediction. Our checkpoint is the UniRef100 ProtBERT, not ProtBERT-BFD; ESM-2 uses UniRef50 cluster weighting with sequences sampled from UniRef90. Different corpus sizes and sampling rules do not establish greater fungal coverage or a biological cause of a downstream gain.
 
@@ -549,7 +549,7 @@ Elnaggar et al.'s [ProtTrans paper](https://arxiv.org/abs/2007.06225), the [Rost
 
 [Park and Marcotte (2012), Flaws in evaluation schemes for pair-input computational predictions](https://doi.org/10.1038/nmeth.2259), with its [author manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC3531800); [Muppirala, Honavar and Dobbs (2011), RPISeq](https://doi.org/10.1186/1471-2105-12-489), the source of RPI2241; [Peng et al. (2019), RPITER](https://doi.org/10.3390/ijms20051070); [Yi et al. (2020), RPI-SE](https://doi.org/10.1186/s12859-020-3406-0); [Matus et al. (2024), RNA-Protein Interaction Classification via Sequence Embeddings](https://ml.informatik.uni-freiburg.de/wp-content/uploads/2024/03/2024_ICLR_GEM_RPI-1.pdf), which introduces RPIembeddor; and [Huang et al. (2021), Therapeutics Data Commons](https://arxiv.org/abs/2102.09548).
 
-**Why retain them:** Mina asked on December 2 how other papers test binding tasks and what holding out means. Park and Marcotte report that pair-input methods score much higher on test pairs that share a component with training pairs than on pairs that share none. That is the reason the partner tasks report RNA-held-out, protein-held-out and both-held-out splits, as steps 7 and 8 of [Mina's revised protocol](#minas-revised-biological-fusion-protocol) ask. RPISeq built RPI2241 from structures in PRIDB, made its negatives by random pairing, and evaluated with 10-fold cross-validation over pairs. RPITER reports five-fold cross-validation on RPI2241 and four other benchmarks, and RPI-SE on RPI369, RPI488 and RPI1807. Matus et al. test on RNA families absent from training. The Therapeutics Data Commons paper suggests cold-drug and cold-target splits for DAVIS and KIBA. Together they support one statement on slide 18 of the [December 9 deck](notes/Slides/Mina_Progress_2026-12-09.pptx): published RPI2241 scores come from random splits of pairs and cannot be set beside the project's held-out scores.
+**Why retain them:** Mina asked on December 2 how other papers test binding tasks and what holding out means. Park and Marcotte report that pair-input methods score much higher on test pairs that share a component with training pairs than on pairs that share none. That is the reason the partner tasks report RNA-held-out, protein-held-out and both-held-out splits, as steps 7 and 8 of [Mina's revised protocol](#minas-revised-biological-fusion-protocol) ask. RPISeq built RPI2241 from structures in PRIDB, made its negatives by random pairing, and evaluated with 10-fold cross-validation over pairs. RPITER reports five-fold cross-validation on RPI2241 and four other benchmarks, and RPI-SE on RPI369, RPI488 and RPI1807. Matus et al. test on RNA families absent from training. The Therapeutics Data Commons paper suggests cold-drug and cold-target splits for DAVIS and KIBA. Together they support one statement on slide 18 of the [December 9 deck](meetings/Mina_Progress_2026-12-09.pptx): published RPI2241 scores come from random splits of pairs and cannot be set beside the project's held-out scores.
 
 **Reading scope and limits, December 4 and 5, 2026:** Read through summarizing fetches and search excerpts, not in full: Park and Marcotte's abstract and the opening of the author manuscript; RPISeq's dataset construction, negative sampling, evaluation protocol and reported scores; the evaluation protocols of RPITER and RPI-SE; the split description of Matus et al.; and the DAVIS and KIBA dataset entries of the Therapeutics Data Commons paper. RPISeq's abstract gives AUCs of 0.96 and 0.92, while the fetched summary of its Results gives 0.97 for the random forest on RPI2241, so take the number from the paper's own table before it enters a manuscript. Neither RPISeq nor RPITER describes keeping molecules apart between folds; that is an absence in what was read, not a statement by the authors. The description of DeepDTA-style benchmarks as random splits was not traced to a source here. None of these papers chose the project's splits, which follow Mina's protocol; they describe how published scores were obtained. No PDF copies were added. [December 9 deck record](run-records.md#2026-12-05-december-9-deck-answering-the-comments-on-the-december-1-deck)
 

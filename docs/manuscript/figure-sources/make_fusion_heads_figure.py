@@ -1,6 +1,6 @@
 """The three BioLangFusion fusion heads, drawn as mechanisms.
 
-Same style module as docs/notes/figures/make_r34_figures.py. The gated head's example
+Same style module as docs/manuscript/figure-sources/make_r34_figures.py. The gated head's example
 weights are the E. coli, seed 0, lambda 0.01 test-set means from
 Code/stage4/results/phaseA/ecoli_proteins/.
 

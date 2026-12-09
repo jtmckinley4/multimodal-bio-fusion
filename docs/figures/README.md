@@ -1,6 +1,6 @@
 # Saved Stage 1 figures
 
-These are shared figure bundles from captured completed results. Open the PNG or SVG files directly; no kernel restart or Python execution is needed to view them. The JSON snapshots preserve the numeric inputs needed for the figure cells, not an entire Jupyter session. Embedding weights and large embedding caches remain local. The separate [manuscript figures](../notes/figures/README.md) use their own retained tables and plotting scripts.
+These are shared figure bundles from captured completed results. Open the PNG or SVG files directly; no kernel restart or Python execution is needed to view them. The JSON snapshots preserve the numeric inputs needed for the figure cells, not an entire Jupyter session. Embedding weights and large embedding caches remain local. The separate [manuscript figures](../manuscript/figure-sources/README.md) use their own retained tables and plotting scripts.
 
 | Bundle | Contents | Recorded result state |
 | --- | --- | --- |

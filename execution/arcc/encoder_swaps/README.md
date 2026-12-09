@@ -162,11 +162,11 @@ sbatch --parsable --array=0-2 --job-name=ecoli-ernie-singles \
   newton_ernie.sbatch.example
 ```
 
-Return `outputs/ecoli_ernie_singles/phaseB/`, its matching launch and scheduler logs, and the updated source snapshot. Place the new output under `outputs/` alongside `ecoli_ernie/` in the same local return. In the encoder-swap notebook's saved-results view, the E. coli section shows each fusion head's gain over the corresponding RNA-only fit in percentage points. The comparison checks matching recorded rows, split, RNA cache and predictions, and fills the mean only after all three paired seeds return. This measures the gain over the same RNA encoder alone. [Gantt and Details, task 24](../../../docs/Research_Project_Plan_Gantt.xlsx)
+Return `outputs/ecoli_ernie_singles/phaseB/`, its matching launch and scheduler logs, and the updated source snapshot. Place the new output under `outputs/` alongside `ecoli_ernie/` in the same local return. In the encoder-swap notebook's saved-results view, the E. coli section shows each fusion head's gain over the corresponding RNA-only fit in percentage points. The comparison checks matching recorded rows, split, RNA cache and predictions, and fills the mean only after all three paired seeds return. This measures the gain over the same RNA encoder alone. [Gantt and Details, task 24](../../../docs/planning/Research_Project_Plan_Gantt.xlsx)
 
 ## NucleicBERT on E. coli
 
-The NucleicBERT follow-up uses the same 4,450 E. coli rows and split, including 712 held-out rows, with the existing NT v2 100M and ESM-2 8M embeddings. It keeps the BLF head recipe and the historical MIL penalty of 0.01. The nine fits are MIL gating, concatenation, and native RNA-only for seeds 0–2. The [pretrained checkpoint and loader notes](../../../docs/sources.md#nucleicbert-checkpoint-and-tokenizer) explain how the 999-base inputs fit the model's context. [Gantt and Details, task 24](../../../docs/Research_Project_Plan_Gantt.xlsx)
+The NucleicBERT follow-up uses the same 4,450 E. coli rows and split, including 712 held-out rows, with the existing NT v2 100M and ESM-2 8M embeddings. It keeps the BLF head recipe and the historical MIL penalty of 0.01. The nine fits are MIL gating, concatenation, and native RNA-only for seeds 0–2. The [pretrained checkpoint and loader notes](../../../docs/sources.md#nucleicbert-checkpoint-and-tokenizer) explain how the 999-base inputs fit the model's context. [Gantt and Details, task 24](../../../docs/planning/Research_Project_Plan_Gantt.xlsx)
 
 Prepare a separate upload from the repository root on your computer.
 
@@ -236,7 +236,7 @@ Return the nine JSONs with predictions under `outputs/ecoli_nucleicbert/phaseB/`
 
 ## RNA Encoder Swaps on three benchmarks
 
-The `rna_encoder_swaps` profile extends Gantt and Details task 24 to CoV-Vac, fungal expression, and mRNA stability with RNAErnie, ERNIE-RNA, and NucleicBERT. Each benchmark and RNA encoder has one extraction and three training seeds. Each training seed fits MIL gated with the benchmark’s historical validation-selected entropy penalty, concatenation, and the native RNA-only predictor. The launcher uses the supplied split after applying the project’s 999-nt filter. It checks that the ordered rows and the NT v2 100M multi-species and ESM-2 8M caches match the retained RiNALMo Mega seed-0 concatenation fit. It checks that the RNA tokenizer preserves one token per base before extraction. [Research project plan](../../../docs/Research_Project_Plan_Gantt.xlsx)
+The `rna_encoder_swaps` profile extends Gantt and Details task 24 to CoV-Vac, fungal expression, and mRNA stability with RNAErnie, ERNIE-RNA, and NucleicBERT. Each benchmark and RNA encoder has one extraction and three training seeds. Each training seed fits MIL gated with the benchmark’s historical validation-selected entropy penalty, concatenation, and the native RNA-only predictor. The launcher uses the supplied split after applying the project’s 999-nt filter. It checks that the ordered rows and the NT v2 100M multi-species and ESM-2 8M caches match the retained RiNALMo Mega seed-0 concatenation fit. It checks that the RNA tokenizer preserves one token per base before extraction. [Research project plan](../../../docs/planning/Research_Project_Plan_Gantt.xlsx)
 
 | Benchmark key | Retained train / validation / test rows | Maximum sequence length |
 | --- | ---: | ---: |

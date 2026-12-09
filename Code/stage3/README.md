@@ -61,7 +61,7 @@ In the main comparison, the E. coli concatenation and MIL gating intervals are e
 
 The [reference notebook](isoformer_reference.ipynb) shows DNA reading RNA first, then the RNA-updated DNA reading protein. The [shared adapter](../shared_code/fusion/heads.py) uses the released residual attention operation twice. It projects all three aligned streams to 600 features, uses four attention heads per update, masks padded codons in both contexts, and sends the final DNA tokens to the 100-channel TextCNN. The released model instead pools a selected DNA window and uses an expression head. [IsoFormer source review](../../docs/sources.md#isoformer-dataset-and-model-cards)
 
-This notebook uses invented tensors to check the update order, padding and the prediction shape. A future matched encoder-swap comparison would keep the cached embeddings, codon grid, splits and prediction-head settings fixed. The complete fusion heads still differ in capacity and computation. [Comparison plan](../../docs/research-execution-plan.md#isoformer-style-baseline-and-matched-comparisons)
+This notebook uses invented tensors to check the update order, padding and the prediction shape. A future matched encoder-swap comparison would keep the cached embeddings, codon grid, splits and prediction-head settings fixed. The complete fusion heads still differ in capacity and computation. [Comparison plan](../../docs/planning/research-execution-plan.md#isoformer-style-baseline-and-matched-comparisons)
 
 ## GTEx: input suitability and a frozen fusion reference
 
@@ -89,7 +89,7 @@ The [Coupled Mamba notebook](coupled_mamba_reference.ipynb) compares No recurren
 
 The [shared implementation](../shared_code/fusion/coupled_mamba.py) records the project's deviations: mean rather than summed pooled state, a codon-grid time axis, reduced state size/layer count and Mamba-style discretization. It is an adapted reference, not evidence of a full published reproduction. Its corresponding DNA/RNA/protein streams do not by themselves establish inputs or controls for independently paired RNA–protein or protein–ligand examples.
 
-The [Gantt and Details sheets](../../docs/Research_Project_Plan_Gantt.xlsx), tasks 20/21, make further Mamba work conditional on a measured long-sequence runtime or memory bottleneck and a selected matched protocol. The 36 saved Newton design fits describe the supplied benchmarks. The proposed gate and attention tests have their own scope. [Stage 4 experiments](../stage4/README.md#proposed-tests-of-fusion-explanations)
+The [Gantt and Details sheets](../../docs/planning/Research_Project_Plan_Gantt.xlsx), tasks 20/21, make further Mamba work conditional on a measured long-sequence runtime or memory bottleneck and a selected matched protocol. The 36 saved Newton design fits describe the supplied benchmarks. The proposed gate and attention tests have their own scope. [Stage 4 experiments](../stage4/README.md#proposed-tests-of-fusion-explanations)
 
 ## Reading, execution and retained evidence
 

@@ -1,6 +1,6 @@
 # Stage 1 manuscript figures and project schematics
 
-This folder holds manuscript figures in [paper/](paper/) as vector PDFs for Overleaf and PNGs for slides. Its retained values and plotting scripts are separate from the [saved notebook figure bundles](../../figures/README.md). The six numbered figures omit embedded titles and captions in the manuscript versions; LaTeX supplies the captions, and larger type supports reading at page text width.
+This folder holds manuscript figures in [early-paper-figures/](early-paper-figures/) as vector PDFs for Overleaf and PNGs for slides. Its retained values and plotting scripts are separate from the [saved notebook figure bundles](../../figures/README.md). The six numbered figures omit embedded titles and captions in the manuscript versions; LaTeX supplies the captions, and larger type supports reading at page text width.
 
 ## Paper figures
 
@@ -39,10 +39,10 @@ The catalog covers the six numbered Stage 1 figures and fifteen additional analy
 ## Rebuilding
 
 ```bash
-cd docs/notes/figures
-python make_paper_figures.py paper
-python make_task_figure.py paper
-python make_alignment_figure.py paper
+cd docs/manuscript/figure-sources
+python make_paper_figures.py early-paper-figures
+python make_task_figure.py early-paper-figures
+python make_alignment_figure.py early-paper-figures
 ```
 
 `make_figures.py` holds the plotting code for the six figures above, which `make_paper_figures.py` re-renders for the manuscript; run on its own (`python make_figures.py out`) it writes versions with an embedded title and caption to a separate folder. Needs matplotlib, numpy, pandas and scipy. `figdata.py` holds the per-encoder values, all of them saved outputs of `Code/stage1/Stage1_stability.ipynb` and `Code/stage1/Stage1_gtex.ipynb` from the October 6 runs in [run records](../../run-records.md#recorded-runs). The `*_geom.csv`, `*_gain.csv` and `*_share.csv` tables carry the full 66-pair results, which the saved notebook outputs truncate; they were recomputed read-only from the cached embeddings in `Code/stage1/embeddings/` and reproduce every value the notebooks print.

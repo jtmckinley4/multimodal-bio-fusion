@@ -1,6 +1,6 @@
 """Fusion gain by prediction head: the plan's Delta(H) and I(H), with grouped intervals.
 
-Mina's prediction-head plan (``docs/notes/Prediction_Head_Research_Plan (v4).docx``, section 3)
+Mina's prediction-head plan (``docs/planning/Prediction_Head_Research_Plan (v4).docx``, section 3)
 asks a question the project's other reports do not answer. Every comparison so far asks whether
 a fused model beats a single encoder. This one asks whether *replacing the prediction head*
 changes how much fusion is worth, which is a difference of differences:

@@ -207,7 +207,7 @@ Our loader uses `Value` directly. Fusion training minimizes mean squared error o
 
 Both files supply sequence-label observations and split assignments in `Sequence`, `Value`, `Dataset` and `Split`. A row is not automatically a distinct gene, organism or independent replicate; accession, organism and assay identifiers are absent. Source matching resolves the target transformations below, while some earlier assay metadata remain unknown.
 
-[BioLangFusion, Appendix A.2 and Table 2](../../Papers/core/BioLangFusion.pdf), obtains these benchmarks through CodonBERT. The [CodonBERT release](../sources.md#codonbert-repository) identifies Wint et al. for fungal expression and Ding et al.'s MPEPE study for E. coli. The numerical matches below connect those references to the local observations.
+[BioLangFusion, Appendix A.2 and Table 2](../literature/papers/core/BioLangFusion.pdf), obtains these benchmarks through CodonBERT. The [CodonBERT release](../sources.md#codonbert-repository) identifies Wint et al. for fungal expression and Ding et al.'s MPEPE study for E. coli. The numerical matches below connect those references to the local observations.
 
 ### Fungal expression
 

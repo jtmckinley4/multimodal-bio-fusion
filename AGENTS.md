@@ -4,7 +4,7 @@ Use the [project README](README.md) for the overview and layout. Read [research 
 
 ## Research planning
 
-Before proposing or sequencing research work, and before implementing a research task, read the relevant entries in the [Gantt workbook](docs/Research_Project_Plan_Gantt.xlsx). The `Gantt` sheet gives task IDs, recorded status and scheduled windows; `Details` gives prerequisites and expected outputs or review conditions. Follow the existing plan within the user's authorized scope, and cite the sheet and task ID when recommending next steps or reporting progress. The [human planning route](docs/README.md#follow-the-research-plan) explains how to use the workbook and presentation together.
+Before proposing or sequencing research work, and before implementing a research task, read the relevant entries in the [Gantt workbook](docs/planning/Research_Project_Plan_Gantt.xlsx). The `Gantt` sheet gives task IDs, recorded status and scheduled windows; `Details` gives prerequisites and expected outputs or review conditions. Follow the existing plan within the user's authorized scope, and cite the sheet and task ID when recommending next steps or reporting progress. The [human planning route](docs/README.md#follow-the-research-plan) explains how to use the workbook and presentation together.
 
 Treat recorded status as a dated statement; dates alone do not establish completion. If newer instructions or findings require a different priority, identify the affected task and explain the proposed change. Do not silently replace the plan or treat a proposed window as authorization to execute it.
 
@@ -39,7 +39,7 @@ For shared documentation and source retention, read and apply the repository's [
 
 For shared Markdown or notebook Markdown presentation, read and apply the repository's [Markdown-formatting workflow](.agents/skills/multimodal-bio-markdown-formatting/SKILL.md). It owns headings, layout, citation placement, and notebook conventions. Read only the relevant guidance and keep its rules in the maintained workflow.
 
-These conventions cover the root README, shared pages in `docs/`, repository agent instructions and skill prose, and the presentation of shared notebook Markdown. They do not impose a template on individual `docs/notes/Reviews/` files or personal notes in `docs/notes/`. Preserve their authors' voice and attribution. Executable-code formatting and implementation are outside the Markdown workflow. Repository-wide scope and preservation rules still apply. The shared workflows require no contributor's personal skill installation.
+These conventions cover the root README, shared pages in `docs/`, repository agent instructions and skill prose, and the presentation of shared notebook Markdown. They do not impose a template on individual `docs/literature/reviews/` files or personal notes in `docs/notes/`. Preserve their authors' voice and attribution. Executable-code formatting and implementation are outside the Markdown workflow. Repository-wide scope and preservation rules still apply. The shared workflows require no contributor's personal skill installation.
 
 During authorized project research, retain qualifying sources with a short explanation of their value and reading status, as described in the workflow. Explicitly read-only tasks and private-note work remain read-only with respect to the shared source record.
 

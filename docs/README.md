@@ -6,6 +6,12 @@ Use this page to find the explanation, evidence or instructions you need. The [p
 
 | Reader question | Starting point |
 | --- | --- |
+| Where is the paper we are writing? | [Manuscript drafts and figures](manuscript/README.md), including the short and in-depth PDFs and their dated TeX sources. |
+| Where are the classroom submission files? | [Presentation](course/Team6-multimodal-bio-fusion-CAP6942-classroom-presentation.pptx), [report PDF](<course/Team6-multimodal-bio-fusion-CAP6942-team final project report.pdf>), and [assignment directions](<course/CAP 6942 Data Analytics Final Project Presentation and Paper.pdf>). |
+| What did we discuss with Mina? | [Meeting notes](meetings/Mina_Meeting_Notes.md) and [decks by meeting date](meetings/). |
+| What did we plan to run? | [Gantt workbook](planning/Research_Project_Plan_Gantt.xlsx), [Mina’s fusion protocol](planning/Biological_Fusion_Plan.docx), and [prediction-head plan](<planning/Prediction_Head_Research_Plan (v4).docx>). |
+| Where can I read a source paper or our interpretation? | [Paper catalog](literature/papers/README.md), [Julian’s reviews](literature/reviews/Julian/), and [team literature review](<literature/Literature Review - Biological Foundation Models - Comparative Draft v5.pdf>). |
+| Where can I find a figure? | [Saved Stage 1 notebook figures and data](figures/README.md) for stability and GTEx; [manuscript and progress-deck figures](manuscript/figures_overleaf/) for the versions used in the paper and slides. |
 | How do the stages connect? | [Research progression](../README.md#research-progression), including Stage 2's alignment definition. |
 | Where are reference models established? | [Stage 3](../Code/stage3/README.md): dataset checks, token caches, method implementations, predictive validation and repeats. |
 | Where are comparative and explanatory experiments? | [Stage 4](../Code/stage4/README.md) connects encoder swaps, fusion comparisons and partner tasks. |
@@ -52,23 +58,23 @@ For code changes, consult the [shared engineering workflow](../.agents/skills/mu
 
 ## Follow the research plan
 
-Read the [Research Canvas](Research_Canvas.pptx) for project framing and [Mina’s November protocol](Biological_Fusion_Plan.docx) for the proposed comparisons. The [Stage 4 protocol map](../Code/stage4/README.md#organize-the-preparation-notebooks-around-questions) uses Mina’s names and points to the corresponding notebooks and planning tasks. Earlier records called some of these experiments Stage 5.
+Read the [Research Canvas](planning/Research_Canvas.pptx) for project framing and [Mina’s November protocol](planning/Biological_Fusion_Plan.docx) for the proposed comparisons. The [Stage 4 protocol map](../Code/stage4/README.md#organize-the-preparation-notebooks-around-questions) uses Mina’s names and points to the corresponding notebooks and planning tasks. Earlier records called some of these experiments Stage 5.
 
-In the [Gantt workbook](Research_Project_Plan_Gantt.xlsx), find a task's ID, recorded status and window on `Gantt`, then match that ID in `Details` for prerequisites and expected outputs or review conditions. Cite the task ID when connecting work to the plan. Recorded status is dated; check evidence before treating it as completion.
+In the [Gantt workbook](planning/Research_Project_Plan_Gantt.xlsx), find a task's ID, recorded status and window on `Gantt`, then match that ID in `Details` for prerequisites and expected outputs or review conditions. Cite the task ID when connecting work to the plan. Recorded status is dated; check evidence before treating it as completion.
 
 The workbook keeps its recorded task IDs, statuses and dates. Its revised task names follow Mina’s protocol. Use the current stage READMEs to locate the notebooks, including the experiments formerly listed under Stage 5.
 
-The [research execution and experiment batch plan](research-execution-plan.md) connects Newton result integration, reading-first notebooks and Mina’s protocol. The [Stage 4 guide](../Code/stage4/README.md#organize-the-preparation-notebooks-around-questions) links each step to its notebook and describes the available evidence, including the 504-fit Encoder Swaps cohort, the controlled comparisons and the five seed-0 human half-life fits. Use the Gantt and Details sheets for planned scope and review conditions.
+The [research execution and experiment batch plan](planning/research-execution-plan.md) connects Newton result integration, reading-first notebooks and Mina’s protocol. The [Stage 4 guide](../Code/stage4/README.md#organize-the-preparation-notebooks-around-questions) links each step to its notebook and describes the available evidence, including the 504-fit Encoder Swaps cohort, the controlled comparisons and the five seed-0 human half-life fits. Use the Gantt and Details sheets for planned scope and review conditions.
 
-The [Gantt presentation](Research_Project_Plan_Gantt.pptx) is an earlier overview, not updated for the revised protocol. The [planning instructions](../AGENTS.md#research-planning) explain how agents follow the workbook and surface proposed changes.
+The [Gantt presentation](planning/Research_Project_Plan_Gantt.pptx) is an earlier overview, not updated for the revised protocol. The [planning instructions](../AGENTS.md#research-planning) explain how agents follow the workbook and surface proposed changes.
 
 ## Find literature and meeting material
 
 | Material | Location and role |
 | --- | --- |
-| Bibliography and retained papers | [Team bibliography](Annotated_Bibliography.docx), [paper catalog](../Papers/README.md) and [selected sources](sources.md), which record reading scope and relevance. |
-| Comparative literature review | [Draft v5 PDF](<Literature Review - Biological Foundation Models - Comparative Draft v5.pdf>) and [Word source](<Literature Review - Biological Foundation Models - Comparative Draft v5.docx>), October 14, 2026, by Chase Di Maria Breisinger and Julian McKinley. Unresolved draft notes remain. |
-| Earlier annotated review | [October 12 PDF](<annotated-Literature Review - Biological Foundation Models-2.pdf>), preserved with its annotations. |
+| Bibliography and retained papers | [Team bibliography](literature/Annotated_Bibliography.docx), [paper catalog](literature/papers/README.md) and [selected sources](sources.md), which record reading scope and relevance. |
+| Comparative literature review | [Draft v5 PDF](<literature/Literature Review - Biological Foundation Models - Comparative Draft v5.pdf>) and [Word source](<literature/Literature Review - Biological Foundation Models - Comparative Draft v5.docx>), October 14, 2026, by Chase Di Maria Breisinger and Julian McKinley. Unresolved draft notes remain. |
+| Earlier annotated review | [October 12 PDF](<literature/annotated-Literature Review - Biological Foundation Models-2.pdf>), preserved with its annotations. |
 | Review-writing guidance | [Synthesis, critical comparison and open questions](sources.md#pautasso-and-purdue-owl-writing-a-literature-review). |
-| Meeting material | [Slides](notes/Slides/) and the [progress-deck slide guide](notes/Slides/Mina_Progress_Slides_2026-10-22_Guide.md). Historical presentations are not live result inventories. |
-| Contributor interpretations | [Individual reviews](notes/Reviews/), including Julian's [BioLangFusion](notes/Reviews/Julian/BioLangFusion.md) and [alignment-paper](notes/Reviews/Julian/Alignment_Theory_Paper_Review.md) reviews. Read attributed interpretations alongside their source papers. |
+| Meeting material | [Slides](meetings/) and the [progress-deck slide guide](meetings/Mina_Progress_Slides_2026-10-22_Guide.md). Historical presentations are not live result inventories. |
+| Contributor interpretations | [Individual reviews](literature/reviews/), including Julian's [BioLangFusion](literature/reviews/Julian/BioLangFusion.md) and [alignment-paper](literature/reviews/Julian/Alignment_Theory_Paper_Review.md) reviews. Read attributed interpretations alongside their source papers. |

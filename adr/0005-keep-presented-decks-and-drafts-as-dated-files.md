@@ -20,5 +20,5 @@ A comment that cites a slide number keeps pointing at the slide Mina saw. The fi
 
 ## Code and checks
 
-- Decks are in [`docs/notes/Slides/`](../docs/notes/Slides/). The [December 9 deck record](../docs/run-records.md#2026-12-05-december-9-deck-answering-the-comments-on-the-december-1-deck) shows the pattern: a new file, the earlier file’s checksum unchanged, and the comments answered slide by slide.
+- Decks are in [`docs/meetings/`](../docs/meetings/). The [December 9 deck record](../docs/run-records.md#2026-12-05-december-9-deck-answering-the-comments-on-the-december-1-deck) shows the pattern: a new file, the earlier file’s checksum unchanged, and the comments answered slide by slide.
 - Before committing, use `git status` to review changes to earlier issued files. Check the checksum against the run record if the presented copy is in doubt. Confirm that newly annotated copies have distinct filenames. Use the glossary’s [presentation artifact names](../glossary.md#presentation-artifacts).

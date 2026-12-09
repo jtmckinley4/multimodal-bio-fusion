@@ -17,7 +17,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import FancyBboxPatch, Rectangle
 
 # ------------------------------------------------------------------ style
-# identical to docs/notes/figures/make_figures.py
+# identical to docs/manuscript/figure-sources/make_figures.py
 DNA, RNA, PROT = "#2a78d6", "#1baf7a", "#eb6834"
 MODC = {"DNA": DNA, "RNA": RNA, "protein": PROT}
 INK, INK2, MUTED = "#0b0b0b", "#52514e", "#898781"

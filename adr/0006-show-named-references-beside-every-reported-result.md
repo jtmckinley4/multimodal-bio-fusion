@@ -23,4 +23,4 @@ A reader can check any gain against absolute scores without opening a notebook. 
 ## Code and checks
 
 - [ADR 0004](0004-keep-comparison-evidence-traceable-across-displays.md) covers how a comparison is identified. The glossary defines the [references](../glossary.md#references-and-controls).
-- No automated check covers decks or manuscripts. Read each results slide for its reference rows before a meeting. Slides 8 to 10 of the [December 9 deck](../docs/notes/Slides/Mina_Progress_2026-12-09.pptx) show the pattern.
+- No automated check covers decks or manuscripts. Read each results slide for its reference rows before a meeting. Slides 8 to 10 of the [December 9 deck](../docs/meetings/Mina_Progress_2026-12-09.pptx) show the pattern.

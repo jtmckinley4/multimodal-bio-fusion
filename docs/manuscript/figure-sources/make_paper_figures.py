@@ -9,8 +9,8 @@ Two things happen here.
    ``*_gain.csv``, ``*_share.csv``) and from values recorded in the manuscript,
    all of them saved outputs of the October 6 notebook runs.
 
-    cd docs/notes/figures
-    python make_paper_figures.py paper
+    cd docs/manuscript/figure-sources
+    python make_paper_figures.py early-paper-figures
 
 Writes one PDF (for Overleaf) and one PNG per figure into the output folder.
 Set STAGE1_TABLES to point at the csv files if they live elsewhere.

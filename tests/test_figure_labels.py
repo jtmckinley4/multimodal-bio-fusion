@@ -7,7 +7,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 GLOSSARY = ROOT / "glossary.md"
-FIGURE_SCRIPTS = ROOT / "docs" / "notes" / "figures"
+FIGURE_SCRIPTS = ROOT / "docs" / "manuscript" / "figure-sources"
 
 
 def replaced_labels(glossary_text):

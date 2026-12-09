@@ -1,7 +1,7 @@
 """Render the manuscript's own figures for the slide deck.
 
 The deck should show the same figures as the Overleaf, not new ones. These are vector PDFs in
-docs/notes/figures/figures_overleaf/, written for a 6.5 inch text column; on a 13.3 inch slide
+docs/manuscript/figures_overleaf/, written for a 6.5 inch text column; on a 13.3 inch slide
 they sit at roughly their native size, so the type lands around 7 to 8 point. The only change is
 the page background, #fcfcfb in the manuscript and #f6f5f4 on the slide canvas, so the figure does
 not read as a pasted-in rectangle.

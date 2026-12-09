@@ -1,6 +1,6 @@
 # Prediction-head fits on Newton
 
-This recipe tests whether the TextCNN prediction head limits what fusion can show. It refits five rows of the headline table with the TextCNN replaced by four other prediction heads, at three training seeds: **216 fits in fifteen training jobs**. It follows Mina Basirat's prediction-head plan of December 6, 2026, kept at [`docs/notes/Prediction_Head_Research_Plan (v4).docx`](../../../docs/notes/Prediction_Head_Research_Plan%20(v4).docx).
+This recipe tests whether the TextCNN prediction head limits what fusion can show. It refits five rows of the headline table with the TextCNN replaced by four other prediction heads, at three training seeds: **216 fits in fifteen training jobs**. It follows Mina Basirat's prediction-head plan of December 6, 2026, kept at [`docs/planning/Prediction_Head_Research_Plan (v4).docx`](../../../docs/planning/Prediction_Head_Research_Plan%20(v4).docx).
 
 Follow the [shared Newton guide](../README.md) for account access, binary file transfer, Conda, Slurm allocation and monitoring. This page gives the experiment-specific inputs and commands. The heads are defined in [`prediction_heads.py`](../../../Code/shared_code/fusion/prediction_heads.py).
 

@@ -16,7 +16,7 @@ We separate three questions:
 - **Predictive complementarity:** does another representation improve on an appropriate single-encoder reference?
 - **Fusion-method value:** does a learned interaction improve on a simpler combination of the same inputs?
 
-A stronger replacement can improve a fused model without making fusion beneficial. Likewise, a concatenation gain does not establish that attention is needed. The aim is to develop evidence for choosing whether and how to fuse, eventually including multiple encoders per modality. The current benchmarks supply testable biological outcomes; they have not yet established a general selection rule or a particular wet-lab application. The [meeting direction](docs/notes/Slides/Mina_Meeting_Slides_2026-09-23.pptx) and [planning route](docs/README.md#follow-the-research-plan) retain that scope.
+A stronger replacement can improve a fused model without making fusion beneficial. Likewise, a concatenation gain does not establish that attention is needed. The aim is to develop evidence for choosing whether and how to fuse, eventually including multiple encoders per modality. The current benchmarks supply testable biological outcomes; they have not yet established a general selection rule or a particular wet-lab application. The [meeting direction](docs/meetings/Mina_Meeting_Slides_2026-09-23.pptx) and [planning route](docs/README.md#follow-the-research-plan) retain that scope.
 
 ## Research progression
 
@@ -40,7 +40,7 @@ Our working definition concerns agreement between corresponding representations 
 
 Initial designs begin without an explicit alignment loss and use positional correspondence where the inputs support it. An exploratory agreement/error analysis did not test whether adding that loss helps; the alignment-loss comparison remains conditional. Codon-level RNA/protein pairings and GTEx genomic context are candidates to evaluate, not established fusion rules. The [alignment source review](docs/sources.md#tjandrasuwita-et-al-understanding-multimodal-representation-alignment) distinguishes the paper's findings from our proposed selection heuristics.
 
-Stage 2 is a definition and interpretation step, without a separate executable folder. The [October alignment discussion](docs/notes/Slides/Mina_Meeting_Slides_2026-10-07.pptx), manuscript and [Gantt Details tasks 7/23](docs/Research_Project_Plan_Gantt.xlsx) retain its rationale and conditional comparison.
+Stage 2 is a definition and interpretation step, without a separate executable folder. The [October alignment discussion](docs/meetings/Mina_Meeting_Slides_2026-10-07.pptx), manuscript and [Gantt Details tasks 7/23](docs/planning/Research_Project_Plan_Gantt.xlsx) retain its rationale and conditional comparison.
 
 ### Stage 3: reference methods and baselines
 
@@ -50,7 +50,7 @@ The available BLF comparison uses four benchmarks; Ab1 was absent from the inspe
 
 #### Architecture priorities
 
-The [September 23 meeting](docs/notes/Slides/Mina_Meeting_Slides_2026-09-23.pptx), slide 6, prioritized Coupled Mamba, with IsoFormer-style attention and fallback designs. The advisor's [revised protocol](docs/Biological_Fusion_Plan.docx) now places controlled anchor/gate comparisons first. Further Mamba work is conditional on a measured long-sequence memory or runtime bottleneck; the earlier order is historical.
+The [September 23 meeting](docs/meetings/Mina_Meeting_Slides_2026-09-23.pptx), slide 6, prioritized Coupled Mamba, with IsoFormer-style attention and fallback designs. The advisor's [revised protocol](docs/planning/Biological_Fusion_Plan.docx) now places controlled anchor/gate comparisons first. Further Mamba work is conditional on a measured long-sequence memory or runtime bottleneck; the earlier order is historical.
 
 Fuller IsoFormer reproduction is [deferred](Code/stage4/RUNBOOK.md#isoformer-reproduction-specification), distinct from the retained frozen GTEx pilot. Its preparation is preserved for possible reuse; controlled fusion comparisons do not require completion of the paper's entire training pipeline. The [runbook](Code/stage4/RUNBOOK.md#current-investigation-scope) retains the current scope and earlier decisions.
 
@@ -62,7 +62,7 @@ Stage 4 remains active. The Newton Encoder Swaps cohort has **504 completed fits
 
 The findings characterize these settings and motivate hypotheses. A prospective rule needs a stated expectation, simpler controls and an evaluation not already used to develop it. Fungal species/condition transfer remains a candidate setting, not a selected dataset or implemented experiment.
 
-The [November 19 Newton return](docs/run-records.md#2026-11-19-verified-newton-return-for-e-coli-gates-and-attention) adds the E. coli RNA encoder extension and three seeds of gate and anchor-attention comparisons on E. coli and CoV-Vac. Auxiliary correction and transcript-region experiments have separate notebooks and result sets. Each new experiment includes its own matched baselines and repeats; a new split requires a distinct experiment identity. The [Gantt and Details sheets](docs/Research_Project_Plan_Gantt.xlsx) map reliability to tasks 24/28, correction to 45, gates to 46, attention to 25, regions to 42 and partner tasks to 47/48. Recorded statuses and historical dates do not establish execution.
+The [November 19 Newton return](docs/run-records.md#2026-11-19-verified-newton-return-for-e-coli-gates-and-attention) adds the E. coli RNA encoder extension and three seeds of gate and anchor-attention comparisons on E. coli and CoV-Vac. Auxiliary correction and transcript-region experiments have separate notebooks and result sets. Each new experiment includes its own matched baselines and repeats; a new split requires a distinct experiment identity. The [Gantt and Details sheets](docs/planning/Research_Project_Plan_Gantt.xlsx) map reliability to tasks 24/28, correction to 45, gates to 46, attention to 25, regions to 42 and partner tasks to 47/48. Recorded statuses and historical dates do not establish execution.
 ## Repo structure
 
 | Location | What to read or find there |
@@ -72,10 +72,10 @@ The [November 19 Newton return](docs/run-records.md#2026-11-19-verified-newton-r
 | [datasets/](datasets/) | Included input CSVs; additional downloads follow the cache policy below. |
 | [execution/arcc/](execution/arcc/README.md) | Cluster/transfer guidance and one recipe per Newton run: encoder swaps, grouped stability, controlled fusion studies, Coupled Mamba, the first partner panel and the partner tables, prediction heads, the GTEx interleaved Mamba, RiNALMo sizes, the fusion variants from the December 1 comments, the anchor correction on E. coli, and the interleaved Mamba variants. A recipe launches a Stage 3 or Stage 4 experiment; it is not a stage of its own. |
 | [docs/](docs/README.md) | Shared methods, planning, selected sources, meeting records and figure guidance. |
-| [Papers/](Papers/README.md) | Retained paper versions and source locations. |
+| [docs/literature/papers/](docs/literature/papers/README.md) | Retained paper versions and source locations. |
 | [tests/](tests/README.md) | Controlled software checks, separate from scientific validation. |
 
-The [target guide](docs/methods/data-and-targets.md), [sequence-to-prediction guide](docs/methods/sequences-to-predictions.md) and [representation guide](Code/stage1/representation-analysis.md) own reusable explanations. [Individual reviews](docs/notes/Reviews/) retain contributor attribution; Obsidian supports personal study without becoming a dependency for understanding the shared project.
+The [target guide](docs/methods/data-and-targets.md), [sequence-to-prediction guide](docs/methods/sequences-to-predictions.md) and [representation guide](Code/stage1/representation-analysis.md) own reusable explanations. [Individual reviews](docs/literature/reviews/) retain contributor attribution; Obsidian supports personal study without becoming a dependency for understanding the shared project.
 
 [AGENTS.md](AGENTS.md) routes repository-aware agents to the maintained workflows. [Agent context](docs/agent-context.md) points to evidence cautions; [run records](docs/run-records.md) connect outputs with their producing inputs, code and environment.
 
