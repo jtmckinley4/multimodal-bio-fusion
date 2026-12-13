@@ -1,8 +1,35 @@
 # Research paper library
 
-Start with BioLangFusion and IsoFormer to understand the two central fusion approaches, then use the papers below to follow their models, measurements, and biological assumptions. The [literature review](<../annotated-Literature Review - Biological Foundation Models-2.pdf>) develops the cross-paper discussion; the [annotated bibliography](../Annotated_Bibliography.docx) retains formal citation and annotation detail.
+Follow the four stages in order, then use the [core](#core-papers) and [supporting](#supporting-papers) catalogs to look up individual papers. The [literature review](<../annotated-Literature Review - Biological Foundation Models-2.pdf>) discusses the papers together, and the [annotated bibliography](../Annotated_Bibliography.docx) gives fuller citations.
 
-**Core** groups the original project readings and encoders named in the [research canvas](../../planning/Research_Canvas.pptx). **Supporting** groups background, methods, and benchmarks used in the literature review. These categories describe project roles, not a ranking of scientific validity or a requirement to read everything in order.
+## Stage-by-stage reading order
+
+### Stage 1 · What can each encoder predict?
+
+- **[mRNA stability](../../../Code/stage1/Stage1_stability.ipynb).** Trace one coding sequence through the DNA, RNA, and protein inputs in the [BioLangFusion](core/BioLangFusion.pdf) diagram. Which differences between RNA sequences disappear when they translate to the same protein? Read [Agarwal and Kelley](supporting/mRNA_Degradation_Determinants.pdf) for the biology of RNA degradation and the [target guide](../../methods/data-and-targets.md) for how our stability score was measured.
+- **[GTEx tissue expression](../../../Code/stage1/Stage1_gtex.ipynb).** Read the GTEx task in [IsoFormer](core/Multi-Modal-Transfer-Learning.pdf). Identify what the genomic window and full transcript contain beyond the coding sequence, then compare the notebook’s encoder predictions with its length-only baseline.
+- **Follow-ups.** Read [Nieuwkoop et al.](https://doi.org/10.1093/nar/gkad035) to see what the assay measured when the [mRFP variants](../../../Code/stage1/mrfp_representation_control.ipynb) encoded the same protein. Read [LucaOne](core/LucaOne.pdf) for how joint pretraining differs from combining separately trained encoders in the [stability comparison](../../../Code/stage1/lucaone_representation_comparison.ipynb).
+
+### Stage 2 · What does alignment mean here?
+
+A codon and its translated amino acid have corresponding positions. Whether two encoders also group the same sequences together is a separate question. Read [Kornblith et al.](supporting/CKA_Representation_Similarity.pdf) for centered kernel alignment (CKA), then compare CKA before and after accounting for sequence composition in the stability notebook. [Tjandrasuwita et al.](core/Alignment_Theory.pdf) examine when agreement relates to performance. Stage 3 tests the practical question: does combining the features improve prediction on held-out examples?
+
+### Stage 3 · How should we combine features and establish references?
+
+- **[BioLangFusion comparisons](../../../Code/stage3/blf_reference_benchmarks.ipynb).** Return to BioLangFusion §2.2.2 for a different question: with the encoders fixed, what changes between concatenation, gating, and cross-attention?
+- **[Coupled Mamba](../../../Code/stage3/coupled_mamba_reference.ipynb).** Trace what carries forward in the [published model](https://papers.neurips.cc/paper_files/paper/2024/file/6e09c213ac18d6375704a4f3ea75c4f8-Paper-Conference.pdf), then compare the project's No recurrence, Separate recurrence, and Shared recurrence designs.
+- **Choosing a reference.** Read [Fusion or Confusion?](supporting/Fusion_or_Confusion_arxiv_v3.pdf) for why the strongest single encoder matters when judging a fusion result. Carry the fungal expression comparison into Stage 4: keep the fusion head fixed and change the RNA encoder.
+
+### Stage 4 · Which change explains a gain?
+
+| Experiment | Read for this decision |
+| --- | --- |
+| [Encoder Swaps](../../../Code/stage4/encoder_swaps.ipynb) | Compare the nucleotide inputs in [RNA-FM](https://arxiv.org/html/2204.00300v5) with the codon inputs in the [mRNA-FM documentation](https://github.com/ml4bio/RNA-FM#mrna-fm). In the fungal experiment, check each RNA encoder alone before attributing a gain to fusion. |
+| [Grouped Stability](../../../Code/stage4/grouped_stability.ipynb) | Read [Kapoor and Narayanan](supporting/Leakage_and_Reproducibility.pdf) for how train–test overlap affects evaluation. Then ask what changes when identical RNA sequences stay in one split. |
+| [Region-aware fusion](../../../Code/stage4/region_aware_fusion.ipynb) | Read the half-life and translation-efficiency task definitions in [mRNABench](supporting/mRNABench_biorxiv_v1.pdf). Which transcript regions are available to the RNA encoder but absent from the protein? |
+| [Partner Tasks](../../../Code/stage4/partner_tasks.ipynb) | Use [Park and Marcotte](https://doi.org/10.1038/nmeth.2259) to distinguish an unseen pair from an unseen partner. For the origin of the RPI2241 interaction labels, read [Muppirala et al.](https://doi.org/10.1186/1471-2105-12-489). |
+
+For the team's gate, anchor, and prediction-head comparisons, start with [Mina’s experiment plan](../../planning/Biological_Fusion_Plan.docx) and the [protocol and notebook map](../../../Code/stage4/README.md#organize-the-preparation-notebooks-around-questions).
 
 ## Core papers
 
