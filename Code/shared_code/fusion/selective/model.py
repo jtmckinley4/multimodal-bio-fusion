@@ -1,0 +1,358 @@
+"""Sections 1.2 and 2–5. Adapted from Mina's stage0_anchored and section4_fusion."""
+
+import math
+
+import torch
+from torch import nn
+from torch.nn import functional as F
+from torch.nn.utils.rnn import pad_sequence
+
+from ..textcnn import TextCNN
+from .blocks import partition
+
+STAGE0 = ("T0", "T1", "T2", "T3", "T4", "T5")
+FEATURE = ("A0", "A1", "A2", "B", "C", "D", "E", "S", "D2", "Dgate")
+ROUTED = ("T3", "T4", "D", "D2", "Dgate")
+
+
+def pad(blocks):
+    values = pad_sequence(blocks, batch_first=True)
+    sizes = torch.tensor(list(map(len, blocks)), device=values.device)
+    return values, torch.arange(values.size(1), device=values.device)[None, :] < sizes[
+        :, None
+    ]
+
+
+class Predictor(nn.Module):
+    def __init__(self, widths, outputs, coding):
+        super().__init__()
+        self.keys = tuple(widths)
+        self.coding = coding
+        width = sum(widths.values())
+        self.head = (
+            TextCNN(width, outputs)
+            if coding
+            else nn.Sequential(
+                nn.Linear(2 * width, 128), nn.GELU(), nn.Linear(128, outputs)
+            )
+        )
+
+    def forward(self, rows):
+        if self.coding:
+            x, mask = pad([torch.cat([row[m] for m in self.keys], -1) for row in rows])
+            return self.head(x, mask)
+        pooled = [
+            torch.cat([v for m in self.keys for v in (row[m].mean(0), row[m].amax(0))])
+            for row in rows
+        ]
+        return self.head(torch.stack(pooled))
+
+
+class Attention(nn.Module):
+    """One ordered pair. For Stage 0, pool the attended values before predicting a delta."""
+
+    def __init__(self, d, other, da, outputs=None):
+        super().__init__()
+        self.q = nn.Linear(d, da, bias=False)
+        self.k = nn.Linear(other, da, bias=False)
+        self.v = nn.Linear(other, da, bias=False)
+        self.out = nn.Linear(da, outputs or d, bias=outputs is not None)
+        self.anchored = outputs is not None
+        nn.init.normal_(self.out.weight, std=1e-3)
+        if self.anchored:
+            nn.init.zeros_(self.out.bias)
+
+    def forward(self, q, partner, mask, valid):
+        y = F.scaled_dot_product_attention(
+            self.q(q), self.k(partner), self.v(partner), attn_mask=valid[:, None, :]
+        )
+        if self.anchored:
+            y = (y * mask[..., None]).sum(1) / mask.sum(1, keepdim=True)
+        return self.out(y)
+
+
+def temperature(step, steps):
+    return 1 - min(0.5, step / max(1, steps))
+
+
+class Fusion(nn.Module):
+    """Process unpadded rows. T0 predictions are immutable inputs to all anchor corrections."""
+
+    def __init__(self, widths, outputs, arm, anchor=None, dr=64, da=128, target=32):
+        super().__init__()
+        self.coding = set(widths) == {"D", "R", "P"}
+        self.mods = ("D", "R", "P") if self.coding else ("R", "P")
+        if set(widths) != set(self.mods) or arm not in FEATURE + STAGE0:
+            raise ValueError("Unknown encoder combination or experiment")
+        if not self.coding and arm in STAGE0 + ("C",):
+            raise ValueError("This comparison requires aligned coding sequences")
+        self.anchor = anchor if arm in STAGE0 and arm != "T1" else None
+        if arm in STAGE0 and anchor not in widths:
+            raise ValueError("Specify the frozen reference encoder")
+        self.arm, self.target, self.widths = arm, target, widths
+        self.queries = (self.anchor,) if self.anchor else self.mods
+        self.register_buffer("offset", torch.tensor(0.0))
+        self.random_rates = {}
+        if not self.anchor or arm == "T0":
+            keys = self.queries if arm == "T0" else self.mods
+            self.predict = Predictor({m: widths[m] for m in keys}, outputs, self.coding)
+        pairs = [(m, n) for m in self.queries for n in self.mods if n != m]
+        if arm in ROUTED + ("S",):
+            self.project = nn.ModuleDict(
+                {m: nn.Linear(d, dr, bias=False) for m, d in widths.items()}
+            )
+            self.query = nn.Linear(2 * dr, dr, bias=False)
+            self.key = nn.Linear(2 * dr, dr, bias=False)
+            self.null = nn.Linear(2 * dr, 1)
+            nn.init.zeros_(self.null.weight)
+            nn.init.zeros_(self.null.bias)
+        if arm in ROUTED + ("B", "C", "E", "T2", "T5"):
+            self.attn = nn.ModuleDict(
+                {
+                    m + n: Attention(
+                        widths[m], widths[n], da, outputs if self.anchor else None
+                    )
+                    for m, n in pairs
+                }
+            )
+        if arm in ("A2", "S"):
+            # Budget the independent MLPs against D, including its router.
+            budget = sum(2 * da * (widths[m] + widths[n]) for m, n in pairs)
+            budget += dr * sum(widths.values()) + 4 * dr**2 + 2 * dr + 1
+            extra = dr if arm == "S" else 0
+            if extra:
+                self.value = nn.ModuleDict(
+                    {m: nn.Linear(2 * dr, dr, bias=False) for m in widths}
+                )
+                budget -= sum(
+                    p.numel()
+                    for name, p in self.named_parameters()
+                    if not name.startswith("predict.")
+                )
+            h = max(
+                1,
+                round(
+                    (budget - sum(widths.values()))
+                    / sum(2 * d + extra + 1 for d in widths.values())
+                ),
+            )
+            self.mlp = nn.ModuleDict()
+            for m, d in widths.items():
+                layer = nn.Sequential(
+                    nn.Linear(d + extra, h), nn.GELU(), nn.Linear(h, d)
+                )
+                nn.init.normal_(layer[-1].weight, std=1e-3)
+                nn.init.zeros_(layer[-1].bias)
+                self.mlp[m] = layer
+
+    def normalize(self, row):
+        if set(row) != set(self.mods) or any(
+            x.ndim != 2 or not len(x) or x.size(1) != self.widths[m]
+            for m, x in row.items()
+        ):
+            raise ValueError("Expected valid tokens only, at the configured widths")
+        if self.coding and self.arm != "T4" and len(set(map(len, row.values()))) != 1:
+            raise ValueError("Coding streams must share a codon grid")
+        return {
+            m: x.detach()
+            if self.arm == "A0"
+            else F.layer_norm(x.detach(), (x.size(1),))
+            for m, x in row.items()
+        }
+
+    def _choose(self, scores, raw, tau):
+        scores, raw = scores.float(), raw.float()
+        j = scores.size(1)
+        if self.arm == "Dgate":
+            # Factor interaction propensity out of the conditional partner distribution.
+            raw = raw + scores.logsumexp(1)
+        elif self.training:
+            raw = raw + math.log(j)
+        logits = torch.cat([raw[:, None], scores], 1)
+        if self.training:
+            noisy = logits - torch.empty_like(logits).exponential_().log()
+            soft = (noisy / tau).softmax(1)
+            hard = F.one_hot(noisy.argmax(1), j + 1).to(soft)
+            if self.arm == "D2" and j > 1:
+                second = noisy[:, 1:].topk(2).indices[:, 1]
+                other = F.one_hot(second + 1, j + 1).to(soft)
+                hard = torch.where(hard[:, :1].bool(), hard, (hard + other) / 2)
+            return hard + (soft - soft.detach())
+        active = (scores.amax(1) - raw) > self.offset
+        count = min(j, 2 if self.arm == "D2" else 1)
+        idx = scores.topk(count).indices
+        weights = torch.zeros_like(logits)
+        weights[:, 0] = (~active).float()
+        weights.scatter_(1, idx + 1, active[:, None].expand_as(idx).float() / count)
+        return weights
+
+    def _attention(self, m, partners, padded, weights):
+        q, mask = padded[m]
+        delta = None
+        start = 0
+        for n in partners:
+            kv, valid = padded[n]
+            w = weights[:, start : start + len(kv)]
+            start += len(kv)
+            if self.training and self.arm in ROUTED:
+                # Evaluate every candidate so the straight-through gradient reaches the router.
+                i = torch.arange(len(q), device=q.device).repeat_interleave(len(kv))
+                j = torch.arange(len(kv), device=q.device).repeat(len(q))
+            else:
+                i, j = w.nonzero(as_tuple=True)
+                if not len(i):
+                    continue
+            y = self.attn[m + n](q[i], kv[j], mask[i], valid[j])
+            scaled = y * w[i, j].reshape(-1, *([1] * (y.ndim - 1)))
+            if delta is None:
+                delta = scaled.new_zeros((len(q), *y.shape[1:]))
+            delta = delta.index_add(0, i, scaled)
+        return delta
+
+    def transform(
+        self, z, spans, tau, rng, force_null=False, margins=None, null_mass=None
+    ):
+        if force_null or self.arm in ("A0", "A1", "T0", "T1"):
+            return z, []
+        if self.arm == "A2":
+            return {m: x + self.mlp[m](x) for m, x in z.items()}, []
+        if self.arm in ("B", "T2"):
+            spans = {m: [(0, len(x))] for m, x in z.items()}
+        padded, summary, sizes = {}, {}, {}
+        for m, x in z.items():
+            parts = [x[a:b] for a, b in spans[m]]
+            if (
+                not parts
+                or spans[m][0][0] != 0
+                or spans[m][-1][1] != len(x)
+                or any(
+                    a >= b or (i and a != spans[m][i - 1][1])
+                    for i, (a, b) in enumerate(spans[m])
+                )
+            ):
+                raise ValueError("Incomplete or overlapping partition")
+            sizes[m] = list(map(len, parts))
+            values, valid = padded[m] = pad(parts)
+            if hasattr(self, "project"):
+                u = self.project[m](values)
+                summary[m] = torch.cat(
+                    [
+                        u.sum(1) / valid.sum(1, keepdim=True),
+                        u.masked_fill(~valid[..., None], -torch.inf).amax(1),
+                    ],
+                    1,
+                )
+        result, stats = {}, []
+        for m in self.queries:
+            partners = [n for n in self.mods if n != m]
+            candidates = [(n, j) for n in partners for j in range(len(sizes[n]))]
+            k, j = len(sizes[m]), len(candidates)
+            x, mask = padded[m]
+            weights = x.new_zeros(k, j)
+            if self.arm in ("B", "T2", "T5"):
+                weights.fill_(1 / j)
+            elif self.arm == "C":
+                if any(spans[n] != spans[m] for n in partners):
+                    raise ValueError("C requires corresponding boundaries")
+                weights = torch.eye(k, device=x.device).repeat(1, len(partners)) / len(
+                    partners
+                )
+            elif self.arm == "E":
+                rates = self.random_rates[m]
+                keys = ["NULL", *partners]
+                for i, n in enumerate(
+                    rng.choices(keys, [rates.get(a, 0) for a in keys], k=k)
+                ):
+                    if n != "NULL":
+                        weights[
+                            i, candidates.index((n, rng.randrange(len(sizes[n]))))
+                        ] = 1
+            else:
+                q = self.query(summary[m])
+                scores = (
+                    q
+                    @ self.key(torch.cat([summary[n] for n in partners])).T
+                    / math.sqrt(q.size(1))
+                )
+                raw = self.null(summary[m]).flatten()
+                if self.arm == "S":
+                    context = scores.softmax(1) @ torch.cat(
+                        [self.value[n](summary[n]) for n in partners]
+                    )
+                    fused = torch.cat(
+                        [x, context[:, None].expand(-1, x.size(1), -1)], 2
+                    )
+                    delta = raw.sigmoid()[:, None, None] * self.mlp[m](fused)
+                elif margins is not None:
+                    adjust = scores.logsumexp(1) if self.arm == "Dgate" else 0
+                    margins.append((scores.amax(1) - (raw + adjust)).detach())
+                    if null_mass is not None:
+                        correction = adjust if self.arm == "Dgate" else math.log(j)
+                        null_mass.append(
+                            torch.sigmoid(
+                                raw + correction - scores.logsumexp(1)
+                            ).detach()
+                        )
+                    continue
+                else:
+                    weights = self._choose(scores, raw, tau)[:, 1:]
+            if self.arm != "S":
+                delta = self._attention(m, partners, padded, weights)
+            if self.anchor:
+                result[m] = None if delta is None else delta.mean(0)
+            else:
+                result[m] = z[m] if delta is None else z[m] + delta[mask]
+            if self.arm != "S":
+                routes = weights.detach().ne(0).cpu().tolist()
+                for i, active in enumerate(routes):
+                    selected = [pair for pair, on in zip(candidates, active) if on]
+                    budget = sum(sizes[n][b] for n, b in selected) * sizes[m][i]
+                    cost = sizes[m][i] * sum(len(z[n]) for n in partners)
+                    norm = (
+                        x.new_zeros(())
+                        if delta is None
+                        else delta[i, : sizes[m][i]].detach().norm()
+                        if not self.anchor
+                        else delta[i].detach().norm()
+                    )
+                    stats.append(
+                        (
+                            m,
+                            j,
+                            sizes[m][i],
+                            selected,
+                            budget,
+                            norm,
+                            cost if self.arm in ROUTED else budget,
+                        )
+                    )
+        if stats:
+            norms = torch.stack(
+                [torch.as_tensor(s[5], device=x.device) for s in stats]
+            ).tolist()
+            stats = [(*s[:5], v, s[-1]) for s, v in zip(stats, norms)]
+        return result, stats
+
+    def forward(
+        self, rows, *, bases=None, partitions=None, tau=1.0, rng=None, force_null=False
+    ):
+        values, diagnostics = [], []
+        for i, row in enumerate(rows):
+            z = self.normalize(row)
+            spans = (
+                partitions[i]
+                if partitions is not None
+                else {m: partition(len(x), self.target) for m, x in z.items()}
+            )
+            out, info = self.transform(z, spans, tau, rng, force_null)
+            if self.anchor and self.arm != "T0":
+                if bases is None:
+                    raise ValueError("Frozen predictions required")
+                delta = None if force_null else out[self.anchor]
+                values.append(bases[i] if delta is None else bases[i] + delta)
+            else:
+                values.append(out)
+            diagnostics.append(info)
+        if self.anchor and self.arm != "T0":
+            return torch.stack(values), diagnostics
+        return self.predict(values), diagnostics

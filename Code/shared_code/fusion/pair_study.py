@@ -182,7 +182,7 @@ def saved_inventory(root, frame, config, summaries, splits, *, include_optional=
 
 def run_panel(frame, split, embeddings, config, summaries, root, *, device="cpu",
               keys=None, include_optional=False, controls=True, producer=None,
-              log=print):
+              log=print, fast_mamba=False):
     """Fit every arm the panel asks for that is not already saved, and return every record.
 
     A fit whose evidence is on disk under the same identity is read, not repeated. A fit whose
@@ -205,13 +205,20 @@ def run_panel(frame, split, embeddings, config, summaries, root, *, device="cpu"
             continue
         if log is not None:
             log(f"\n{frame.name} [{split['held_out']} held out] {key}")
+        execution = {}
+        if fast_mamba and arm == "interleaved_mamba":
+            run = producer["partner_execution"]["run_inputs_sha256"]
+            checkpoint = path.with_suffix(".epoch.pt")
+            execution = dict(fast_mamba=True, recovery=(checkpoint, (run, identity["sha256"])))
         record = pair_training.fit(arm, frame, split, embeddings, config, device=device,
-                                   model_kwargs=model_kwargs, log=log)
+                                   model_kwargs=model_kwargs, log=log, **execution)
         scored = (pair_training.control_scores(record, frame, split, embeddings, config,
                                                device=device, seed=config.seed)
                   if controls else {})
         results[key] = save_result(path, record, identity, producer=producer,
                                    controls=scored)
+        if execution:
+            checkpoint.unlink(missing_ok=True)
         # A fitted arm is finished with once its scores are saved, and the record holds the
         # live module. On a unified-memory GPU the allocator keeps what that module used in
         # its own pool rather than returning it, so without this each arm leaves its

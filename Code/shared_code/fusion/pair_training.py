@@ -32,6 +32,8 @@ the third is simply another arm of the same comparison.
 from __future__ import annotations
 
 import math
+import os
+from tempfile import NamedTemporaryFile
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -235,7 +237,24 @@ def predict(model, batches, device="cpu"):
     return scores
 
 
-def fit(arm, frame, split, embeddings, config, *, device="cpu", model_kwargs=None, log=print):
+def _save_epoch(path, record):
+    """Replace the previous completed epoch only after the new file is flushed."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(dir=path.parent, delete=False) as handle:
+        try:
+            torch.save(record, handle)
+            handle.flush()
+            os.fsync(handle.fileno())
+            handle.close()
+            os.replace(handle.name, path)
+        finally:
+            handle.close()
+            if os.path.exists(handle.name):
+                os.unlink(handle.name)
+
+
+def fit(arm, frame, split, embeddings, config, *, device="cpu", model_kwargs=None, log=print,
+        fast_mamba=False, recovery=None):
     """Fit one arm on the training rows, select on validation, score the test rows once.
 
     Returns the arm's record: the selected epoch, the validation and test metrics, the saved
@@ -244,6 +263,11 @@ def fit(arm, frame, split, embeddings, config, *, device="cpu", model_kwargs=Non
     torch.manual_seed(config.seed)
     widths = {side: embeddings[side].width for side in SIDES}
     model = build(arm, widths, **(model_kwargs or {})).to(device)
+    if fast_mamba:
+        if arm != "interleaved_mamba":
+            raise ValueError("Only Interleaved Mamba supports fast_mamba")
+        model.fast_scan = True
+        model.checkpoint_scan = False
     optimizer = torch.optim.AdamW(model.parameters(), lr=config.lr,
                                   weight_decay=config.weight_decay)
     weight = _positive_weight(frame, split["indices"]["train"], config.positive_weight)
@@ -266,9 +290,30 @@ def fit(arm, frame, split, embeddings, config, *, device="cpu", model_kwargs=Non
 
     best = {"score": -np.inf, "epoch": 0, "state": _snapshot()}
     history = []
-    for epoch in range(1, config.max_epochs + 1):
+    cuda = torch.device(device).type == "cuda"
+    if recovery is not None:
+        path, identity = recovery
+        if path.exists():
+            saved = torch.load(path, map_location="cpu", weights_only=True)
+            if saved["identity"] != identity or saved["fast_mamba"] != fast_mamba:
+                raise ValueError(f"Different fit or execution settings in {path}")
+            model.load_state_dict(saved["model"])
+            optimizer.load_state_dict(saved["optimizer"])
+            best, history = saved["best"], saved["history"]
+            # PairBatches derives each permutation from (training seed, epoch).
+            batches["train"].epoch = len(history)
+            torch.set_rng_state(saved["rng"])
+            if cuda:
+                torch.cuda.set_rng_state(saved["cuda_rng"], device)
+            del saved
+            if log:
+                log(f"Restored {arm} after epoch {len(history)}")
+    for epoch in range(len(history) + 1, config.max_epochs + 1):
+        if history and len(history) - best["epoch"] >= config.early_stopping_patience:
+            break
         model.train()
         total = 0.0
+        losses = []
         for left, right, left_mask, right_mask, labels, _ in batches["train"]:
             optimizer.zero_grad(set_to_none=True)
             batch_loss = 0.0
@@ -282,8 +327,20 @@ def fit(arm, frame, split, embeddings, config, *, device="cpu", model_kwargs=Non
                                  right_mask[start:stop].to(device))
                 loss = loss_fn(logit, labels[start:stop].to(device))
                 (loss * share).backward()
-                batch_loss += loss.item() * (stop - start)
+                if fast_mamba:
+                    losses.append((loss.detach(), stop - start, start == 0))
+                else:
+                    batch_loss += loss.item() * (stop - start)
             optimizer.step()
+            total += batch_loss
+        if losses:
+            # One transfer per epoch. Preserve the batch-wise Python summation order.
+            values = torch.stack([entry[0] for entry in losses]).tolist()
+            for value, (_, count, first) in zip(values, losses):
+                if first:
+                    total += batch_loss
+                    batch_loss = 0.0
+                batch_loss += value * count
             total += batch_loss
         validation = pair_tasks.score_rows(selection, truth["val"],
                                            predict(model, batches["val"], device))
@@ -293,9 +350,12 @@ def fit(arm, frame, split, embeddings, config, *, device="cpu", model_kwargs=Non
             log(f"{arm} epoch {epoch}: loss {history[-1]['train_loss']:.4f}, "
                 f"val {selection} {validation:.4f}")
         if validation > best["score"]:
-            best = {"score": validation, "epoch": epoch, "state": _snapshot()}
-        elif epoch - best["epoch"] >= config.early_stopping_patience:
-            break
+            best = {"score": float(validation), "epoch": epoch, "state": _snapshot()}
+        if recovery is not None:
+            _save_epoch(path, dict(identity=identity, fast_mamba=fast_mamba,
+                                   model=model.state_dict(), optimizer=optimizer.state_dict(),
+                                   history=history, best=best, rng=torch.get_rng_state(),
+                                   cuda_rng=torch.cuda.get_rng_state(device) if cuda else None))
     model.load_state_dict(best["state"])
     # Test data is read once, with the weights validation selected, and never before.
     test_scores = predict(model, batches["test"], device)

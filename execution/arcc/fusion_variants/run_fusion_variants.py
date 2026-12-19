@@ -1,6 +1,6 @@
 """
 Verify a prepared fusion-variants workspace or train one benchmark and seed on Newton.
-Each training job fits the three recurrence designs through the shared three-stream trainer.
+Choose the December 1 panel or the two wider projections requested for Table 49.
 """
 
 import argparse
@@ -31,6 +31,7 @@ SETTINGS = {"channels": 100, "tconv": "equation"}
 EXPECTED_GPU = "NVIDIA H100 PCIe"
 DEVICE = "cuda:0"
 OUTPUTS = "outputs/fusion-variants-newton"
+WIDTH_OUTPUTS = "outputs/projection-widths-newton"
 
 
 def sha256(path):
@@ -104,9 +105,9 @@ def cache_root_for(root, value):
     cache_root = Path(value).expanduser().resolve()
     if not cache_root.is_dir():
         raise ValueError(f"Missing embedding cache root: {cache_root}")
-    output = root / OUTPUTS
-    if cache_root.is_relative_to(output) or output.is_relative_to(cache_root):
-        raise ValueError("The embedding cache root overlaps the fit output folder.")
+    for output in (root / OUTPUTS, root / WIDTH_OUTPUTS):
+        if cache_root.is_relative_to(output) or output.is_relative_to(cache_root):
+            raise ValueError("The embedding cache root overlaps the fit output folder.")
     return cache_root
 
 
@@ -137,25 +138,26 @@ def read_inputs(root, benchmark, cache_root, verification):
 
 
 @contextmanager
-def output_lock(path):
+def output_lock(path, *, wait=False):
     """Coordinate cluster jobs that could write the same output."""
-    import fcntl
-
     with path.open("a", encoding="utf-8") as handle:
         try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as error:
+            if os.name == "nt":
+                import msvcrt
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK if wait else msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(handle, fcntl.LOCK_EX if wait else fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except (BlockingIOError, PermissionError) as error:
             raise RuntimeError(f"Another job is writing {path.name}; retry after it finishes.") from error
         yield
 
 
 def pin_run(output, evidence):
     """Bind a benchmark's three seed jobs to one set of sources, inputs and runtime versions."""
-    import fcntl
-
     record = output / "run-inputs.json"
-    with (output / ".run-inputs.lock").open("a", encoding="utf-8") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
+    with output_lock(output / ".run-inputs.lock", wait=True):
         if record.exists():
             if json.loads(record.read_bytes()) != evidence:
                 raise ValueError("Existing Newton run uses a different snapshot, input or runtime.")
@@ -178,7 +180,9 @@ def train_job(root, args, snapshot_sha256, gpu, torch, streams, caches, verifica
     from shared_code.fusion import fusion_variants, run_identity, train  # noqa: F401 (registers the variants)
 
     config = train.TrainConfig(**SETTINGS, seed=args.seed)
-    output = workspace_path(root, f"{OUTPUTS}/{args.benchmark}")
+    panel = tuple(fusion_variants.PROJECTION_WIDTHS) if args.projection_widths else DESIGNS
+    folder = WIDTH_OUTPUTS if args.projection_widths else OUTPUTS
+    output = workspace_path(root, f"{folder}/{args.benchmark}")
     output.mkdir(parents=True, exist_ok=True)
     runtime = run_identity.producer_record(packages=("numpy", "pandas", "scipy", "torch"))
     evidence = {"schema": "fusion-variants-newton.run.v1", "benchmark": args.benchmark,
@@ -186,8 +190,23 @@ def train_job(root, args, snapshot_sha256, gpu, torch, streams, caches, verifica
                 "dataset_sha256": sha256(root / BENCHMARKS[args.benchmark]),
                 "encoders": dict(streams.encoders), "caches": caches,
                 "settings": {key: value for key, value in asdict(config).items() if key != "seed"},
-                "designs": list(DESIGNS), "gpu": gpu, "cuda": torch.version.cuda,
+                "designs": list(panel), "gpu": gpu, "cuda": torch.version.cuda,
                 "python": runtime["python"], "packages": runtime["packages"]}
+    if args.projection_widths:
+        from shared_code.fusion import blf
+
+        evidence["projection_models"] = {}
+        for design in panel:
+            model = blf.build(streams, design, channels=config.channels, tconv=config.tconv)
+            counts = {"stream_width": fusion_variants.PROJECTION_WIDTHS[design],
+                      "joined_width": model.fusion.fuse.in_features,
+                      "output_width": model.fusion.out_width,
+                      "fusion_parameters": sum(p.numel() for p in model.fusion.parameters()),
+                      "trainable_parameters": sum(p.numel() for p in model.parameters()
+                                                  if p.requires_grad)}
+            evidence["projection_models"][design] = counts
+            print(f"{design}: {counts}")
+            del model
     pin_run(output, evidence)
     evidence_sha256 = sha256(output / "run-inputs.json")
     execution = {"run_inputs_sha256": evidence_sha256,
@@ -195,7 +214,7 @@ def train_job(root, args, snapshot_sha256, gpu, torch, streams, caches, verifica
 
     with output_lock(output / f".seed{args.seed}.lock"):
         print(f"{args.benchmark} / training seed {args.seed} / {gpu}")
-        designs = (args.design,) if args.design is not None else DESIGNS
+        designs = (args.design,) if args.design is not None else panel
         scores = {}
         for design in designs:
             records = run_identity.execution_records(
@@ -227,6 +246,8 @@ def main(argv=None):
     mode.add_argument("--batch", type=int, help="train the indexed row of batches.tsv, from 0")
     parser.add_argument("--benchmark", choices=tuple(BENCHMARKS))
     parser.add_argument("--seed", choices=SEEDS, type=int)
+    parser.add_argument("--projection-widths", action="store_true",
+                        help="Train only the Table 49 extensions at widths 512 and 600")
     parser.add_argument("--design", choices=DESIGNS,
                         help="fit one design with an explicit benchmark and seed")
     parser.add_argument("--cache-root", help="directory holding <benchmark>/<encoder>/ caches")
@@ -241,6 +262,8 @@ def main(argv=None):
     if not args.verify_only and args.cache_root is None:
         parser.error("Supply --cache-root with the saved embeddings.")
     training = not (args.verify_only or args.verify_inputs)
+    if args.projection_widths and (not training or args.design is not None):
+        parser.error("--projection-widths requires training without --design.")
     if args.design is not None and (not training or args.batch is not None):
         parser.error("--design requires explicit --benchmark and --seed for training.")
     if training and args.batch is None and (args.benchmark is None or args.seed is None):

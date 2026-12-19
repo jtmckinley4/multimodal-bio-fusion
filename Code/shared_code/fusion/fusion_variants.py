@@ -33,6 +33,8 @@ is projected and then passes through a GELU, which multiplies every feature by t
 probability of its own value, so each feature gates itself and no stream competes with
 another. The fused vector is the sum over streams.
 """
+from functools import partial
+
 import torch
 from torch import nn
 
@@ -153,11 +155,17 @@ class GELUGateFusion(nn.Module):
         return fused * mask.unsqueeze(-1), {}
 
 
+# Keep the December 1 panel and its 128-wide key unchanged. Only the three
+# projections and the input dimension of the joining layer grow.
+PROJECTION_WIDTHS = {"projected_concat_512": 512, "projected_concat_600": 600}
+
 VARIANTS = {
     "coupled_mamba_state64": CoupledMambaState64,
     "coupled_mamba_layers3": CoupledMambaThreeLayers,
     "coupled_mamba_bidirectional": BidirectionalCoupledMamba,
     "projected_concat": ProjectedConcatFusion,
+    **{name: partial(ProjectedConcatFusion, d_model=width)
+       for name, width in PROJECTION_WIDTHS.items()},
     "normalized_concat": NormalizedConcatFusion,
     "gelu_gate": GELUGateFusion,
 }

@@ -189,15 +189,19 @@ def open_caches(root, frame, encoders, expected, config, stack):
 
 
 @contextmanager
-def output_lock(path):
+def output_lock(path, *, wait=False):
     """Coordinate cluster jobs that could write the same output."""
-    import fcntl
-
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:
         try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as error:
+            if os.name == "nt":
+                import msvcrt
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK if wait else msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(handle, fcntl.LOCK_EX if wait else fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except (BlockingIOError, PermissionError) as error:
             raise RuntimeError(f"Another job is writing {path.name}; retry after it finishes.") from error
         yield
 
@@ -216,11 +220,8 @@ def write_json_atomically(path, record):
 
 def pin_run(output, evidence):
     """Bind one table's nine jobs to one set of sources, inputs and runtime versions."""
-    import fcntl
-
     record = output / "run-inputs.json"
-    with (output / ".run-inputs.lock").open("a", encoding="utf-8") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
+    with output_lock(output / ".run-inputs.lock", wait=True):
         if record.exists():
             if json.loads(record.read_bytes()) != evidence:
                 raise ValueError("Existing Newton run uses a different snapshot, input or runtime.")
@@ -294,6 +295,10 @@ def train_job(root, args, snapshot_sha256, gpu, torch, table, expected, config, 
     frame, splits, split_records, encoders = table
     embeddings, summaries, hashes = open_caches(root, frame, encoders, expected, config, stack)
     split = splits[args.split]
+    if args.benchmark_kiba:
+        from benchmark_kiba import compare
+        compare(frame, split, embeddings, config, DEVICE)
+        return
     keys = pair_study.panel_keys()
     if len(keys) != 6:
         raise ValueError("The partner-table recipe requires the six core arms.")
@@ -311,6 +316,8 @@ def train_job(root, args, snapshot_sha256, gpu, torch, table, expected, config, 
                 "config": {key: value for key, value in config.as_record().items() if key != "seed"},
                 "gpu": gpu, "cuda": torch.version.cuda, "python": producer["python"],
                 "packages": producer["packages"]}
+    if args.fast_kiba:
+        evidence["interleaved_mamba_execution"] = "unbind_no_recompute_v1"
     pin_run(output, evidence)
     evidence_sha256 = sha256(output / "run-inputs.json")
     producer["partner_execution"] = {"run_inputs_sha256": evidence_sha256,
@@ -328,7 +335,8 @@ def train_job(root, args, snapshot_sha256, gpu, torch, table, expected, config, 
 
         print(f"{frame.name} / {args.split} held out / training seed {args.seed} / {gpu}")
         panel = pair_study.run_panel(frame, split, embeddings, config, summaries, results,
-                                     device=DEVICE, keys=keys, producer=producer)
+                                     device=DEVICE, keys=keys, producer=producer,
+                                     fast_mamba=args.fast_kiba)
         if set(panel["results"]) != set(keys):
             raise RuntimeError("The job ended without all six declared fit records.")
         print(f"6/6 fit records complete ({len(panel['reused'])} reused from this Newton run).")
@@ -348,6 +356,11 @@ def main(argv=None):
     parser.add_argument("--split", choices=SPLITS)
     parser.add_argument("--seed", choices=SEEDS, type=int)
     parser.add_argument("--expected-gpu", default=EXPECTED_GPU)
+    execution = parser.add_mutually_exclusive_group()
+    execution.add_argument("--benchmark-kiba", action="store_true",
+                           help="Compare execution on training batches without saving fits")
+    execution.add_argument("--fast-kiba", action="store_true",
+                           help="Use the optimized pair scan with epoch recovery")
     args = parser.parse_args(argv)
     verify = args.verify_only or args.verify_table or args.verify_inputs
     training = not (verify or args.extract)
@@ -368,6 +381,8 @@ def main(argv=None):
         raise RuntimeError("Extraction and training require an allocated Slurm job.")
     if args.batch is not None:
         args.table, args.split, args.seed = batch_row(root, args.batch)
+    if (args.fast_kiba or args.benchmark_kiba) and (not training or args.table != "kiba"):
+        parser.error("KIBA execution options require a KIBA training row.")
     if args.extract:
         # Extraction reads staged pinned weights; a compute node must not fetch others.
         os.environ["HF_HUB_OFFLINE"] = "1"

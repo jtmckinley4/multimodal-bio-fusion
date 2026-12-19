@@ -1,0 +1,92 @@
+# Selective correction and RegBN
+
+This local implementation follows Mina's December 18 revision of *Selective Residual Block Cross-Attention* (v10), her two Python files and [Gantt and Details tasks 60–66](../../../docs/planning/Research_Project_Plan_Gantt.xlsx). The cases below remain proposals for review. Nothing here submits a job automatically.
+
+| Notebook | Case | Comparisons |
+| --- | --- | --- |
+| [Stage 0](../../../Code/stage4/anchored_selective_correction.ipynb) | `ecoli-protein`, then `stability`, then `ecoli-rna` | T0 through T5 |
+| [Feature corrections](../../../Code/stage4/selective_block_attention.ipynb) | `rpi-rna` or `rpi-protein`, then the other holdout and `ecoli-rna` | A1, A2, B before D, E, S. A0 is the raw baseline and C requires aligned coding blocks. |
+| [Partitions](../../../Code/shared_code/fusion/selective/blocks.py) | D on human half-life, translation efficiency or GTEx for P3. P4 also supports RPI2241 and E. coli. | P1 versus one distinct policy, then randomized boundaries |
+| [RegBN](../../../Code/stage4/regbn.ipynb) | `stability` and `ecoli-rna`, then RPI2241 | R0 through R3 independently of routing |
+
+## Local preparation
+
+From the repository root, prepare a fresh folder. Use a checkout of [the pinned authors' implementation](https://github.com/mogvision/regbn/tree/38db2fa7abb8269f64b0001a087a334e05f7de0f). The package includes its source and notices for offline use. The adapter checks the content of both Python files.
+
+```powershell
+python -B execution/arcc/selective_correction/prepare.py "../ARCC Selective Correction" --regbn "<RegBN checkout>"
+```
+
+Transfer in binary mode. In the prepared folder, use the existing biofusion-arcc environment on an allocated GPU. The supplied Slurm script takes the same case and arguments as the runner. Its default action checks inputs. It uses the array task ID as the seed, defaulting to 0. Supply only seeds 0, 1 and 2 and keep each case in a separate directory. No array or follow-up starts on its own.
+
+```bash
+sha256sum --check --quiet SHA256SUMS
+python -B execution/arcc/selective_correction/run.py ecoli-protein \
+  --cache "$HOME/multi-modal-fusion/encoder-swaps/Code/stage3/embeddings" \
+  --action check --arms T0 T1 T2 T3 T4 T5
+```
+
+Use the parent of the benchmark folders for coding tasks and the parent of the RPI2241 entity folder for pair tasks. The reader verifies ordered inputs and coding shard hashes. It checks the RPI2241 table, split indices, exact partner isolation, encoder metadata and entity ordering, then records file hashes. The input record also reports nearest training sequence Jaccard similarity over RNA 6-mers or protein 3-mers. This screen can flag related inputs but does not establish homology.
+
+## Fit and evaluate separately
+
+After review, `--action fit` trains only the listed arms, selecting weights on validation. Fit T0 first for T2–T5 and D first for E. Each seed reuses its own reference. To resume an interrupted arm, list only that arm and add `--resume` with identical settings. Recovery checks source, inputs, arm, reference hashes and device type. Keep the last checkpoint, logs, JSON, weights and package checksums together. A completed fit cannot be overwritten.
+
+Use `--action test` only after selection. It reloads the saved weights and validation offset. Test records have a separate suffix. Return the JSON files under `outputs/selective/<case>/<policy>/seed<seed>/` to `Code/stage4/results/selective/` preserving the case, policy and seed folders. The notebooks default to validation and check row order, labels, groups and scores. Supply a separate `--out` for changed settings.
+
+Before test scoring, fix the primary RPI2241 holdout, meaningful gain, E. coli non-inferiority margin, and RegBN primary case, conditioning encoder and minimum effect. The [report](../../../Code/shared_code/fusion/selective/report.py) takes `minimum` and `margin` in score units. Accuracy uses fractions. The proposed Holm family is D versus A1 and E. Include S if claiming superiority to summary conditioning. The analysis uses paired group draws with fixed seeds and suppresses intervals below the project's provisional 20-group threshold.
+
+## Choices to check before training
+
+- **Coding inputs.** NT v2 100M tokens contribute by nucleotide overlap. RNA-FM averages three bases per codon. mRNA-FM already supplies a codon vector. ESM-2 8M provides one residue vector. Non-affine LayerNorm precedes the matched normalized comparisons. The earlier Table 49 head also projected DNA and used a final learned map, so its scores cannot substitute for T1 or A1.
+- **Stage 0.** The protein control uses RNA-FM as its RNA partner. Strong RNA cases use mRNA-FM. E. coli uses the repository's three-class logits, cross-entropy and accuracy. Stability uses grouped splits, squared error and Spearman correlation. A newly fitted T0 is frozen and cached per split. T2 is Mina's supplied global attention corrector. The older Step 2 TextCNN with out-of-fold predictions is a different experiment. T4 defaults to Mina’s position shuffle. See the comparison below. T5 follows the supplied dense average over candidate blocks.
+- **Routing.** During training, the NULL logit adds log J, where J counts valid partner blocks. Calibration uses the expected training-rule NULL probability on validation inputs and the closest attainable validation rate. The inference offset replaces log J. E uses only D's training route frequencies. D2 averages up to two partners when a query accepts a correction. Dgate separates the probability of interaction from partner choice. These are conditional alternatives. The default attention width is 128, router width 64 and target block length 32. Parameter counts accompany each fit.
+- **E. coli.** Section 4 calls this regression. Section 1.2, the three-logit assertion in Mina’s Python and the benchmark labels support classification. Keep cross-entropy and accuracy for comparability pending clarification.
+
+## Full transcripts
+
+Use the [feature notebook](../../../Code/stage4/selective_block_attention.ipynb) and the [transcript adapter](../../../Code/shared_code/fusion/selective/transcripts.py). These are proposed extensions of §8. Full RNA and the translated protein have independent positions. Mean and maximum pooling feed one predictor after fusion. No protein is assigned to an untranslated region.
+
+| Case | Source and partition | Prediction and metric |
+| --- | --- | --- |
+| `rnahl-human` | Human half-life parquet and homology map | Half-life target, Spearman correlation |
+| `translation-efficiency-human` | Human translation efficiency parquet and homology map | Translation efficiency, Spearman correlation |
+| `gtex-pilot` | Packaged GTEx CSV, retain supplied test membership and draw 5% of training genes for validation with seed 42 | Tissue expression, mean R² across the 30 tissues |
+
+For mRNABench point `--data` at the directory with `<case>.parquet` and `homology_maps/human_homology_map.csv`. The region study groups by homology, uses gene ID for unmapped genes and splits 70/15/15 with seed 42. GTEx requires a complete transcript assembled from the two UTRs and CDS, plus agreement with the supplied translation. The adapter checks group separation and refuses overlapping groups. Check exclusions and group counts before fitting.
+
+Use `--cache` for the parent of the region token directories. Read mode verifies RNA-FM and ESM-2 8M chunks of up to 1,022 bases or residues. Adjacent chunks restore positions, with encoder context limited to each chunk. Pooled arrays and cropped six-base GTEx inputs cannot supply nucleotide boundaries. Missing token caches require a separate, explicitly authorized `--action extract` without arms. Only GTEx source data ships with this package among the new transcript cases.
+
+For Gantt task 65 hold D fixed. P1 uses uniform blocks. P3 splits RNA at CDS start and end before subdividing long regions. Protein keeps P1. P2 duplicates P1 on the existing coding grid. Use one alternative first. Check the validation block counts, lengths, candidate cost and selected token pairs before interpreting a difference. The reader requires the same target length and training settings across policies. When warranted, add `--randomized` to the biological policy to shuffle lengths within each sequence. A shuffle that changes no training or validation boundaries is rejected. Unequal attention costs remain a limitation.
+
+## Motif scanning
+
+The [local scanner adapter](../../../Code/shared_code/fusion/selective/motifs.py) calls [FIMO 5](https://meme-suite.org/meme/doc/fimo-tutorial.html) once per selected stream. Install the executable separately on the scanning host. No sequences are sent to a service. Use documented MEME-format matrices and fix the library release, taxon, included identifiers, threshold and rationale before looking at scores. No library is selected automatically.
+
+| Stream | Required alphabet | Choice to review |
+| --- | --- | --- |
+| RNA | ACGU, forward only | RNA-binding preferences such as [CISBP-RNA](https://cisbp-rna.ccbr.utoronto.ca/), restricted to relevant evidence |
+| Protein | Standard 20 amino acids | Documented protein position-specific matrices in MEME format. [PROSITE](https://prosite.expasy.org/scanprosite/scanprosite_doc.html) pattern files require a different scanner. |
+| DNA | ACGT, both strands where supported | Consider [JASPAR](https://jaspar.elixir.no/) only for a relevant DNA-binding hypothesis. A promoter motif library needs separate justification on a coding region. |
+
+Use `--action annotate` once without arms, with `--annotations <new.json>`, `--motif R=<rna.meme>` and/or `--motif P=<protein.meme>` or `--motif D=<dna.meme>` for available streams. Supply `--provenance` and a prespecified `--threshold` (default 0.0001 per hit). This is a scanner threshold, not evidence that a site binds in vivo. The scanner records hashes of the executable, libraries and ordered visible sequences. It merges overlapping matches, converts one-based inclusive positions to zero-based half-open spans and keeps no-hit rows. It scans only the retained prefix for truncated partners.
+
+Pass the **same annotation file** to P1 and P4 in a separate output directory. P4 moves a uniform cut to the nearest legal token edge if it would split a motif. Unscanned streams retain P1 and coding vectors still span three nucleotides. A comparison that duplicates P1 on training and validation is refused. The annotation file is an input, so retain it alongside the source manifest.
+
+## RegBN
+
+The [adapter](../../../Code/shared_code/fusion/selective/redundancy.py) uses the [released solver](https://github.com/mogvision/regbn/blob/38db2fa7abb8269f64b0001a087a334e05f7de0f/RegBN.py). Set the conditioning encoder once for R0–R3 and keep the same 32 examples per full batch. R0 uses only that stream. R1 joins the unchanged streams. R2 subtracts the component predicted from the conditioning stream separately from each other stream. R3 randomizes both axes of that map with fixed signed permutations, preserving rank and singular values. This choice tests orientation while retaining the learned spectrum. It does not draw an independent map from scratch.
+
+- **Shape.** The default sequence-mean adaptation estimates one shift per example and stream. For the §9 flattened form use `--grid` with a JSON object giving fixed lengths for every stream, for example `'{"R":12,"P":3}'` for a tiny fixture. Right-pad before the estimator’s LayerNorm and remove padding before prediction. Padding affects normalization. Oversize sequences fail without truncation. For a conditioning width of 640 and partner width of 320, both with 1,024 positions, one FP32 map alone would occupy 800 GiB. The 512 MiB default guard covers map storage only. Never silently substitute the mean version.
+- **Estimation.** The upstream code normalizes the inputs to estimate the map, then subtracts the unnormalized conditioning input times that map. Training uses the current batch estimate. Evaluation uses the saved estimate without updates. The adapter checks file hashes, adapts device handling, exposes the current estimate for R3 and records zero-regularization fallbacks.
+- **Update.** Section 9 writes the coefficient on the previous map as the learning rate times the moment ratio. The release puts its coefficient on the new estimate and uses its own momentum (0.02), with epoch-based bias correction. It starts the penalty search at 10, 100 and 1,000 and later uses multiples of the recent median. The draft starts at 1, 100 and 1,000 plus the median. Both use beta values 0.9 and 0.99 and up to 25 L-BFGS iterations. We follow the release for both shapes. Confirm this choice before drawing conclusions.
+
+## Checking the supplied correction code
+
+The [model](../../../Code/shared_code/fusion/selective/model.py) follows the supplied Stage 0 implementation. T0 is fitted once per seed then frozen. T2 averages whole-stream attention corrections across auxiliary streams. The older out-of-fold correction model is a different reference. T3 averages over all query blocks, including declined blocks. A small random output weight gives a near-zero initial correction. Forcing NULL gives the exact reference.
+
+T4 uses `--shuffle positions` by default, matching the supplied length-seeded permutation of each auxiliary stream. That retains sequence identity. The separate `--shuffle examples` control moves all auxiliary streams together within a split, testing sequence identity. T5 averages all partner corrections per block as in the code. Forcing an active decision while retaining just the best partner would answer a different question.
+
+The [training loop](../../../Code/shared_code/fusion/selective/training.py) records the sampled training rate and the expected rate under the training rule on validation. It uses the latter for calibration. Ties can prevent an exact match. Test scoring reuses the saved threshold. We use the nearest attainable rate rather than always rounding up. The Stage 0 notebook reports the sum of per-example correction norms divided by the sum of reference norms. Section 4 uses dense candidate evaluation during training and only selected partners at inference. The project keeps its own prediction heads and ordered splits.
+
+The [synthetic checks](../../../tests/test_selective_correction.py) run with `python -B tests/test_selective_correction.py`. Set `REGBN_SOURCE` to the pinned checkout to include the solver. The CUDA test needs a visible GPU. These checks do not validate biological effects or Newton walltime.

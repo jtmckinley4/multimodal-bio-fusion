@@ -23,7 +23,7 @@ support = base.support
 SCHEMA = "pair-tables.package.v1"
 RECIPE = "execution/arcc/pair_tables/"
 RUNTIME = (
-    "README.md", "run_pair_tables.py", "newton_pair_tables.sbatch",
+    "README.md", "run_pair_tables.py", "newton_pair_tables.sbatch", "benchmark_kiba.py",
     "batches.tsv", "input-identity.json", "record_table_identity.py",
 )
 SHARED = (

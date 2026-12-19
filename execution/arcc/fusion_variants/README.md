@@ -1,4 +1,29 @@
-# Fusion variants from the December 1 comments, on Newton
+# Fusion variants on Newton
+
+## Table 49 projection widths
+
+Mina asked whether projecting each stream to 128 features before concatenation limits prediction. [Table 49 of the short December 9 draft](../../../docs/manuscript/overleaf_short_2026-12-09.pdf#page=60) also appears as [Table 69 of the full draft](../../../docs/manuscript/overleaf_indepth_2026-12-09.pdf#page=132). This is [Gantt and Details task 59](../../../docs/planning/Research_Project_Plan_Gantt.xlsx).
+
+At each codon, a separate linear layer and tanh transform the DNA, RNA and protein vectors. Joining three 512-wide vectors gives 1,536 features. Joining three 600-wide vectors gives 1,800. Both use a learned map back to 600 before the same TextCNN. Neither uses stream normalization or recurrence. Wider layers add parameters, so a gain alone cannot establish that 128 discarded useful information.
+
+Prepare a separate workspace with the command below. Upload its contents in binary mode to `~/multi-modal-fusion/table49-widths`. The helper uses the encoder-swap caches by default. Set `ARCC_CACHE_ROOT` if the four benchmark folders are elsewhere.
+
+```powershell
+python -B execution/arcc/prepare.py fusion_variants --destination "../ARCC Table 49 Projection Widths"
+```
+
+```bash
+cd "$HOME/multi-modal-fusion/table49-widths" || exit
+bash submit_projection_widths.sbatch check
+bash submit_projection_widths.sbatch submit
+bash submit_projection_widths.sbatch jobs
+```
+
+The helper verifies the upload and submits one input check. A successful check releases 12 array tasks with at most two running at once. The `--projection-widths` flag uses the benchmark and seed columns of `batches.tsv` and runs only `projected_concat_512` and `projected_concat_600` per row, giving 24 fits. The seven-fit column applies only to the December 1 panel. For a retry, inspect `outputs/projection-jobs.tsv` and the logs first. Use the same array command with only the failed indices and keep `--projection-widths`.
+
+Retain the source snapshot, logs, predictions and `run-inputs.json` under each benchmark in `outputs/projection-widths-newton/`. The run record includes the widths and parameter counts. Before comparing with `projected_concat` (128), `concat` and `normalized_concat`, match the saved input identities, seed, test rows, labels and training recipe. Compute paired differences from the predictions. Rounded manuscript means cannot supply paired intervals. Stability uses the published split for comparability with this table.
+
+## December 1 panel
 
 This recipe trains seven fusion variants on the four BioLangFusion benchmarks at three training seeds, giving **84 fits in twelve training jobs**. Each job fits the seven variants for one benchmark and seed. Every variant changes one thing about a design that has already run, so each is read against that design's saved Newton fits on the same test rows. The rows, splits, encoders and training settings are those of the [Coupled Mamba recipe](../coupled_mamba/README.md).
 
@@ -16,7 +41,7 @@ Follow the [shared Newton guide](../README.md) for account access, binary file t
 | Normalized concatenation | `normalized_concat` | Every stream is normalized before joining, with BioLangFusion's own widths. | `concat` and `mamba_bottleneck` | Slide 10 |
 | GELU gate | `gelu_gate` | Each projected stream gates itself through a GELU; no softmax and no sigmoid. | `mil` and the sigmoid gates | Slide 14 |
 
-No recurrence (`mamba_bottleneck`) projects and normalizes every stream and scores like Cross-attention. Concatenation does neither. The two concatenation variants each do one, so the four together say whether the projection, the normalization or both account for that difference.
+No recurrence (`mamba_bottleneck`) projects and normalizes every stream. Plain concatenation projects DNA alone and keeps the RNA and protein widths. The two concatenation variants separate projecting all three streams from normalizing them.
 
 The variants are defined in [fusion_variants.py](../../../Code/shared_code/fusion/fusion_variants.py). Importing that module registers them by name; the launcher imports it before any fit. The benchmarks are `ecoli_proteins` (accuracy) and `cov_vac_degradation`, `fungal_expression` and `mrna_stability` (Spearman correlation), each on its supplied split, with Nucleotide Transformer v2 100M multi-species (`ntv2_100m`), RNA-FM (`rnafm`) and ESM-2 8M (`esm2_8m`).
 

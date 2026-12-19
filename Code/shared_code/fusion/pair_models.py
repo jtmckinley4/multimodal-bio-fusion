@@ -211,6 +211,9 @@ class InterleavedMambaPairScorer(PairScorer):
             raise ValueError("order must be 'left_right' or 'right_left'")
         self.order = SIDES if order == "left_right" else SIDES[::-1]
         self.bidirectional, self.chunk = bidirectional, chunk
+        # Execution only. Keep the established implementation available for paired checks.
+        self.fast_scan = False
+        self.checkpoint_scan = True
         d_inner, dt_rank = expand * d_model, math.ceil(d_model / 16)
         self.project = nn.ModuleDict({
             side: nn.Sequential(nn.Linear(widths[side], d_model), nn.Tanh()) for side in SIDES})
@@ -263,10 +266,11 @@ class InterleavedMambaPairScorer(PairScorer):
         batch, length, inner = u.shape
         state = u.new_zeros(batch, inner, A.shape[-1])
         outputs = []
-        recompute = torch.is_grad_enabled() and self.training
+        recompute = self.checkpoint_scan and torch.is_grad_enabled() and self.training
         for start in range(0, length, self.chunk):
             part = slice(start, start + self.chunk)
-            args = (state, delta[:, part], u[:, part], b[:, part], c[:, part], A, D)
+            args = (state, delta[:, part], u[:, part], b[:, part], c[:, part], A, D,
+                    self.fast_scan)
             y, state = (checkpoint(_scan_chunk, *args, use_reentrant=False,
                                    preserve_rng_state=False) if recompute else _scan_chunk(*args))
             outputs.append(y)
@@ -286,11 +290,20 @@ class InterleavedMambaPairScorer(PairScorer):
         return self.score(self.norm(pooled)).squeeze(-1), {}
 
 
-def _scan_chunk(state, delta, u, b, c, A, D):
+def _scan_chunk(state, delta, u, b, c, A, D, fast_scan=False):
     """One chunk of the single-stream recurrence and its read-out (coupled_mamba's, M = 1)."""
     decay = torch.exp(delta.unsqueeze(-1) * A)
     drive = (delta * u).unsqueeze(-1) * b.unsqueeze(2)
-    before, state = previous_states(decay, drive, state)
+    if fast_scan:
+        # Unbind once so backward stacks gradients once per chunk rather than
+        # constructing a full slice gradient at each token. Keep the update order.
+        states = []
+        for factor, increment in zip(decay.unbind(1), drive.unbind(1)):
+            states.append(state)
+            state = factor * state + increment
+        before = torch.stack(states, dim=1)
+    else:
+        before, state = previous_states(decay, drive, state)
     return torch.einsum("bkin,bkn->bki", decay * before + drive, c) + D * u, state
 
 

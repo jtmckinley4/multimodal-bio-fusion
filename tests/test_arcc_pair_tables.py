@@ -26,6 +26,7 @@ from pathlib import Path
 import numpy as np
 import torch
 launcher = Path(sys.argv[1])
+sys.path.insert(0, str(launcher.parent))
 sys.path.insert(0, str(launcher.parent / "Code"))
 from shared_code.fusion import entity_embeddings
 loads = {}
@@ -170,7 +171,8 @@ class PairTablesNewtonTests(unittest.TestCase):
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_text(f"Invented fixture for {relative}", encoding="utf-8")
         copied = [prepare.RECIPE + name
-                  for name in ("run_pair_tables.py", "batches.tsv", "input-identity.json")]
+                  for name in ("run_pair_tables.py", "benchmark_kiba.py", "batches.tsv",
+                               "input-identity.json")]
         if real_sources:
             copied += prepare.SHARED
         for relative in copied:
@@ -208,7 +210,7 @@ class PairTablesNewtonTests(unittest.TestCase):
 
     # -------- Two invented tables through the prepared launcher on a CPU --------
 
-    def staged_fixture(self):
+    def staged_fixture(self, affinity_name="davis"):
         """A prepared package with a small binding table and a small affinity table staged."""
         import numpy as np
         import pandas as pd
@@ -241,7 +243,7 @@ class PairTablesNewtonTests(unittest.TestCase):
         frames = {
             "dapseq": pair_tasks.PairFrame("dapseq", binding, regions, factors, {}, {},
                                            "binding", "dna", "protein"),
-            "davis": pair_tasks.PairFrame("davis", affinity, kinases, ligands, {}, {},
+            affinity_name: pair_tasks.PairFrame(affinity_name, affinity, kinases, ligands, {}, {},
                                           "affinity", "protein", "ligand"),
         }
         # The identity describes the tables as the reader returns them from disk.
@@ -391,6 +393,23 @@ class PairTablesNewtonTests(unittest.TestCase):
         unknown = self.launch(target, "--extract", "--table", "dapseq")
         self.assertNotEqual(unknown.returncode, 0)
         self.assertIn("without an extraction record", unknown.stderr)
+
+    def test_kiba_benchmark_does_not_publish_fits_or_mix_execution_modes(self):
+        target = self.staged_fixture("kiba")
+        embedded = self.launch(target, "--extract", "--table", "kiba")
+        self.assertEqual(embedded.returncode, 0, embedded.stderr)
+        output = target / "outputs/pair-tables-newton/kiba"
+        check = self.launch(target, "--batch", "23", "--benchmark-kiba")
+        self.assertEqual(check.returncode, 0, check.stderr)
+        self.assertIn("Paired updates passed", check.stdout)
+        self.assertFalse(output.exists())
+        fitted = self.launch(target, "--batch", "23", "--fast-kiba")
+        self.assertEqual(fitted.returncode, 0, fitted.stderr)
+        self.assertEqual(len(list((output / "held_out_right").glob("*.json"))), 6)
+        self.assertFalse(list(output.rglob("*.epoch.pt")))
+        mixed = self.launch(target, "--batch", "23")
+        self.assertNotEqual(mixed.returncode, 0)
+        self.assertIn("different snapshot", mixed.stderr)
 
     def test_affinity_table_with_a_ligand_side_is_embedded_and_fitted(self):
         target = self.staged_fixture()

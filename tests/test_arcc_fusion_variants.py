@@ -285,6 +285,38 @@ class FusionVariantsNewtonTests(unittest.TestCase):
         self.assertNotEqual(foreign.returncode, 0)
         self.assertIn("outside this Newton run", foreign.stderr)
 
+    def test_projection_panel_is_separate_and_resumes_both_widths(self):
+        target, cache_root = self.staged_fixture()
+        args = ("--batch", "1", "--projection-widths", "--cache-root", str(cache_root))
+        first = self.launch(target, *args)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        output = target / "outputs/projection-widths-newton/ecoli_proteins"
+        self.assertFalse((target / "outputs/fusion-variants-newton/ecoli_proteins").exists())
+        pinned = json.loads((output / "run-inputs.json").read_bytes())
+        self.assertEqual(pinned["designs"], ["projected_concat_512", "projected_concat_600"])
+        fits = list(output.glob("*__seed1.json"))
+        self.assertEqual(len(fits), 2)
+        records = []
+        for name, width in zip(pinned["designs"], (512, 600)):
+            counts = pinned["projection_models"][name]
+            self.assertEqual(counts["stream_width"], width)
+            self.assertEqual(counts["joined_width"], width * 3)
+            self.assertEqual(counts["output_width"], 600)
+            self.assertEqual(counts["fusion_parameters"], width * (24 + 3 + 1800) + 600)
+            path, = output.glob(f"*__{name}__*__seed1.json")
+            result = json.loads(path.read_bytes())
+            self.assertEqual(result["identity"]["variant"], name)
+            self.assertEqual(len(result["test_prediction"]), 6)
+            records.append(result)
+        self.assertEqual(records[0]["identity"]["inputs"], records[1]["identity"]["inputs"])
+        self.assertEqual(records[0]["config"], records[1]["config"])
+        self.assertEqual(records[0]["test_truth"], records[1]["test_truth"])
+        saved = [path.read_bytes() for path in fits]
+        again = self.launch(target, *args)
+        self.assertEqual(again.returncode, 0, again.stderr)
+        self.assertEqual(again.stdout.count("already run"), 2)
+        self.assertEqual(saved, [path.read_bytes() for path in fits])
+
     def test_cache_without_extraction_fingerprint_or_with_changed_bytes_is_refused(self):
         target, cache_root = self.staged_fixture()
         arguments = ("--verify-inputs", "--benchmark", "ecoli_proteins",

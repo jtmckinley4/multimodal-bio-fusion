@@ -46,7 +46,8 @@ class RegistrationTests(unittest.TestCase):
     def test_every_variant_is_reachable_by_name_beside_the_original_designs(self):
         self.assertEqual(set(FV.VARIANTS), {
             "coupled_mamba_state64", "coupled_mamba_layers3", "coupled_mamba_bidirectional",
-            "projected_concat", "normalized_concat", "gelu_gate"})
+            "projected_concat", "normalized_concat", "gelu_gate",
+            "projected_concat_512", "projected_concat_600"})
         for name, design in FV.VARIANTS.items():
             self.assertIs(heads.FUSIONS[name], design)
         self.assertEqual(set(CM.DESIGNS), {"coupled_mamba", "uncoupled_mamba", "mamba_bottleneck"})
@@ -109,6 +110,20 @@ class CoupledMambaVariantTests(unittest.TestCase):
 
 
 class ConcatenationAndGateTests(unittest.TestCase):
+    def test_projection_width_only_changes_the_intermediate_dimension(self):
+        for name, width in (("projected_concat", 128), ("projected_concat_512", 512),
+                            ("projected_concat_600", 600)):
+            model = build(name)
+            self.assertIsInstance(model, FV.ProjectedConcatFusion)
+            self.assertNotIn(nn.LayerNorm, self.kinds(model))
+            for side, size in WIDTHS.items():
+                linear, activation = model.project[side]
+                self.assertEqual((linear.in_features, linear.out_features), (size, width))
+                self.assertIsInstance(activation, nn.Tanh)
+            self.assertEqual((model.fuse.in_features, model.fuse.out_features), (3 * width, 600))
+            count = width * (sum(WIDTHS.values()) + 3 + 3 * 600) + 600
+            self.assertEqual(sum(p.numel() for p in model.parameters()), count)
+
     @staticmethod
     def kinds(model):
         return {type(module) for module in model.modules()}
@@ -140,7 +155,7 @@ class ConcatenationAndGateTests(unittest.TestCase):
         self.assertLess(float((difference - dna_only).abs().max()), 1e-5)
 
     def test_no_concatenation_or_gate_mixes_positions(self):
-        for name in ("projected_concat", "normalized_concat", "gelu_gate"):
+        for name in ("projected_concat", *FV.PROJECTION_WIDTHS, "normalized_concat", "gelu_gate"):
             change = change_after_moving_one_codon(build(name))
             self.assertEqual(float(torch.cat([change[:AT], change[AT + 1:]]).max()), 0.0, name)
 
