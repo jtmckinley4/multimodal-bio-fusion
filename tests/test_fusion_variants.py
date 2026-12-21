@@ -46,11 +46,44 @@ class RegistrationTests(unittest.TestCase):
     def test_every_variant_is_reachable_by_name_beside_the_original_designs(self):
         self.assertEqual(set(FV.VARIANTS), {
             "coupled_mamba_state64", "coupled_mamba_layers3", "coupled_mamba_bidirectional",
+            "coupled_mamba_width256", "coupled_mamba_width512", "coupled_mamba_state128",
             "projected_concat", "normalized_concat", "gelu_gate",
             "projected_concat_512", "projected_concat_600"})
         for name, design in FV.VARIANTS.items():
             self.assertIs(heads.FUSIONS[name], design)
         self.assertEqual(set(CM.DESIGNS), {"coupled_mamba", "uncoupled_mamba", "mamba_bottleneck"})
+
+    def test_the_swept_recurrence_arms_move_one_argument_each(self):
+        """The December 9 arms: hidden width 256 and 512, state size 128.
+
+        Each is the December 1 recurrence with one constructor argument changed, so a score
+        difference is attributable to that argument. The two December 1 arms keep their own
+        classes and keys, so their fits still match the keys that produced them.
+        """
+        self.assertEqual(set(FV.MAMBA_SWEEP),
+                         {"coupled_mamba_width256", "coupled_mamba_width512",
+                          "coupled_mamba_state128"})
+        for name, settings in FV.MAMBA_SWEEP.items():
+            with self.subTest(name=name):
+                self.assertEqual(len(settings), 1)
+                built = sum(p.numel() for p in heads.FUSIONS[name](WIDTHS).parameters())
+                declared = CM.declared_parameters("coupled_mamba", WIDTHS, **settings)["total"]
+                self.assertEqual(built, declared)
+
+    def test_the_swept_arms_are_larger_than_the_default_and_differ_from_each_other(self):
+        default = sum(p.numel() for p in heads.FUSIONS["coupled_mamba"](WIDTHS).parameters())
+        sizes = {n: sum(p.numel() for p in heads.FUSIONS[n](WIDTHS).parameters())
+                 for n in FV.MAMBA_SWEEP}
+        self.assertEqual(len(set(sizes.values())), len(sizes), f"arms collide: {sizes}")
+        for name, size in sizes.items():
+            with self.subTest(name=name):
+                self.assertGreater(size, default)
+        self.assertGreater(sizes["coupled_mamba_width512"], sizes["coupled_mamba_width256"])
+
+    def test_the_december_one_arms_are_unchanged(self):
+        self.assertIs(FV.VARIANTS["coupled_mamba_state64"], FV.CoupledMambaState64)
+        self.assertIs(FV.VARIANTS["coupled_mamba_layers3"], FV.CoupledMambaThreeLayers)
+        self.assertEqual(FV.CoupledMambaThreeLayers.LAYERS, FV.PAPER_LAYERS)
 
     def test_every_variant_returns_the_shared_width_and_zeroes_padding(self):
         streams = random_streams(2, CODONS)

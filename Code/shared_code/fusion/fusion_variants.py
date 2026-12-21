@@ -159,9 +159,26 @@ class GELUGateFusion(nn.Module):
 # projections and the input dimension of the joining layer grow.
 PROJECTION_WIDTHS = {"projected_concat_512": 512, "projected_concat_600": 600}
 
+# Mina asked on 2026-12-09, commenting again on slide 12, for the recurrence at hidden width
+# 256 and 512 and at state size 128. Her state 64 and three layers are the two classes above,
+# fitted on December 1; those keep their classes and their keys so their fits still match.
+# These three are the settings that had no arm. Each moves one argument of the recurrence and
+# nothing else, so a difference in score is attributable to that argument.
+#
+# Her note on state 128: run one seed first, and the other two only if that seed is worth it.
+# That is a rule about scheduling rather than about the model, so it lives in the submission
+# recipe, not here.
+MAMBA_SWEEP = {
+    "coupled_mamba_width256": {"d_model": 256},
+    "coupled_mamba_width512": {"d_model": 512},
+    "coupled_mamba_state128": {"d_state": 128},
+}
+
 VARIANTS = {
     "coupled_mamba_state64": CoupledMambaState64,
     "coupled_mamba_layers3": CoupledMambaThreeLayers,
+    **{name: partial(CoupledMambaFusion, **settings)
+       for name, settings in MAMBA_SWEEP.items()},
     "coupled_mamba_bidirectional": BidirectionalCoupledMamba,
     "projected_concat": ProjectedConcatFusion,
     **{name: partial(ProjectedConcatFusion, d_model=width)
