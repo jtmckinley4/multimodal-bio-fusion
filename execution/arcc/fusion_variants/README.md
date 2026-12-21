@@ -23,6 +23,33 @@ The helper verifies the upload and submits one input check. A successful check r
 
 Retain the source snapshot, logs, predictions and `run-inputs.json` under each benchmark in `outputs/projection-widths-newton/`. The run record includes the widths and parameter counts. Before comparing with `projected_concat` (128), `concat` and `normalized_concat`, match the saved input identities, seed, test rows, labels and training recipe. Compute paired differences from the predictions. Rounded manuscript means cannot supply paired intervals. Stability uses the published split for comparability with this table.
 
+## December 9 recurrence sweep
+
+Mina asked on the December 9 deck for the recurrence at hidden width 256 and 512 and at state
+size 128. Her state 64 and three layers were fitted on December 1 and keep their own keys, so
+their results still match. These three settings had no arm at all until now; each moves one
+constructor argument and nothing else, so a score difference is attributable to that argument.
+
+She also asked that state 128 run at one seed first, with two more only if the first is worth
+it. That is a scheduling rule, so it lives here rather than in the model. The `submit` action
+launches the seed-0 rows of `batches.tsv` only, rows 0, 3, 6 and 9, one per benchmark: **12
+fits instead of 36**. Read that wave before spending the rest.
+
+```bash
+cd "$HOME/multi-modal-fusion/fusion-variants-newton" || exit
+bash submit_mamba_sweep.sbatch check
+bash submit_mamba_sweep.sbatch submit
+bash submit_mamba_sweep.sbatch jobs
+```
+
+Once the first wave is read and judged worth continuing, `bash submit_mamba_sweep.sbatch seeds`
+adds seeds 1 and 2 for all four benchmarks, giving the remaining 24 fits.
+
+Fits are written under `outputs/mamba-sweep-newton/`, a separate folder from the December 1
+panel, so a swept fit is never read as one of that panel's. Each run record carries the changed
+argument beside the built parameter count. Width 512 holds about ten times the recurrence
+parameters of the default, so a gain there is not attributable to the state-space design alone.
+
 ## December 1 panel
 
 This recipe trains seven fusion variants on the four BioLangFusion benchmarks at three training seeds, giving **84 fits in twelve training jobs**. Each job fits the seven variants for one benchmark and seed. Every variant changes one thing about a design that has already run, so each is read against that design's saved Newton fits on the same test rows. The rows, splits, encoders and training settings are those of the [Coupled Mamba recipe](../coupled_mamba/README.md).
