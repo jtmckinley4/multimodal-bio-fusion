@@ -1,7 +1,7 @@
 # Vendored from Mina, 2026-12-18
 
 Her reference implementation of the protocol in
-`Selective_Residual_Block_Cross_Attention_v10`, received by email on 2026-12-18
+[Selective Residual Block Cross-Attention v10](../../../../docs/planning/Selective_Residual_Block_Cross_Attention_v10.docx), received by email on 2026-12-18
 as two RAR attachments alongside the v10 document.
 
 **These two files are unchanged and are not ours to edit.** They are kept
@@ -12,8 +12,8 @@ record the change in this file.
 
 | File | MD5 | Source attachment |
 |------|-----|-------------------|
-| `section4_fusion.py` | `26fc08b0f180cdca8632dc6fc947305f` | `section4_fusion (1).rar` |
-| `stage0_anchored.py` | `3d77a71e855c6475d933a1c8933f9bd1` | `stage0_anchored.rar` |
+| `section4_fusion.py` | `26fc08b0f180cdca8632dc6fc947305f` | [section4_fusion (1).rar](<../../../../docs/planning/section4_fusion (1).rar>) |
+| `stage0_anchored.py` | `3d77a71e855c6475d933a1c8933f9bd1` | [stage0_anchored.rar](../../../../docs/planning/stage0_anchored.rar) |
 
 The only change made was to the file name: the attachment unpacks as
 `section4_fusion (1).py`, and `stage0_anchored.py` imports it as
