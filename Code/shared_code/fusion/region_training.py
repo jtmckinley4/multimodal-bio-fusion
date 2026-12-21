@@ -45,6 +45,70 @@ MAMBA = (("coupled_mamba", "true"), ("coupled_mamba", "permuted"),
          ("uncoupled_mamba", "true"), ("mamba_bottleneck", "true"))
 MAMBA_GRID = "codon_pool"
 MAMBA_STREAMS = ("rna", "prot")
+# Mina asked on 2026-12-09, in five separate comments on the December 9 deck, for the
+# recurrence at other hidden widths, state sizes and depths: "Can we try hidden width at 256
+# and 512? Try state size at 64 and 128", and "Step size, number of layers, hidden". The
+# defaults are the ones the implementation has always used, and each swept arm moves exactly
+# one knob off them, so a difference is attributable to that knob and not to a combination.
+# Her note that state 128 runs at one seed first is a scheduling rule and lives in the recipe.
+MAMBA_DEFAULTS = {"d_model": coupled_mamba.D_MODEL, "d_state": coupled_mamba.D_STATE,
+                  "layers": coupled_mamba.N_LAYERS}
+
+
+@dataclass(frozen=True)
+class MambaHyper:
+    """One departure from the recurrence's default width, state size or depth.
+
+    ``token`` names the arm in its fit key and so in its saved file name. The default
+    settings carry the token ``default`` and are left out of the key entirely, so every
+    fit identity written before these arms existed is unchanged.
+    """
+
+    d_model: int = coupled_mamba.D_MODEL
+    d_state: int = coupled_mamba.D_STATE
+    layers: int = coupled_mamba.N_LAYERS
+
+    def __post_init__(self):
+        for name in ("d_model", "d_state", "layers"):
+            value = getattr(self, name)
+            if type(value) is not int or value < 1:
+                raise ValueError(f"{name} must be a positive integer")
+        if sum(getattr(self, k) != v for k, v in MAMBA_DEFAULTS.items()) > 1:
+            raise ValueError("A swept arm moves one setting, so a result can be attributed")
+
+    @property
+    def token(self):
+        parts = [f"{short}{getattr(self, name)}"
+                 for name, short in (("d_model", "w"), ("d_state", "s"), ("layers", "l"))
+                 if getattr(self, name) != MAMBA_DEFAULTS[name]]
+        return "".join(parts) or "default"
+
+    def applies_to(self, design):
+        """Whether this departure changes the named design at all.
+
+        The bottleneck control has no Mamba layers, so state size and depth cannot reach
+        it; its projections do use the hidden width. Offering an arm that cannot differ
+        from its default would spend a fit to reproduce a fit we already have.
+        """
+        if design != "mamba_bottleneck":
+            return True
+        return self.d_state == MAMBA_DEFAULTS["d_state"] and self.layers == MAMBA_DEFAULTS["layers"]
+
+    def kwargs(self):
+        return {"d_model": self.d_model, "d_state": self.d_state, "layers": self.layers}
+
+
+def mamba_hyper(token):
+    """The departure a fit key's token names, or the defaults for ``default``."""
+    for candidate in (MambaHyper(),) + MAMBA_HYPER:
+        if candidate.token == token:
+            return candidate
+    raise ValueError(f"{token!r} is not a declared Mamba hyperparameter arm")
+
+
+MAMBA_HYPER = (MambaHyper(d_model=256), MambaHyper(d_model=512),
+               MambaHyper(d_state=64), MambaHyper(d_state=128),
+               MambaHyper(layers=3))
 HALF_LIFE_PANELS = ("focused", "expanded")
 FOCUSED_NATIVE = (("rna_only", "true"), ("concat", "true"), ("concat_mask", "true"),
                   ("position_gate", "true"), ("sequence_gate", "true"),
@@ -66,20 +130,27 @@ class FitSpec:
     grid: str
     method: str
     mask: str
+    hyper: str = "default"
 
     @property
     def key(self):
         if self.method == "protein_only":
             return "esm2_8m__native__protein_only"
-        return f"{self.rna_encoder}__{self.grid}__{self.method}__{self.mask}"
+        base = f"{self.rna_encoder}__{self.grid}__{self.method}__{self.mask}"
+        # Default settings add nothing to the key, so every fit identity saved before the
+        # swept arms existed still reads and writes under the name it always had.
+        return base if self.hyper == "default" else f"{base}__{self.hyper}"
 
 
-def fit_panel(*, include_optional=False, panel_scope=None, include_mamba=False):
+def fit_panel(*, include_optional=False, panel_scope=None, include_mamba=False,
+              include_mamba_hyper=False):
     """The declared specs. ``include_mamba`` adds the recurrence designs on the pooled grid.
 
     The Mamba arms are additional rather than part of any existing panel: a run that does not
     ask for them sees exactly the panel it saw before they were written.
     """
+    if include_mamba_hyper and not include_mamba:
+        raise ValueError("The swept recurrence arms extend the Mamba panel, so ask for both")
     if panel_scope is not None and (panel_scope not in HALF_LIFE_PANELS or include_optional
                                     or include_mamba):
         raise ValueError("Select a declared half-life panel without optional or Mamba fits")
@@ -90,6 +161,13 @@ def fit_panel(*, include_optional=False, panel_scope=None, include_mamba=False):
     if include_mamba:
         paired += tuple(FitSpec(encoder, MAMBA_GRID, method, mask)
                         for encoder in ("rnafm", "rinalmo") for method, mask in MAMBA)
+    if include_mamba_hyper:
+        # Swept arms are offered on the unpermuted designs only: the permuted mask is a
+        # control for the region indicator, not a second axis to vary capacity along.
+        paired += tuple(
+            FitSpec(encoder, MAMBA_GRID, method, "true", setting.token)
+            for encoder in ("rnafm", "rinalmo") for setting in MAMBA_HYPER
+            for method, mask in MAMBA if mask == "true" and setting.applies_to(method))
     if panel_scope == "focused":
         paired = tuple(spec for spec in paired if spec.rna_encoder == "rnafm" and
                        (spec.method, spec.mask) in
@@ -211,7 +289,7 @@ class RegionModel(nn.Module):
     it is not the literal weighted sum in Mina A4. E uses the A5 RNA skip path.
     """
 
-    def __init__(self, widths, method, settings, channels):
+    def __init__(self, widths, method, settings, channels, hyper="default"):
         super().__init__()
         settings = _settings(settings)
         if method not in ({name for name, _ in CORE + OPTIONAL + MAMBA}
@@ -225,8 +303,13 @@ class RegionModel(nn.Module):
             # output is the same shared width the TextCNN reads from every other method. The
             # region indicator is kept as its own input to the final mix, as in concat_mask,
             # so the head is still told which positions are coding.
+            setting = mamba_hyper(hyper)
+            if not setting.applies_to(method):
+                raise ValueError(f"{setting.token} cannot change {method}, so it is not an arm")
             self.fusion = coupled_mamba.DESIGNS[method](
-                widths, out_width=self.width, modalities=MAMBA_STREAMS)
+                widths, out_width=self.width, modalities=MAMBA_STREAMS,
+                **({k: v for k, v in setting.kwargs().items() if k != "layers"}
+                   if method == "mamba_bottleneck" else setting.kwargs()))
             self.mix = nn.Linear(self.width + 1, self.width)
             return
         if method in ATTENTION_MODES:
@@ -425,11 +508,11 @@ def _make_loaders(streams, config):
 
 def build_model(streams, variant, config, *, settings):
     _validate_model_request(streams, variant, config)
-    return RegionModel(streams.widths, variant, settings, config.channels)
+    return RegionModel(streams.widths, variant, settings, config.channels, streams.spec.hyper)
 
 
 def _validate_model_request(streams, variant, config):
-    if (streams.spec not in fit_panel(include_optional=True) + fit_panel(include_mamba=True) or
+    if (streams.spec not in fit_panel(include_optional=True) + fit_panel(include_mamba=True, include_mamba_hyper=True) or
             variant != streams.spec.method or config.entropy_lambda != 0
             or type(config.channels) is not int or config.channels != 100):
         raise ValueError("A6 requires its declared method, no entropy and the common 100-channel head")
@@ -448,8 +531,11 @@ def _parameter_counts(streams, config, settings):
     prediction = sum(channels * (width * kernel + 1) for kernel in (3, 4, 5)) + channels * 3 + 1
     if method in MAMBA_DESIGNS:
         # The recurrence's own count, plus the mix that reads the region indicator with it.
-        fusion = coupled_mamba.declared_parameters(method, streams.widths, out_width=width,
-                                                   modalities=MAMBA_STREAMS)["total"]
+        setting = mamba_hyper(streams.spec.hyper)
+        fusion = coupled_mamba.declared_parameters(
+            method, streams.widths, out_width=width, modalities=MAMBA_STREAMS,
+            **({k: v for k, v in setting.kwargs().items() if k != "layers"}
+               if method == "mamba_bottleneck" else setting.kwargs()))["total"]
         fusion += (width + 1 + 1) * width
         return {"total": prediction + fusion, "prediction": prediction}
     fusion = sum((value + 1) * width for value in streams.widths.values())
@@ -520,7 +606,7 @@ def make_identity(streams, config, settings, loaders, cache_records, *, batch_sl
 
 def _make_identity(streams, config, settings, cache_records, *, batch_slice_size=None):
     """Build identity after this operation's cohort/preparation boundary check."""
-    if streams.spec not in fit_panel(include_optional=True) + fit_panel(include_mamba=True):
+    if streams.spec not in fit_panel(include_optional=True) + fit_panel(include_mamba=True, include_mamba_hyper=True):
         raise ValueError("Fit is outside the declared A6 panel")
     validate_batch_slice_size(streams.key, streams.spec, config, batch_slice_size)
     settings = _settings(settings)

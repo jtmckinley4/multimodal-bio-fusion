@@ -210,8 +210,15 @@ class CoupledMambaFusion(nn.Module):
     LAYERS = N_LAYERS
 
     def __init__(self, widths, out_width=SHARED_WIDTH, d_model=D_MODEL, expand=EXPAND,
-                 d_state=D_STATE, d_conv=D_CONV, modalities=MODALITIES):
+                 d_state=D_STATE, d_conv=D_CONV, modalities=MODALITIES, layers=None):
         super().__init__()
+        # Mina asked on 2026-12-09 for the recurrence at other widths, state sizes and
+        # depths. Width, state and convolution were already arguments; depth was fixed by
+        # the class attribute, so it becomes an argument with that attribute as its default.
+        # A caller that names nothing builds exactly the model it built before.
+        if layers is not None and (type(layers) is not int or layers < 0):
+            raise ValueError("layers must be a non-negative integer")
+        self.layers_requested = self.LAYERS if layers is None else layers
         self.out_width = out_width
         self.modalities = tuple(modalities)
         if not self.modalities or len(set(self.modalities)) != len(self.modalities):
@@ -227,7 +234,7 @@ class CoupledMambaFusion(nn.Module):
         self.layers = nn.ModuleList(
             nn.ModuleDict({m: MambaBlock(d_model, d_inner, d_state, d_conv, dt_rank)
                            for m in self.modalities})
-            for _ in range(self.LAYERS))
+            for _ in range(self.layers_requested))
         self.norm = nn.ModuleDict({m: nn.LayerNorm(d_model) for m in self.modalities})
         self.fuse = nn.Linear(len(self.modalities) * d_model, out_width)
 
@@ -287,6 +294,13 @@ class MambaBottleneckFusion(CoupledMambaFusion):
 
     LAYERS = 0
 
+    def __init__(self, *args, layers=None, **kwargs):
+        # Depth is what this control removes, so a depth request cannot apply to it. Taking
+        # one silently would turn the control into the thing it controls for.
+        if layers:
+            raise ValueError("mamba_bottleneck has no Mamba layers; it takes no depth")
+        super().__init__(*args, layers=0, **kwargs)
+
 
 DESIGNS = {
     "coupled_mamba": CoupledMambaFusion,
@@ -296,7 +310,8 @@ DESIGNS = {
 
 
 def declared_parameters(design, widths, out_width=SHARED_WIDTH, modalities=MODALITIES,
-                        d_model=D_MODEL, expand=EXPAND, d_state=D_STATE, d_conv=D_CONV):
+                        d_model=D_MODEL, expand=EXPAND, d_state=D_STATE, d_conv=D_CONV,
+                        layers=None):
     """Count one design's parameters without building it.
 
     A study that reports a model's size next to its score needs that size before it allocates
@@ -323,6 +338,9 @@ def declared_parameters(design, widths, out_width=SHARED_WIDTH, modalities=MODAL
     project = sum(widths[m] * d_model + d_model for m in modalities)
     norm = 2 * d_model * len(modalities)
     fuse = len(modalities) * d_model * out_width + out_width
-    layers = DESIGNS[design].LAYERS * len(modalities) * block
+    depth = DESIGNS[design].LAYERS if layers is None else layers
+    if design == "mamba_bottleneck" and depth:
+        raise ValueError("mamba_bottleneck has no Mamba layers; it takes no depth")
+    layers = depth * len(modalities) * block
     return {"total": project + norm + fuse + layers, "layers": layers,
-            "per_block": block, "blocks": DESIGNS[design].LAYERS * len(modalities)}
+            "per_block": block, "blocks": depth * len(modalities)}
