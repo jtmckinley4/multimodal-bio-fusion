@@ -89,15 +89,14 @@ Upload the folder in binary mode to its own Newton workspace.
 export ARCC_PROJECT_ROOT="$HOME/multi-modal-fusion/pair-tables-newton"
 ```
 
-Follow [Set up your Newton session](../README.md#set-up-your-newton-session), enter the workspace and check the upload, then the staged tables:
+Follow [Set up your Newton session](../README.md#set-up-your-newton-session), enter the workspace and verify the uploaded source files.
 
 ```bash
 cd "$ARCC_PROJECT_ROOT"
 python -B run_pair_tables.py --verify-only
-python -B run_pair_tables.py --verify-table
 ```
 
-The table check runs on CPU. It verifies parsed pair tables, all three splits and the ordered encoder inputs, which are sequences or ligand SMILES. Add `--table dapseq` to check one table. The separate `--verify-inputs` check also reads the completed entity embedding caches.
+In a [Stokes CPU allocation](../README.md#cpu-checks-on-stokes), run `python -B run_pair_tables.py --verify-table` from the prepared workspace. It verifies parsed pair tables, all three splits and the ordered encoder inputs, which are sequences or ligand SMILES. Add `--table dapseq` to check one table. The separate `--verify-inputs` check also reads the completed entity embedding caches.
 
 ## Stage the encoder weights
 
@@ -134,7 +133,7 @@ echo "$EXTRACT_JOB"
 
 Extraction writes `inputs/pair_entities/<table>/<side>__<modality>__<encoder>/` with `entities.json` and its shards. Each entity is embedded once and reused by every pair, split and seed. Embeddings are stored as float16 at up to 1,024 tokens per entity.
 
-The job writes `inputs/pair_entities/<table>/extraction.json` before the first shard, naming the source snapshot, the table, both checkpoints with their revisions and the observed environment. When both caches are complete it adds the hash of every cache file and marks the record complete. An interrupted extraction resumes from its completed shards in the same workspace, source snapshot and environment; a second run on a complete extraction loads no encoder. Training accepts only a completed extraction whose cache files still match those hashes. To check one by hand, run `python -B run_pair_tables.py --verify-inputs --table dapseq` in a CPU allocation.
+The job writes `inputs/pair_entities/<table>/extraction.json` before the first shard, naming the source snapshot, the table, both checkpoints with their revisions and the observed environment. When both caches are complete it adds the hash of every cache file and marks the record complete. An interrupted extraction resumes from its completed shards in the same workspace, source snapshot and environment; a second run on a complete extraction loads no encoder. Training accepts only a completed extraction whose cache files still match those hashes. To check one by hand, run `python -B run_pair_tables.py --verify-inputs --table dapseq` in the same Stokes environment after extraction finishes.
 
 ## Submit the nine training jobs for a table
 
@@ -163,7 +162,11 @@ Each job fits the two single-partner baselines, pooled concatenation, bilinear s
 
 The training-label baseline predicts from each partner’s training labels without reading sequences. For binding, the degree baseline multiplies the two partners’ smoothed shares of positive training pairs. For affinity, the baseline averages their smoothed mean training affinities.
 
-No timing exists for these tables on any machine. KIBA has about 85,000 training pairs with proteins up to the token cap, so size its walltime from the `dapseq` and `davis` logs before submitting it. `robin-rna` is the smallest, about 4,800 training pairs over 25 short RNAs and 4,818 short SMILES strings, so run it first if a walltime estimate is needed cheaply. `robin-rna-signal` has about 250,000 training pairs with one side held out, roughly three times KIBA's, over the same 25 short RNAs and 24,572 short SMILES strings, so size its walltime from the KIBA and `robin-rna` logs. Its extraction embeds all 24,572 compounds, against the 4,818 that `robin-rna` reads, and the two tables keep separate caches.
+Use the [runtime estimate](../README.md#estimate-runtime-before-submission) for each split. For KIBA, prefer measured KIBA epochs for the same holdout and execution mode. Protein lengths and the number of pairs differ across tables. Do not extrapolate from DAVIS alone.
+
+The default runner reuses completed fit records. Only KIBA Interleaved Mamba with `--fast-kiba` enables epoch recovery in this runner. Use `--benchmark-kiba` on a KIBA training row to compare execution modes without publishing fits. The benchmark excludes preparation, transfer, validation and epoch saves. Use a separate workspace for the optimized run because its execution identity differs. Releasing a held job does not update its submitted arguments.
+
+`robin-rna` is the smallest, about 4,800 training pairs over 25 short RNAs and 4,818 short SMILES strings, so timings from that table cover a much smaller workload. `robin-rna-signal` has about 250,000 training pairs with one side held out, roughly three times KIBA's, over the same 25 short RNAs and 24,572 short SMILES strings, so check its own batch throughput before projecting an epoch. Its extraction embeds all 24,572 compounds, against the 4,818 that `robin-rna` reads, and the two tables keep separate caches.
 
 A table's first training job creates `outputs/pair-tables-newton/<table>/run-inputs.json`, binding the source snapshot, the table, the extraction record and cache files, all three splits, the settings and the observed environment. Later jobs for that table must match it. A retry reuses arms already completed in this Newton run; a fit without the link to this run is refused, and a new extraction cannot replace the caches of a table that already has a run record.
 

@@ -9,6 +9,10 @@ Make the path from biological question to inputs, calculation, evaluation, and i
 
 ## Establish the affected behavior
 
+Before substantial development, check the working tree, recent collaborator commits, relevant Gantt tasks and any supplied code. Compare the question, inputs, operation, control and intended output. Reuse completed work, extend partial work and keep complementary comparisons distinct. A shared parameter value or method name alone does not establish duplication.
+
+Start with the supplied implementation. Use it directly when it meets the experiment's requirements, then consider importing its components or adapting the smallest necessary part. Explain why an independent implementation is needed before building one. Preserve the supplied source and revision. For each consequential difference, state the expected scientific effect and check the shared behavior with matched inputs and weights. Test intentional differences against their own expected outcomes.
+
 Read the current code, callers, tests, and relevant [method explanation](../../../docs/README.md#understand-the-methods). Distinguish a refactor from a correction to failure behavior, a changed experimental configuration, or a changed scientific method. Identify the observable finish condition and what must remain true. Keep those changes reviewable separately even when they share a file.
 
 When work changes or reviews a code boundary, interface, or default, use the [ADR index](../../../adr/README.md) to find relevant decisions. Follow any replacement link and check the active decision against the current code, callers, and tests. If the implementation or proposed change conflicts with it, identify the discrepancy and the affected behavior before revising the design.
@@ -31,7 +35,20 @@ In notebooks, use concise comments beside unfamiliar imports, non-obvious operat
 
 Use a familiar setup order in related notebooks. Begin with imports and project path lookup, then show the run mode, comparison and seed settings, and locations for data, caches, and results. Group settings by the decisions they control and keep them visible. Use the same names and comment wording where behavior matches. Preserve experiment-specific path and device rules and any cell IDs, tags, or override order required by launchers. Include an explicit local pilot when establishing a fitting notebook's run modes. Use a bounded selection of fits, an explicitly chosen device, the same scientific settings, and a dedicated output folder.
 
+## Explain the research decisions in the code
+
+Help a reader trace a comparison from the paper or protocol to the operation that tests it. Use [Mina’s Stage 0 module](../../../Code/shared_code/fusion/selective_routing_reference/stage0_anchored.py) for an example of connecting an equation to controls and [Section 4](../../../Code/shared_code/fusion/selective_routing_reference/section4_fusion.py) for an example of explaining a failure that could change the scientific conclusion.
+
+- Open an architecture module with its research question and source. When an equation clarifies the computation, define its symbols in terms of the code. Show where encoder outputs enter, where fusion occurs, what the predictor receives, and which parts learn or stay fixed.
+- Use class and function docstrings for consequential assumptions, inputs, outputs and guarantees. Name tensor axes and units where pooling, reshaping, masking or alignment could change the meaning. Explain what a reader could get wrong.
+- At a branch that implements a control, use its protocol label and say what changes and what stays fixed. For an adaptation, identify the supplied behavior, the project’s choice and its reason. Distinguish a proposed benefit from a measured one.
+- Beside unfamiliar math, give the reason for the operation or a small checkable example. Explain how a failure could mimic a research finding. In the corresponding test, identify the behavior that rules out that failure and the limits of the check.
+
+Apply these practices where they help. Skip comments that translate syntax into prose. Keep long derivations and interpretation in the notebook or method guide. Check comments against the actual branches, including training and inference. For comment and docstring edits, compare executable code with the pre-edit working copy, including any pending changes.
+
 ## Handle resources and recoverable work
+
+Before scaling an expensive run, use the [allocation and runtime checks](../../../execution/arcc/README.md#estimate-runtime-before-submission). Identify what a retry can actually recover. A completed extraction, a saved fit and a resumable training epoch protect different amounts of work. If measurements are missing, label estimates as provisional and propose a bounded pilot within the authorized scope.
 
 For Newton work, start with the [Newton runbook](../../../execution/arcc/README.md) and its guide for the specific experiment. Use those guides for upload verification, GPU preflight, submission, monitoring, retries, and transfers. Check the job logs before retrying and verify the expected fit coverage in the matching workspace before exporting results.
 
@@ -48,6 +65,8 @@ For result-producing work, including analysis of saved predictions or figure exp
 Use the shared writers and validators for mechanical metadata, and retain their manifests with the outputs. A manifest that exists only in memory has not been saved. Where capture is incomplete, preserve recoverable evidence within the authorized scope and report the specific gap; do not backfill historical producer fields from the consuming environment or claim a custom path has checks it bypasses. After completion, failure, interruption or reuse, record the observed outcome and link the actual inputs, outputs and checks through the existing guide. A changed selection or uncertainty calculation is a new analysis of saved evidence, not a new model fit.
 
 ## Verify the claim and retain the reading route
+
+Say exactly what passed. Distinguish code present, structure checked, numerical agreement under stated conditions, pilot completed, planned comparisons complete and scientific interpretation reviewed. Report the strongest supported statement and the remaining uncertainty. Passing a synthetic test cannot establish a benchmark result or a research decision.
 
 Use the [existing check procedures](../../../tests/README.md) and the smallest meaningful additions: independent small answers, necessary mathematical properties, comparisons with prior behavior, or controlled failure fixtures. Comparing old and new code can preserve an old defect; synthetic checks do not establish biological validity. Select tolerances from the operation and tested conditions. The [research-software readings](../../../docs/sources.md#organizing-and-checking-research-software) explain these distinctions.
 

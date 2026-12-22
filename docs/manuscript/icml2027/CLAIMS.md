@@ -1,16 +1,8 @@
-# Claims for the ICML 2027 submission
+# Evidence for the ICML 2027 manuscript
 
-One results subsection per claim, in this order. A claim is written only once the
-evidence line beneath it is filled in with a number and a paired interval from a saved
-result. If the evidence does not support the claim as worded, the claim is reworded to
-what the evidence does support, not the other way round.
+Use these questions to plan Results. Keep only comparisons the authors can support with saved results. Record the dataset, split, named reference, metric, seeds, paired interval and resampling unit alongside each draft sentence. The [figure plan](FIGURES.md) identifies candidate displays.
 
-Fill in the blanks by hand. The point of the blanks is that the number and the sentence
-are written by the same person at the same time.
-
----
-
-## Claim 1. Fusing three views of one coding sequence rarely beats the best single encoder
+## 1. When does fusion improve on the strongest individual encoder chosen on validation data?
 
 Scope: the coding tasks, where DNA, RNA and protein all derive from one sequence.
 
@@ -25,7 +17,7 @@ Scope: the coding tasks, where DNA, RNA and protein all derive from one sequence
 
 ---
 
-## Claim 2. Where cross-attention wins, the cause is input normalization, not sequence modeling
+## 2. How much of the cross-attention gain remains after matching input normalization?
 
 Scope: the fusion-variant study.
 
@@ -42,24 +34,22 @@ Scope: the fusion-variant study.
 
 ---
 
-## Claim 3. Fusing two different molecules helps only when one partner was seen in training
+## 3. Does the benefit of fusion depend on which molecular partners were seen in training?
 
 Scope: the pair tasks.
 
 - Comparison: fusion against each single-partner model and against the training-label
-  baseline, on random-pair splits versus partner-held-out splits.
+  baseline, under each available holdout. Compare random pairs only if matched results exist.
 - Evidence needed: the gain under each split, with the resampling unit named.
 - Source: `Code/stage4/results/partner_tasks_newton`, `newton_pair_tables`
 - Figure: `partner_panel_rpi2241_newton.pdf`, `partner_splits.pdf`
-- What it does **not** show: on partner-held-out splits no fusion model resolved against
-  pooled concatenation, so this is a claim about what fusion needs, not about which head
-  is best.
+- A comparison against pooled concatenation tests the fusion method. A comparison against each partner alone tests the value of combining inputs.
 
 > Write the claim here.
 
 ---
 
-## Claim 4. Correcting a single encoder with the others helps weak anchors and not strong ones
+## 4. Does the choice of anchor change the benefit of correction?
 
 Scope: the anchor-correction study.
 
@@ -74,12 +64,9 @@ Scope: the anchor-correction study.
 
 ---
 
-## Possible fifth claim, pending the December runs
+## 5. Does selective correction help beyond the controls?
 
-Selective residual block routing, if the staged pilot resolves. This claim does not exist
-until stage 1 is in: A1, A2 and B on one RPI2241 partner-held-out split. Write nothing
-here before then. The protocol's own prior is that a well-controlled negative result is
-the expected outcome, and that is reportable as a fifth claim too, worded as a negative.
+Pending. Follow [Gantt and Details](../../planning/Research_Project_Plan_Gantt.xlsx) tasks 60 through 64. Keep the Stage 0 comparison with the frozen anchor separate from the RPI2241 comparison of fusion heads. The RPI2241 controls A1, A2 and B alone cannot show whether selective routing helps. The comparison needs D and the planned controls. Report uncertainty even when the result is inconclusive.
 
-- Source: to be created
-- Figure: to be created
+- [Experiment protocol](../../../execution/arcc/selective_correction/README.md)
+- Evidence and figure pending review.

@@ -55,7 +55,7 @@ CACHE_JOB=${CACHE_JOB%%;*}
 echo "$CACHE_JOB"
 ```
 
-To check the staged table by itself, use `python -B run_partner_tasks.py --verify-table` in a CPU allocation. If you staged complete prebuilt caches, skip the checkpoint staging and extraction. Submit `newton_partner_tasks.sbatch --verify-inputs` as a CPU job instead and set `CACHE_JOB` to its job ID. Both routes check the table, split membership and ordered entity inputs.
+For a table check, run `python -B run_partner_tasks.py --verify-table` in a [Stokes CPU allocation](../README.md#cpu-checks-on-stokes) from the prepared workspace. For complete prebuilt caches, use `python -B run_partner_tasks.py --verify-inputs` there instead. This also checks the caches. After verifying the same inputs are available on Newton, skip extraction and omit only the `--dependency` option in the training command below. Do not set `CACHE_JOB` to a Stokes job ID.
 
 ## Submit the nine training jobs
 
@@ -69,7 +69,7 @@ All jobs use split seed 42 and the existing 70/15/15 grouping rule. Training see
 
 Each split/seed job runs `left_only`, `right_only`, `concat`, `bilinear`, `cross_attention` and `interleaved_mamba`. Optional gate variants and reversed Mamba order are excluded. The existing cross-attention arm uses its declared default without an added gate; the Mamba arm retains its declared order and architecture. These are the six keys defined in [pair_study.py](../../../Code/shared_code/fusion/pair_study.py), using [pair_models.py](../../../Code/shared_code/fusion/pair_models.py).
 
-The uploaded `batches.tsv` lists the nine combinations, beginning with the three both-held-out jobs. Queue one array with the build or verification job as its success dependency. Set `RPI_MAX_CONCURRENT` to the number of H100s allocated to this training array, taking other Newton work into account.
+The uploaded `batches.tsv` lists the nine combinations, beginning with the three both-held-out jobs. The example uses a Newton extraction job as the success dependency. Set `RPI_MAX_CONCURRENT` to the number of H100s allocated to this training array, taking other Newton work into account.
 
 ```bash
 train_options=(--account="${ARCC_ACCOUNT:?}" --partition=PARTITION --qos=QOS

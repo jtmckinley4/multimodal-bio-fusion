@@ -94,15 +94,21 @@ def count_routes(rows):
 
 
 def calibrate(margins, rate):
-    # NULL wins ties. Pick the closest attainable fraction without inspecting labels.
+    """Choose the inference offset using Mina's validation quantile.
+
+    A query declines correction when the offset reaches its best partner
+    score minus its NULL score. At a 42% target with ten distinct margins,
+    the fifth smallest margin gives five NULL decisions. Tied margins can
+    raise the realized fraction further. No target labels enter this rule.
+    """
+    if not margins or not any(t.numel() for t in margins):
+        raise ValueError("No routable query blocks")
     values = torch.cat(margins).float().sort().values
     if not torch.isfinite(values).all() or not 0 <= rate <= 1:
         raise ValueError("Nonfinite routing scores or invalid NULL rate")
-    unique, counts = torch.unique_consecutive(values, return_counts=True)
-    below = torch.nextafter(unique[:1], torch.full_like(unique[:1], -torch.inf))
-    offsets = torch.cat([below, unique])
-    rates = torch.cat([values.new_zeros(1), counts.cumsum(0) / len(values)])
-    return offsets[(rates - rate).abs().argmin()]
+    if rate == 0:
+        return values[0] - 1.0
+    return values[math.ceil(rate * len(values)) - 1]
 
 
 class Trial:
@@ -138,10 +144,13 @@ class Trial:
         return model.to(self.device)
 
     def load(self, ids, split, arm):
+        """Load frozen vectors and locate blocks before the fusion head runs."""
         rows, spans = [], []
         for i in ids:
             x = self.data.row(i)
             if arm == "T4" and self.cfg.shuffle == "positions":
+                # Mina's T4 keeps the anchor fixed and permutes positions
+                # within each auxiliary stream of the same example.
                 generator = torch.Generator().manual_seed(len(x[self.cfg.anchor]))
                 x = {
                     m: v
@@ -150,6 +159,8 @@ class Trial:
                     for m, v in x.items()
                 }
             elif arm == "T4":
+                # Separate project control. Both auxiliary streams come
+                # from another example in this split, with their order intact.
                 partner = self.data.row(self.shuffles[split][i])
                 x = {m: v if m == self.cfg.anchor else partner[m] for m, v in x.items()}
             rows.append({m: v.detach().to(self.device) for m, v in x.items()})
@@ -203,6 +214,7 @@ class Trial:
 
     @torch.no_grad()
     def cache_anchor(self, model, split):
+        """Save T0 outputs by row so T2–T5 correct the same frozen predictions."""
         model.eval()
         for ids in batches(self.data.indices[split], self.cfg.batch):
             rows, _ = self.load(ids, split, "T0")
@@ -230,6 +242,11 @@ class Trial:
 
     @torch.no_grad()
     def calibrate(self, model, rate=None):
+        """Estimate how often the training rule would choose NULL on validation.
+
+        The offset is stored with the model for inference. Matching this
+        overall rate does not guarantee the same route for each query.
+        """
         model.eval()
         margins, null_mass = [], []
         for ids in batches(self.data.indices["val"], self.cfg.batch):
@@ -245,7 +262,8 @@ class Trial:
                 )
         # Mina's default estimates the expected training rule on the validation inputs.
         if rate is None:
-            rate = float(torch.cat(null_mass).mean())
+            probabilities = torch.cat(null_mass).tolist()
+            rate = sum(probabilities) / len(probabilities)
         model.offset.copy_(calibrate(margins, rate))
         return rate
 
@@ -378,6 +396,8 @@ class Trial:
             rate = sum(d["NULL"] for d in counts.values()) / max(
                 1, sum(sum(d.values()) for d in counts.values())
             )
+            # Calibrate these weights before scoring them. The sampled
+            # training frequency above is a diagnostic, not the target.
             target_rate = self.calibrate(model) if model.arm in ROUTED else None
             start = time.perf_counter()
             result = self.evaluate(model, "val")

@@ -154,7 +154,7 @@ If the lab’s account is missing, ask your lab or ARCC to confirm your access. 
 export ARCC_ACCOUNT=LAB_ACCOUNT
 ```
 
-The submission command passes this value to Slurm with `--account` to select which allocation the job uses. Slurm uses your configured default when the account is omitted. [Slurm submission options](https://slurm.schedmd.com/sbatch.html) · [Slurm default accounts](https://slurm.schedmd.com/sacctmgr.html)
+Pass `--account` explicitly on every submission. Under ARCC's December 16, 2026 maintenance notice, Newton jobs require at least one GPU and high GPU nodes require at least four. Use the normal GPU nodes for the single-GPU recipes here. The standard maximum is seven days. Check the current partition and allocation limits before submitting. [Slurm submission options](https://slurm.schedmd.com/sbatch.html)
 
 To check usage, run this command and confirm the account named in the output.
 
@@ -167,6 +167,18 @@ myusage
 ### Verify the upload and required inputs
 
 With your environment active, run the experiment’s `--verify-only` command to check the uploaded file hashes against `source-snapshot.json`. Run the experiment’s separate checks for inputs staged on Newton. A sample cache check shows whether you can read those files. The training run checks the identity of the embeddings it uses.
+
+### CPU checks on Stokes
+
+Use a Stokes CPU allocation for checks the experiment guide identifies as CPU compatible. Specify the Stokes allocation account. Confirm that the compute node can read the same prepared snapshot, tables and caches and import the required packages. If the files were copied, verify the copy and check the actual paths on Newton before training. Run the Python verification command directly in the allocated environment. A CPU check cannot establish GPU availability or CUDA compatibility.
+
+Wait for a successful check and inspect its log before submitting on Newton. Keep the Stokes job ID for your records. Use only Newton job IDs in the Newton dependency examples below.
+
+### Estimate runtime before submission
+
+- Use a comparable run or an authorized pilot with the same model, input lengths, batch settings, execution mode and GPU. Record peak memory, utilization and time per completed epoch. Label a single epoch estimate preliminary.
+- Budget for startup, the maximum remaining epochs including validation, final scoring and saving. Sum the unfinished fits that share one allocation. Allow for timing variation and queue delay when checking the research deadline. Early stopping can shorten training but is not guaranteed.
+- If the work cannot fit, check epoch recovery or split independent fits before committing resources. Compare optimized code on matched inputs and weights before changing execution mode. Keep timing estimates separate from measured speedups.
 
 ### Run GPU preflight and submit
 
@@ -234,7 +246,9 @@ Use this command to inspect the GPU allocated to a running GPU job.
 srun --jobid="$job_id" --overlap -N1 -n1 -c1 nvidia-smi
 ```
 
-Compare the completed fit count with the expected count in the experiment’s guide. If a prerequisite fails, start with its error log. Use the original source snapshot, output location and environment to reuse completed fits or resume from a training checkpoint. Use the new job ID when submitting jobs that depend on a retry.
+Use `jobstats "$job_id"` for running or completed jobs. Compare utilization with epoch progress and the log timestamp. A pending job has no GPU measurements.
+
+Before a retry, check the job state, exit code, log, saved fits and any active or held duplicates. Identify the last recoverable unit in the experiment guide. Reuse the same source, inputs and environment for recovery. A timeout with no epoch checkpoint requires restarting that fit. Recalculate the walltime before resubmitting and verify the assigned limit with `squeue -j "$job_id" -o "%.18i %.12T %.12M %.12l %.12L %R"`. A denied extension leaves the existing limit in effect. Update any dependent submissions with the new job ID.
 
 ## Download results
 

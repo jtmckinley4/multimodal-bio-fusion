@@ -5,6 +5,8 @@ from itertools import accumulate
 from operator import index
 from random import Random
 
+from ..selective_routing_reference.section4_fusion import uniform
+
 
 def partition(
     length,
@@ -16,10 +18,18 @@ def partition(
     motifs=None,
     shuffle_seed=None,
 ):
-    """Map nucleotide/residue intervals to legal token cuts without splitting a token."""
+    """Choose half-open token spans [start, end) for one encoder stream.
+
+    P1 uses a fixed number of tokens. P2 and P3 keep the coding region
+    separate from the untranslated regions. P2 also forbids cuts inside
+    codons. P4 protects annotated motif intervals. Source coordinates count
+    nucleotides or amino acids, while returned indices count embedding rows.
+    """
     length, target = index(length), index(target)
     if min(length, target) < 1 or policy not in ("P1", "P2", "P3", "P4"):
         raise ValueError("Invalid length, block size or policy")
+    if policy == "P1" and shuffle_seed is None:
+        return uniform(length, target)
     fixed, banned = set(), set()
     if policy != "P1":
         if not tokens or len(tokens) != length:
@@ -61,6 +71,8 @@ def partition(
             bounds.append(cut)
         bounds.append(end)
     if shuffle_seed is not None:
+        # The randomized control keeps block lengths but moves boundaries.
+        # Equal lengths can leave the partition unchanged.
         sizes = [b - a for a, b in zip(bounds, bounds[1:])]
         shuffled = sizes.copy()
         Random(shuffle_seed).shuffle(shuffled)
@@ -71,7 +83,13 @@ def partition(
 
 
 def align(dna, rna, protein, rna_encoder):
-    """NT v2 covers six bases per token followed by individual remainder bases."""
+    """Return one row per codon in each stream, preserving each feature width.
+
+    Each complete NT v2 six-base token covers two codons. Repeating the
+    vector assigns it to both positions without inventing finer DNA features.
+    Remaining bases have individual tokens. Average three RNA-FM nucleotide
+    vectors per codon. mRNA-FM already supplies one vector per codon.
+    """
     size = 3 * len(protein)
     six, tail = divmod(size, 6)
     if len(dna) != six + tail or rna_encoder not in ("rnafm", "mrnafm"):

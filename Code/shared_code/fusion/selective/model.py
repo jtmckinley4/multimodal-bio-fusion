@@ -1,4 +1,22 @@
-"""Sections 1.2 and 2–5. Adapted from Mina's stage0_anchored and section4_fusion."""
+"""When should a block use information from another encoder?
+
+Mina's selective residual block cross-attention, Sections 1.2 and 2–5.
+See stage0_anchored.py and section4_fusion.py in selective_routing_reference.
+Both paths start with cached embeddings from frozen encoders. A route picks
+a block in another stream or declines the correction (NULL).
+
+Stage 0 (T3) corrects a prediction:
+    prediction = frozen_T0 + sum(delta[k] for k in anchor_blocks) / K
+K counts all anchor blocks, including those with zero correction. The router
+and attention layers learn a correction in output units. For classification
+these are logits. All NULL reproduces the saved T0 prediction.
+
+Section 4 (D) corrects features before prediction:
+    corrected_block = normalized_block + attention_update
+The router, attention layers and prediction head train together. All NULL
+leaves the normalized embeddings unchanged. Compare with the same head
+with routing disabled to isolate the effect of the updates.
+"""
 
 import math
 
@@ -7,6 +25,7 @@ from torch import nn
 from torch.nn import functional as F
 from torch.nn.utils.rnn import pad_sequence
 
+from ..selective_routing_reference.section4_fusion import CrossAttention, temperature as temperature
 from ..textcnn import TextCNN
 from .blocks import partition
 
@@ -24,6 +43,12 @@ def pad(blocks):
 
 
 class Predictor(nn.Module):
+    """Join coding features at each codon for TextCNN.
+
+    Molecular partners have independent positions. Pool each stream over
+    its own positions (mean and maximum) before joining the two summaries.
+    """
+
     def __init__(self, widths, outputs, coding):
         super().__init__()
         self.keys = tuple(widths)
@@ -53,16 +78,22 @@ class Attention(nn.Module):
 
     def __init__(self, d, other, da, outputs=None):
         super().__init__()
-        self.q = nn.Linear(d, da, bias=False)
-        self.k = nn.Linear(other, da, bias=False)
-        self.v = nn.Linear(other, da, bias=False)
-        self.out = nn.Linear(da, outputs or d, bias=outputs is not None)
         self.anchored = outputs is not None
-        nn.init.normal_(self.out.weight, std=1e-3)
         if self.anchored:
+            self.q = nn.Linear(d, da, bias=False)
+            self.k = nn.Linear(other, da, bias=False)
+            self.v = nn.Linear(other, da, bias=False)
+            self.out = nn.Linear(da, outputs)
+            nn.init.normal_(self.out.weight, std=1e-3)
             nn.init.zeros_(self.out.bias)
+        else:
+            # Keep checkpoint keys while batching Mina's ordered-pair projections.
+            pair = CrossAttention(d, other, da)
+            self.q, self.k, self.v, self.out = pair.Wq, pair.Wk, pair.Wv, pair.Wo
 
     def forward(self, q, partner, mask, valid):
+        # Each row is a query/partner block pair. Padding must receive no
+        # attention, even when the last partner block has only one token.
         y = F.scaled_dot_product_attention(
             self.q(q), self.k(partner), self.v(partner), attn_mask=valid[:, None, :]
         )
@@ -71,12 +102,12 @@ class Attention(nn.Module):
         return self.out(y)
 
 
-def temperature(step, steps):
-    return 1 - min(0.5, step / max(1, steps))
-
-
 class Fusion(nn.Module):
-    """Process unpadded rows. T0 predictions are immutable inputs to all anchor corrections."""
+    """Apply one experimental condition to a batch of unpadded examples.
+
+    T0 fits the anchor predictor. T2–T5 receive its frozen predictions from
+    Trial.cache_anchor. T1 instead trains a predictor on concatenated features.
+    """
 
     def __init__(self, widths, outputs, arm, anchor=None, dr=64, da=128, target=32):
         super().__init__()
@@ -161,15 +192,24 @@ class Fusion(nn.Module):
         }
 
     def _choose(self, scores, raw, tau):
+        """Return one row per query block, with NULL first, then J partner blocks.
+
+        Training samples a hard route with a differentiable approximation
+        for the backward pass. Inference takes the largest adjusted score.
+        """
         scores, raw = scores.float(), raw.float()
         j = scores.size(1)
         if self.arm == "Dgate":
             # Factor interaction propensity out of the conditional partner distribution.
             raw = raw + scores.logsumexp(1)
         elif self.training:
+            # With J equal-scoring partners and the same raw NULL score,
+            # adding log(J) gives NULL half the probability, even as J grows.
             raw = raw + math.log(j)
         logits = torch.cat([raw[:, None], scores], 1)
         if self.training:
+            if self.arm != "D2":
+                return F.gumbel_softmax(logits, tau=tau, hard=True, dim=-1)
             noisy = logits - torch.empty_like(logits).exponential_().log()
             soft = (noisy / tau).softmax(1)
             hard = F.one_hot(noisy.argmax(1), j + 1).to(soft)
@@ -178,6 +218,12 @@ class Fusion(nn.Module):
                 other = F.one_hot(second + 1, j + 1).to(soft)
                 hard = torch.where(hard[:, :1].bool(), hard, (hard + other) / 2)
             return hard + (soft - soft.detach())
+        if self.arm != "D2":
+            # Reusing log(J) for argmax could reject every correction and
+            # make a routing failure look like no benefit from fusion.
+            # Match the reference argmax, including NULL and partner ties.
+            logits[:, 0] += self.offset
+            return F.one_hot(logits.argmax(1), j + 1).to(scores)
         active = (scores.amax(1) - raw) > self.offset
         count = min(j, 2 if self.arm == "D2" else 1)
         idx = scores.topk(count).indices
@@ -187,6 +233,12 @@ class Fusion(nn.Module):
         return weights
 
     def _attention(self, m, partners, padded, weights):
+        """Sum weighted corrections by query block. NULL contributes zero.
+
+        Batch block pairs within each ordered pair of modalities. During
+        inference only selected pairs need attention. During training a
+        zero forward weight can still have a nonzero derivative.
+        """
         q, mask = padded[m]
         delta = None
         start = 0
@@ -212,11 +264,18 @@ class Fusion(nn.Module):
     def transform(
         self, z, spans, tau, rng, force_null=False, margins=None, null_mass=None
     ):
+        """Route one example. Calibration collects scores before any correction.
+
+        Each span indexes positions in its own stream. Only C assumes
+        corresponding blocks across streams. A shared block index alone
+        does not establish correspondence between two molecules.
+        """
         if force_null or self.arm in ("A0", "A1", "T0", "T1"):
             return z, []
         if self.arm == "A2":
             return {m: x + self.mlp[m](x) for m, x in z.items()}, []
         if self.arm in ("B", "T2"):
+            # One block per stream gives whole-sequence cross-attention.
             spans = {m: [(0, len(x))] for m, x in z.items()}
         padded, summary, sizes = {}, {}, {}
         for m, x in z.items():
@@ -235,6 +294,8 @@ class Fusion(nn.Module):
             values, valid = padded[m] = pad(parts)
             if hasattr(self, "project"):
                 u = self.project[m](values)
+                # [blocks, 2 * router width]. Padding adds zero to the sum
+                # but could win the maximum when every real value is negative.
                 summary[m] = torch.cat(
                     [
                         u.sum(1) / valid.sum(1, keepdim=True),
@@ -250,6 +311,8 @@ class Fusion(nn.Module):
             x, mask = padded[m]
             weights = x.new_zeros(k, j)
             if self.arm in ("B", "T2", "T5"):
+                # T5 keeps the blocks but averages over every partner
+                # instead of learning which block to consult.
                 weights.fill_(1 / j)
             elif self.arm == "C":
                 if any(spans[n] != spans[m] for n in partners):
@@ -258,6 +321,8 @@ class Fusion(nn.Module):
                     partners
                 )
             elif self.arm == "E":
+                # Preserve D's training frequencies while removing any
+                # dependence of the random choice on this example's content.
                 rates = self.random_rates[m]
                 keys = ["NULL", *partners]
                 for i, n in enumerate(
@@ -276,6 +341,8 @@ class Fusion(nn.Module):
                 )
                 raw = self.null(summary[m]).flatten()
                 if self.arm == "S":
+                    # S exchanges summaries only. Can they replace attention
+                    # over the individual tokens in the partner blocks?
                     context = scores.softmax(1) @ torch.cat(
                         [self.value[n](summary[n]) for n in partners]
                     )
@@ -288,17 +355,16 @@ class Fusion(nn.Module):
                     margins.append((scores.amax(1) - (raw + adjust)).detach())
                     if null_mass is not None:
                         correction = adjust if self.arm == "Dgate" else math.log(j)
-                        null_mass.append(
-                            torch.sigmoid(
-                                raw + correction - scores.logsumexp(1)
-                            ).detach()
-                        )
+                        logits = torch.cat([(raw + correction)[:, None], scores], 1)
+                        null_mass.append(logits.softmax(1)[:, 0].detach())
                     continue
                 else:
                     weights = self._choose(scores, raw, tau)[:, 1:]
             if self.arm != "S":
                 delta = self._attention(m, partners, padded, weights)
             if self.anchor:
+                # Average over all K queries. Averaging only accepted routes
+                # would amplify the remaining corrections as more queries decline.
                 result[m] = None if delta is None else delta.mean(0)
             else:
                 result[m] = z[m] if delta is None else z[m] + delta[mask]

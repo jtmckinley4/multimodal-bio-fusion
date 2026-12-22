@@ -4,9 +4,11 @@ Use this reference when creating or revising Markdown cells in a shared project 
 
 ## Organize around computational units
 
+For an unfamiliar architecture, follow one small example from the biological input through tokenization, encoder vectors, alignment or projection, fusion and prediction where applicable. Define quantities as they appear, give units and dimensions at changes of representation, and identify learned parameters, frozen values and illustrative numbers. If a method corrects an existing prediction, show where that prediction enters. During a walkthrough, pause at the concept the reader asked about.
+
 [Rule et al.'s notebook-writing guidance](../../../../docs/sources.md#rule-et-al-writing-and-sharing-jupyter-analyses) supports connecting narrative, logical divisions, and reusable computation. The rules below specify how this project applies those ideas.
 
-Develop the notebook as a connected investigation: establish the opening question and comparison, explain what each analysis contributes, interpret relevant outputs before moving on, and show how the next analysis relates to the question or preceding work. Conclude by connecting supported findings and limitations back to the opening question, including unresolved questions where relevant. Review transitions as well as individual cells; locally clear explanations may still leave the overall argument unclear. Use this progression to guide the reading sequence, without requiring a fixed set of headings or forcing results to support a preferred story.
+Explain what changed and what stayed fixed before the calculation. Name the reference beside its result and distinguish a proposed explanation from an observed effect. Develop the notebook as a connected investigation: establish the opening question and comparison, explain what each analysis contributes, interpret relevant outputs before moving on, and show how the next analysis relates to the question or preceding work. Conclude by connecting supported findings and limitations back to the opening question, including unresolved questions where relevant. Review transitions as well as individual cells; locally clear explanations may still leave the overall argument unclear. Use this progression to guide the reading sequence, without requiring a fixed set of headings or forcing results to support a preferred story.
 
 A computational unit is one operation or analysis, potentially spanning several code cells, with identifiable inputs and an output or effect: loading an encoder, producing embeddings, fitting a probe, or calculating a comparison. Inspect the relevant code to identify that unit; a single code cell can contain more than one operation.
 
@@ -76,6 +78,8 @@ Use notation bullets for symbol definitions. Use an operation/result/shape table
 Preserving mathematical meaning means retaining the operation, assumptions, indices, dimensions, and relationship to the implemented calculation. It is separate from the placement rule: the plain-language interpretation follows the notation. If prose and code disagree, identify the discrepancy; do not silently change a formula, computation, or saved result as a formatting correction.
 
 ## Check the reading route and preserved state
+
+Compare against the pre-edit notebook for lost explanations, worked examples and connections to later experiments. Retain approved material when reorganizing it. Consolidating Markdown cells alone does not resolve a repeated introduction or an interpretation separated from its evidence.
 
 When an authorized refresh changes a display, check its saved rendering against the source results and the surrounding interpretation. A source edit and a saved display can reflect different versions.
 

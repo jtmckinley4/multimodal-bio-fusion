@@ -83,6 +83,7 @@ class TestSelective(unittest.TestCase):
             )
 
     def test_router_and_anchor(self):
+        """Check that gradients reach the router and declining every update is exact."""
         for pair in (True, False):
             trial = training.Trial(fixture(pair), self.cfg, "cpu")
             ids = [0, 1]
@@ -96,6 +97,8 @@ class TestSelective(unittest.TestCase):
                     self.assertGreater(layer.weight.grad.abs().sum().item(), 0)
                 net.eval()
                 ref = bases if arm == "T3" else net.predict([net.normalize(row) for row in rows])
+                # Both bypassing the router and choosing NULL through it
+                # must recover T0 for T3 or the unchanged predictor input for D.
                 self.assertTrue(torch.equal(net(rows, bases=bases, force_null=True)[0], ref))
                 net.offset.fill_(1e6)
                 self.assertTrue(torch.equal(net(rows, bases=bases)[0], ref))

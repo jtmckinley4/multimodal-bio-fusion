@@ -52,7 +52,13 @@ def read_panel(folder, arms, split="val"):
 def compare(
     panel, pairs, *, draws=2000, seed=42, primary=(), margin=None, minimum=None
 ):
-    """Holm on two-sided centered bootstrap tests in the declared family only."""
+    """Estimate paired score differences with trained models held fixed.
+
+    Resample whole groups together across methods and seeds. Average the
+    paired seed differences within each draw. The interval describes
+    uncertainty from the sampled groups. Report variation across training
+    seeds separately. Holm adjustment covers only the declared test family.
+    """
     first = next(iter(panel.values()))[0]
     task = first["identity"]["task"]
     result = first["result"]
@@ -66,6 +72,8 @@ def compare(
         for a, runs in panel.items()
     }
     if "D" in panel:
+        # Disable routing with D's fitted predictor intact. A separately
+        # trained concatenation model also changes the predictor weights.
         predictions["D disabled"] = [
             np.asarray(f["result"]["forced_null"]) for f in panel["D"]
         ]
