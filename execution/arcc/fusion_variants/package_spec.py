@@ -25,7 +25,7 @@ git_state = _load_support("encoder_swaps/package_spec.py", "mamba_source_identit
 SCHEMA = "fusion-variants.package.v1"
 RECIPE = "execution/arcc/fusion_variants/"
 RUNTIME = ("README.md", "run_fusion_variants.py", "newton_fusion_variants.sbatch", "batches.tsv",
-           "submit_projection_widths.sbatch")
+           "submit_projection_widths.sbatch", "submit_mamba_sweep.sbatch")
 # The modules that the three-stream trainer imports for a fusion-head fit, and no others.
 SHARED = (
     "Code/shared_code/__init__.py",

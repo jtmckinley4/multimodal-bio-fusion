@@ -25,6 +25,8 @@ BENCHMARKS = {
 # The variants asked for on the December 1 deck; shared_code/fusion/fusion_variants.py defines them.
 DESIGNS = ("coupled_mamba_state64", "coupled_mamba_layers3", "coupled_mamba_bidirectional",
            "coupled_mamba@mean_readout", "projected_concat", "normalized_concat", "gelu_gate")
+# Named here rather than imported, so --help and argument checking do not need torch.
+SWEEP_DESIGNS = ("coupled_mamba_width256", "coupled_mamba_width512", "coupled_mamba_state128")
 SEEDS = (0, 1, 2)
 # The reference fits' recipe: the trainer's defaults with 100 channels and Equation 1.
 SETTINGS = {"channels": 100, "tconv": "equation"}
@@ -32,6 +34,9 @@ EXPECTED_GPU = "NVIDIA H100 PCIe"
 DEVICE = "cuda:0"
 OUTPUTS = "outputs/fusion-variants-newton"
 WIDTH_OUTPUTS = "outputs/projection-widths-newton"
+# Her December 9 comment on slide 12: hidden width 256 and 512, state size 128. Its own
+# folder, so a sweep fit is never read as one of the December 1 panel's.
+SWEEP_OUTPUTS = "outputs/mamba-sweep-newton"
 
 
 def sha256(path):
@@ -180,8 +185,12 @@ def train_job(root, args, snapshot_sha256, gpu, torch, streams, caches, verifica
     from shared_code.fusion import fusion_variants, run_identity, train  # noqa: F401 (registers the variants)
 
     config = train.TrainConfig(**SETTINGS, seed=args.seed)
-    panel = tuple(fusion_variants.PROJECTION_WIDTHS) if args.projection_widths else DESIGNS
-    folder = WIDTH_OUTPUTS if args.projection_widths else OUTPUTS
+    if args.projection_widths:
+        panel, folder = tuple(fusion_variants.PROJECTION_WIDTHS), WIDTH_OUTPUTS
+    elif args.mamba_sweep:
+        panel, folder = tuple(fusion_variants.MAMBA_SWEEP), SWEEP_OUTPUTS
+    else:
+        panel, folder = DESIGNS, OUTPUTS
     output = workspace_path(root, f"{folder}/{args.benchmark}")
     output.mkdir(parents=True, exist_ok=True)
     runtime = run_identity.producer_record(packages=("numpy", "pandas", "scipy", "torch"))
@@ -205,6 +214,22 @@ def train_job(root, args, snapshot_sha256, gpu, torch, streams, caches, verifica
                       "trainable_parameters": sum(p.numel() for p in model.parameters()
                                                   if p.requires_grad)}
             evidence["projection_models"][design] = counts
+            print(f"{design}: {counts}")
+            del model
+    if args.mamba_sweep:
+        from shared_code.fusion import blf
+
+        # One changed argument per arm, recorded beside its built size, so a reader of the
+        # results can see which setting moved and what it cost without rebuilding anything.
+        evidence["mamba_models"] = {}
+        for design in panel:
+            model = blf.build(streams, design, channels=config.channels, tconv=config.tconv)
+            counts = {"setting": dict(fusion_variants.MAMBA_SWEEP[design]),
+                      "output_width": model.fusion.out_width,
+                      "fusion_parameters": sum(p.numel() for p in model.fusion.parameters()),
+                      "trainable_parameters": sum(p.numel() for p in model.parameters()
+                                                  if p.requires_grad)}
+            evidence["mamba_models"][design] = counts
             print(f"{design}: {counts}")
             del model
     pin_run(output, evidence)
@@ -248,7 +273,9 @@ def main(argv=None):
     parser.add_argument("--seed", choices=SEEDS, type=int)
     parser.add_argument("--projection-widths", action="store_true",
                         help="Train only the Table 49 extensions at widths 512 and 600")
-    parser.add_argument("--design", choices=DESIGNS,
+    parser.add_argument("--mamba-sweep", action="store_true",
+                        help="Train only the December 9 recurrence sweep: widths 256 and 512, state 128")
+    parser.add_argument("--design", choices=DESIGNS + SWEEP_DESIGNS,
                         help="fit one design with an explicit benchmark and seed")
     parser.add_argument("--cache-root", help="directory holding <benchmark>/<encoder>/ caches")
     parser.add_argument("--expected-gpu", default=EXPECTED_GPU)
@@ -257,6 +284,8 @@ def main(argv=None):
         parser.error("Source verification takes no benchmark, seed or cache root.")
     if args.verify_inputs and args.seed is not None:
         parser.error("Input verification takes no training seed.")
+    if args.projection_widths and args.mamba_sweep:
+        parser.error("Choose one panel: --projection-widths or --mamba-sweep.")
     if args.batch is not None and (args.benchmark or args.seed is not None):
         parser.error("--batch takes its benchmark and seed from batches.tsv.")
     if not args.verify_only and args.cache_root is None:
