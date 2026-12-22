@@ -42,6 +42,10 @@ Claude outputs/
 /Code/*/results/**/*.weights.pt.*.partial
 /Code/*/results/**/*.json.*.partial
 
+# Local coordination files created by Coupled Mamba runs.
+/Code/stage4/results/newton_coupled_mamba/*/.run-inputs.lock
+/Code/stage4/results/newton_coupled_mamba/*/.seed[0-9]*.lock
+
 # Personal deferred reference work stays local, including its navigation notes.
 /Code/deferred/
 

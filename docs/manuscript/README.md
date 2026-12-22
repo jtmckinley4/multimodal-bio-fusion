@@ -1,6 +1,8 @@
 # Manuscript drafts and figures
 
-The latest drafts saved here are the **December 8 short manuscript** ([PDF](overleaf_short_2026-12-08.pdf), [TeX](overleaf_short_2026-12-08.tex)) and the **December 8 in-depth manuscript** ([PDF](overleaf_indepth_2026-12-08.pdf), [TeX](overleaf_indepth_2026-12-08.tex)). The [Overleaf project](https://www.overleaf.com/project/6ab8535fb63c8540bed7e56f) holds the working draft.
+For Mina’s January 2 review, use the December 21 [short draft](overleaf_short_2026-12-21.tex) and [in-depth draft](overleaf_indepth_2026-12-21.tex). Both include the corrections in green. The short draft already contains the full meeting update.
+
+The latest saved PDFs are the December 9 [short](overleaf_short_2026-12-09.pdf) and [in-depth](overleaf_indepth_2026-12-09.pdf) versions. They predate the corrections. Check the [project Overleaf](https://www.overleaf.com/project/6ab8535fb63c8540bed7e56f) before transferring edits. The [ICML paper](icml2027/README.md) has a separate working copy.
 
 ## Find a dated version
 
