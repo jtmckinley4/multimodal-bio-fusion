@@ -1,6 +1,6 @@
 ---
 name: multimodal-bio-shared-documentation
-description: Maintain shared multimodal-bio-fusion project documents and retain reusable research sources. Use for shared documentation or source capture, including notebook Markdown; exclude individual notes, reviews, and executable-code changes.
+description: Report or review project findings in chat, slides, manuscripts and notebook Markdown. Maintain shared documentation and research sources. Exclude personal notes, individual paper reviews and executable edits.
 ---
 
 # Shared research documentation
@@ -32,9 +32,18 @@ Use the repository's [Markdown-formatting workflow](../multimodal-bio-markdown-f
 
 [Google's tone and table guidance](../../../docs/sources.md#google-tone-and-tables) offers supporting writing advice; the repository's conventions also reflect direct contributor feedback.
 
+## Check the evidence behind a claim
+
+Before carrying a result into a summary, open the saved report or notebook output for that comparison. Check the following where they affect the claim.
+
+- **Values and coverage.** Match the metric, units, direction of subtraction and reference to the reported values. For a count, check the identities behind it. Four fit files could cover three seeds of one model and only one seed of the other. Date a queue snapshot separately from saved results.
+- **Scope.** Check whether the conclusion holds when the encoder set, prediction head or held-out group changes. If fusion helped with RNA held out but the protein-held-out interval includes zero, name both outcomes. Count datasets separately from configurations. Attach uncertainty to the quantity and groups actually resampled.
+- **Implementation.** For claims about missing functionality or fidelity to a paper, follow the [engineering checks](../multimodal-bio-shared-engineering/SKILL.md#establish-the-affected-behavior). Check which revision produced a saved result before using today's code to explain it.
+- **Consistency.** Compare the revised statement with the methods, tables, captions and conclusions that describe the same experiment. Check linked drafts or slides within scope. Resolve differences against the underlying evidence, flag conflicts outside the edit scope and say what remains unverified if the evidence is missing.
+
 ## Preserve decisions and interpretations
 
-When explaining an existing analysis, inspect the relevant code for consequential choices about data, transformations, models, settings, and evaluation. Explain what the choice does, its consequences for interpretation, and its documented reason where known. Distinguish requirements from discretionary choices, inherited settings from known reasons, and plausible present-day justification from established historical motivation. Leave an unknown reason explicit rather than supplying one after the fact.
+When explaining an existing analysis, inspect the relevant code for consequential choices about data, transformations, models, settings, and evaluation. Explain what the choice does, its consequences for interpretation, and its documented reason where known. Distinguish requirements from discretionary choices and inherited settings from documented reasons. A commit identifies where wording changed. Attribute the decision, motive or use of AI only when the record supports that attribution.
 
 When recording results or revising a scientific interpretation, follow the [provenance workflow](../../../docs/run-records.md#apply-the-provenance-workflow). Connect the question, consulted evidence, decision, implementation or analysis version, result and interpretation through the existing owning documents and records. Preserve who proposed or interpreted an idea, the alternatives actually considered, the reason for a consequential change, and the human decision where known. Keep an AI proposal, authorization to investigate, an observed result, a software check and scientific acceptance as separate facts.
 

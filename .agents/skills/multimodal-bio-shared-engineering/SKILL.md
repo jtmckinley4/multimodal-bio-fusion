@@ -13,7 +13,11 @@ Before substantial development, check the working tree, recent collaborator comm
 
 Start with the supplied implementation. Use it directly when it meets the experiment's requirements, then consider importing its components or adapting the smallest necessary part. Explain why an independent implementation is needed before building one. Preserve the supplied source and revision. For each consequential difference, state the expected scientific effect and check the shared behavior with matched inputs and weights. Test intentional differences against their own expected outcomes.
 
-Read the current code, callers, tests, and relevant [method explanation](../../../docs/README.md#understand-the-methods). Distinguish a refactor from a correction to failure behavior, a changed experimental configuration, or a changed scientific method. Identify the observable finish condition and what must remain true. Keep those changes reviewable separately even when they share a file.
+Before reporting a defect or missing capability, trace the relevant input from the notebook or launcher through preprocessing, dispatch and the selected implementation. Check the caller, tests and [method explanation](../../../docs/README.md#understand-the-methods). A supplied helper may require nucleotide vectors while the project passes codon vectors through a separate branch. State which path the evidence covers.
+
+When assessing fidelity, compare the published equation, the authors' released code at an identified revision and the project operation separately. Check consequential details such as a sum versus a mean. If an unavailable kernel hides the operation, state what remains unknown. Reserve claims of numerical agreement for the cases actually checked.
+
+Distinguish a refactor from a correction to failure behavior, a changed experimental configuration, or a changed scientific method. Identify the observable finish condition and what must remain true. Keep those changes reviewable separately even when they share a file.
 
 When work changes or reviews a code boundary, interface, or default, use the [ADR index](../../../adr/README.md) to find relevant decisions. Follow any replacement link and check the active decision against the current code, callers, and tests. If the implementation or proposed change conflicts with it, identify the discrepancy and the affected behavior before revising the design.
 

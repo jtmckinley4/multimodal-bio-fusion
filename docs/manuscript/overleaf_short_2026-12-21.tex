@@ -159,7 +159,7 @@ Grouped stability, checked
 \end{longtable}
 }
 
-\qpar{What it adds up to} The pattern of Table~\ref{tab:progress} holds and is sharper at both ends. Where three encoders read one coding sequence, fusion again adds little: Mina's three RNA encoders gain 3 to 7 percentage points from fusion on \ec\ and almost nothing on the other three benchmarks, and Coupled Mamba, with or without its recurrence, lands where cross-attention does. That second result changes one reading. Cross-attention beats concatenation on CoV-Vac and trails it on \ec, and the December 1 report read that split as position mixing. The Coupled Mamba control with no recurrence mixes no positions and shows the same split, so position mixing does not explain it (Section~\ref{sec:operation}). What that control and cross-attention share is that every stream is projected and normalized before the three are joined, which concatenation does not do, and the test of that came back on December 9: concatenation with each stream normalized scores what cross-attention scores on CoV-Vac and fungal expression, $+0.046$ and $+0.035$ above plain concatenation with intervals above zero, while projecting each stream to width 128 without normalizing it lowers concatenation on both (Table~\ref{tab:variants}). The normalization is the part that matters. Where the two inputs are different molecules, fusion helps when one of the partners was seen in training: on RPI2241 every such gain has an interval above zero, and on DAP-seq pooled concatenation and bilinear are above DNA only, with intervals above zero, when the transcription factor was seen in training. When both partners are new, the gain is unresolved on RPI2241, where 132 test pairs remain, and on DAP-seq, which has 40 factors, no fusion model is above DNA only and the two pooled models are below it. The runs that came back on December 7 point the same way. Replacing the TextCNN does not unlock fusion: the plan's heads raise the fusion gain on CoV-Vac mostly by lowering the single encoder, and lower it on \ec. On NPInter-matched, the larger RNA and protein table, fusion is resolved above both single-partner models only with the RNA held out, the pattern of RPI2241 and DAP-seq. On ROBIN, RNA with a small molecule, the compound alone scores as high as any fusion model, and on the GTEx pilot interleaved Mamba lands within 0.014 of cross-attention. The anchor correction on \ec, back on December 9, behaves as the regression version did: it helps a weak anchor and not a strong one.
+\qpar{What it adds up to} The pattern of Table~\ref{tab:progress} holds and is sharper at both ends. Where three encoders read one coding sequence, fusion again adds little: Mina's three RNA encoders gain 3 to 7 percentage points from fusion on \ec\ and almost nothing on the other three benchmarks, and Coupled Mamba, with or without its recurrence, lands where cross-attention does. That second result changes one reading. Cross-attention beats concatenation on CoV-Vac and trails it on \ec, and the December 1 report read that split as position mixing. The Coupled Mamba control with no recurrence mixes no positions and shows the same split, so position mixing does not explain it (Section~\ref{sec:operation}). What that control and cross-attention share is that every stream is projected and normalized before the three are joined, which concatenation does not do, and the test of that came back on December 9: concatenation with each stream normalized scores what cross-attention scores on CoV-Vac and fungal expression, $+0.046$ and $+0.035$ above plain concatenation with intervals above zero, while projecting each stream to width 128 without normalizing it lowers concatenation on both (Table~\ref{tab:variants}). The normalization is the part that matters. Where the two inputs are different molecules, fusion helps when one of the partners was seen in training: on RPI2241 every such gain has an interval above zero, and on DAP-seq pooled concatenation and bilinear are above DNA only, with intervals above zero, when the transcription factor was seen in training. When both partners are new, the gain is unresolved on RPI2241, where 132 test pairs remain, and on DAP-seq, which has 40 factors, no fusion model is above DNA only and the two pooled models are below it. The runs that came back on December 7 point the same way. Replacing the TextCNN does not unlock fusion: the plan's heads raise the fusion gain on CoV-Vac mostly by lowering the single encoder, and lower it on \ec. On NPInter-matched, the larger RNA and protein table, fusion is resolved above both single-partner models \textcolor{newgreen}{only with RNA held out. RPI2241 showed gains in both directions.} On ROBIN, RNA with a small molecule, the compound alone scores as high as any fusion model, and on the GTEx pilot interleaved Mamba lands within 0.014 of cross-attention. The anchor correction on \ec, back on December 9, behaves as the regression version did: it helps a weak anchor and not a strong one.
 
 \qpar{Next, and what we need} Nothing Mina asked for on December 1 or since is waiting on code. Back on December 8 and 9: RiNALMo Micro and Giga; the third seed of the prediction heads on mRNA stability; the whole ROBIN signal table; anchor correction on \ec, 90 fits; and the Coupled Mamba, concatenation and GELU-gate variants, 84. Running on Newton: the half-life batch, DAVIS and KIBA, three of the nine jobs of the interleaved Mamba variants, and the shared recurrence on half-life and translation efficiency, where one fit takes more than 12 hours; its RNA-FM jobs were resubmitted at 20 hours, and six interleaved Mamba jobs wait in the queue. Newton is down from December 10 to 17, so what has not finished by then resumes afterward from its saved state. Built and waiting for Chase's workspace, which holds the fits they compare against: the gates on fungal expression and on grouped stability, 90 fits. Stage A of the prediction heads, 48 fits, needs the fusion checkpoints returned from Newton. Not queued, and our own proposal rather than a request: a rerun of interleaved Mamba on DAP-seq with a longer patience. One analysis needs only saved predictions: paired intervals for the RNA encoders on the three regression benchmarks. Five decisions need Mina: whether a gate that reads a window of codons is worth building, given that the position-wise gate matched the sequence-level one; whether to add a random-pair split so that RPI2241 can be set beside published scores; whether the ablations of H5 belong on mRNA stability alone; whether Stage A or Stage B carries the prediction-head result; and whether R-SIM is worth the institutional request, since ROBIN gives 22 RNA groups. Still open from before: MIL gating at the paper's 1{,}280-channel width, LucaOne on \ec, CoV-Vac and fungal expression, the mouse half-life and translation-efficiency scores whose embeddings exist, and the structure features. Mina's December 1 comments, and the answer to each, follow.
 
@@ -369,23 +369,14 @@ and the answer to each comment she left on the December 9 slides
 (Section~\ref{sec:dec9}). Everything in this section is marked in this colour so the new
 material can be read on its own.}
 
-\new{Three things changed what the project can claim. First, the paired intervals for the
-Coupled Mamba comparison were read: on \ec\ the shared recurrence is resolved above the
-validation-selected single, above cross-attention and above its own control with no
-recurrence, which is the clearest positive fusion result in the project. Second, the
-prediction-head returns were read as intervals on the fusion gain rather than on the score,
-and the gain depends on the head by a resolved amount on three of four tasks. Third, the
-partner tables are complete at 54 fits each, and with both partners held out no fusion model
-is resolved above the better single-partner model on any of the three tables. The gate
-diagnostics returned 84 fits on December 17 and 18.}
+\textcolor{newgreen}{On \ec, shared recurrence improved accuracy by 5.4 percentage points over ESM-2 8M alone. Its interval against plain concatenation included zero. Changing the prediction head changed the measured fusion gain in three of four configurations across three datasets. On the binding datasets, the gain depended on which partner was absent from training. The four human half-life fits available on December 21 cover both recurrence designs only at seed 0.}
 
 \subsection{\new{The Coupled Mamba paired intervals}}
 \label{sec:mambaintervals}
 
 \new{The December 4 comparison fitted three recurrence designs on the four benchmarks at
 three seeds. Its intervals resample exact nucleotide sequence groups, 2{,}000 draws, with the
-three seeds averaged inside each draw. Table~\ref{tab:mambapaired} gives every contrast whose
-interval excludes zero.}
+three seeds averaged inside each draw. Table~\ref{tab:mambapaired} gives selected comparisons.}
 
 \new{
 \begin{table}[h]
@@ -395,7 +386,7 @@ interval excludes zero.}
 \toprule
 Benchmark & Contrast & Difference & 95\% interval \\
 \midrule
-\ec\ & coupled $-$ validation-selected single & $+0.0538$ & $[+0.0276, +0.0801]$ \\
+\ec\ & \textcolor{newgreen}{coupled $-$ ESM-2 8M} & $+0.0538$ & $[+0.0276, +0.0801]$ \\
 \ec\ & coupled $-$ cross-attention & $+0.0206$ & $[+0.0019, +0.0389]$ \\
 \ec\ & coupled $-$ no recurrence & $+0.0206$ & $[+0.0037, +0.0370]$ \\
 mRNA stability & coupled $-$ cross-attention & $+0.0076$ & $[+0.0011, +0.0141]$ \\
@@ -404,18 +395,13 @@ CoV-Vac & all three designs $-$ concatenation & $+0.0476$ to $+0.0501$ & above z
 Fungal & all three designs $-$ concatenation & $+0.0233$ to $+0.0255$ & above zero \\
 \bottomrule
 \end{tabular}}
-\caption{\new{Coupled Mamba, every paired contrast whose 95\% interval excludes zero. Intervals resample exact nucleotide sequence groups, 2{,}000 draws, three seeds averaged inside each draw.}}
+\caption{\new{Selected Coupled Mamba comparisons. We chose ESM-2 8M on validation data for \ec. Differences use accuracy on \ec\ and Spearman correlation elsewhere.}}
 \label{tab:mambapaired}
 \end{table}}
 
-\new{Three readings follow. The recurrence beats plain concatenation on CoV-Vac and fungal
-expression by a resolved amount, so the projection and the recurrence together are doing
-something that concatenation does not. The recurrence beats its own no-recurrence control on
-\ec\ alone; on CoV-Vac that same contrast is $+0.0001$ with the shared recurrence winning
-48.9\% of draws, which is a coin flip. And the coupling itself, as distinct from having a
-recurrence at all, is resolved on mRNA stability alone, where sharing one pooled state beats
-three separate states by $+0.0040$. On CoV-Vac the same contrast runs the other way at 7.5\%
-of draws, unresolved but not in the coupling's favour.}
+\textcolor{newgreen}{On \ec, shared recurrence gained 2.1 accuracy points over the control without recurrence. Against plain concatenation the difference was $-0.8$ points, with a 95\% interval of $[-2.9,+1.2]$ across 712 groups. On CoV-Vac and fungal expression, even the control without recurrence improved on concatenation. Those comparisons alone cannot distinguish the effects of projection and normalization.}
+
+\textcolor{newgreen}{To test whether sharing the state helped, we compared shared and separate recurrence. Only mRNA stability had a positive interval, with a Spearman difference of $+0.0040$ $[+0.0001,+0.0079]$ across 3{,}021 groups. The published method already shares information across streams. Our adaptation changes how we combine their previous states.}
 
 \status{\new{Read from \texttt{newton\_coupled\_mamba/reports/three-seed-paired-intervals-v1.json}.
 Nothing was refitted and nothing was recomputed from rounded means.}}
@@ -425,7 +411,7 @@ Nothing was refitted and nothing was recomputed from rounded means.}}
 
 \new{Mina asked on the December 9 slides whether the TextCNN is what holds fusion back. The
 December 7 returns answer a sharper question than the scores alone do. For each head $H$ the
-report gives $\Delta(H)$, the fused arm minus the validation-selected single under that head,
+report gives $\Delta(H)$, \textcolor{newgreen}{the fusion score minus the score of the individual encoder chosen on validation data for that head},
 and $I(H) = \Delta(H) - \Delta(\text{TextCNN})$, which asks whether the head changes how much
 fusion helps. Table~\ref{tab:headgain} gives CoV-Vac, where the effect is largest.}
 
@@ -448,36 +434,17 @@ Attention pooling & $+0.0995$ & $+0.1020$ & $[+0.0633, +0.1421]$ \\
 \label{tab:headgain}
 \end{table}}
 
-\new{With the TextCNN head the fusion gain on CoV-Vac is $-0.0024$: cross-attention is
-slightly below the single RNA encoder. Every weaker head produces a positive gain, and all
-four intervals on $I$ exclude zero. The mechanism is that a weaker readout costs the
-single-encoder baseline more than it costs fusion, so the gap opens. On \ec\ the effect runs
-the other way, the TextCNN giving the largest gain at $+0.0623$ and two heads lowering it by
-a resolved amount; on fungal expression one head lowers it. The head changes the measured
-fusion gain by a resolved amount on three of the four tasks.}
+\textcolor{newgreen}{On CoV-Vac, replacing TextCNN with attention pooling reduced test Spearman correlation by $0.025$ for cross-attention and $0.127$ for RNA-FM alone. The gain therefore rose from $-0.0024$ to $+0.0995$ even though both scores fell. The paired interval measures the change in the gain.}
 
-\new{The consequence for this project is direct. No fusion-gain number is interpretable
-unless the head is named beside it, and a head chosen after the results are seen can
-manufacture a gain or remove one. It also answers Mina's question: the TextCNN is not holding
-fusion back on CoV-Vac. It is the head under which fusion has the least to show, because it
-is the head under which the single encoder does best.}
+\textcolor{newgreen}{At least one change in gain had an interval excluding zero in three of four configurations. All four alternatives raised the gain on CoV-Vac. One lowered it on fungal expression. On \ec, two lowered it with RNA-FM in the encoder set, while all four intervals included zero with mRNA-FM. We report the prediction head and the two scores alongside the gain.}
 
-\subsection{\new{The partner tables, complete, and the ceiling with both partners held out}}
+\subsection{\new{Which partner was held out?}}
 
-\new{DAP-seq, Davis, NPInter-matched and RPI2241 are complete at six arms, three splits and
-three seeds, 54 fits each. With one partner held out, fusion is resolved above both
-single-partner models on NPInter-matched and RPI2241 and above one of them on DAP-seq. With
-both partners held out, no fusion model is resolved above the better single-partner model on
-any of the three tables with reports, and on DAP-seq concatenation and bilinear are resolved
-\emph{below} the DNA-only model, at $-0.069$ with intervals $[-0.124, -0.019]$ and
-$[-0.129, -0.013]$. Interleaved Mamba is the highest of the four fusion arms on that split for
-all three tables without being resolved above the single, at $+0.109$, $+0.062$ and $+0.081$
-over the weaker single.}
+\textcolor{newgreen}{DAP-seq, DAVIS, NPInter-matched and RPI2241 each have 54 fits across six models, three splits and three seeds. DAVIS measures affinity and is excluded from the AUROC comparisons below.}
 
-\new{One caution for any table built from these reports. The grouping unit changes the power
-by an order of magnitude: DAP-seq with the protein held out groups by protein and has four
-groups, while the same table with DNA held out has 1{,}786. The group count belongs beside
-every interval.}
+\textcolor{newgreen}{With RNA held out, all four fusion methods improved on both individual models. Gains in test AUROC ranged from $+0.213$ to $+0.236$ over protein alone on NPInter-matched (922 RNA groups) and from $+0.121$ to $+0.161$ over RNA alone on RPI2241 (120 RNA groups). With protein held out, all four gains over RNA alone remained positive on RPI2241 (272 protein groups). On NPInter-matched (49 protein groups), protein alone scored $0.550$, bilinear fusion $0.529$ and pooled concatenation $0.525$. All four intervals against protein alone included zero.}
+
+\textcolor{newgreen}{With both partners held out, no fusion method clearly improved on the stronger individual model on NPInter-matched, RPI2241 or DAP-seq. On DAP-seq, resampling 350 DNA groups gave differences from DNA alone of $-0.069$ $[-0.124,-0.019]$ for pooled concatenation and $-0.069$ $[-0.129,-0.013]$ for bilinear fusion. Resampling the four protein groups instead gave a bilinear interval of $[-0.076,+0.005]$. The evidence for that loss depends on which groups we resample.}
 
 \subsection{\new{Mina's v10 protocol, and the two files}}
 \label{sec:v10}
@@ -507,36 +474,19 @@ every logit by the temperature does not move an argmax. Her v10 adds the matchin
 on the inference side, where the offset must not be $\log J$, together with a calibration
 routine.}
 
-\qpar{\new{Two questions block roughly 45 fits}}
-\new{For T0 in Stage 0, the document can be read as asking for a newly fitted anchor or for
-the cached anchor of Tables 23 and 48, and the two readings give different Stage 0 arms. For
-\ec, Section 4 reads as regression while the Section 1.2 table and the assertion of three
-logits in her own Python read as classification. Both are in the December 21 email.}
+\qpar{\textcolor{newgreen}{Stage 0 decisions for Mina}} \textcolor{newgreen}{The current implementation fits the anchor model T0 once per seed and freezes it before training the corrections. Should we use this approach or reuse the earlier anchor where compatible? For \ec, Section 4 mentions regression. Our benchmark uses three expression classes, consistent with the three outputs in the supplied example. We propose keeping cross-entropy loss and accuracy pending confirmation.}
 
-\qpar{\new{One apparent defect in \texttt{align\_cds}}}
-\new{The function hard-checks that the RNA token count is three times the protein length. The
-mRNA-FM bundle emits one token per codon, so the check refuses it, and that is the bundle her
-Section 1.2 table reports for several rows. Either those rows need a different path or the
-check needs relaxing.}
+\qpar{\textcolor{newgreen}{How we align RNA to codons}} \textcolor{newgreen}{The supplied \texttt{align\_cds} expects three RNA vectors per amino acid. For RNA-FM we average the three nucleotide vectors in each coding triplet. For mRNA-FM we use the single vector it already produces per codon. The integrated model handles both inputs separately.}
+
+\qpar{\textcolor{newgreen}{Which anchors are available?}} \textcolor{newgreen}{Of 30 saved prediction files, 26 point to fits stored elsewhere. Four have an NT v2 100M fit in the same folder. Three cover fungal expression (seeds 0, 1 and 2) and one covers CoV-Vac (seed 0). This inventory contains no \ec\ anchor. The proposed first \ec\ comparison therefore needs a new ESM-2 8M anchor.}
 
 \subsection{\new{Coupled and interleaved Mamba are different designs}}
 
-\new{Mina asked on the December 9 slides to confirm that the two recurrences are not the same
-thing. They are not, and the difference is forced by the inputs. Coupled Mamba applies each
-stream's transition to one pooled previous state shared by all streams, which requires the
-streams to correspond position by position; after codon pooling the DNA, RNA and protein
-streams do. Interleaved Mamba lays two molecules of unrelated length end to end into a single
-sequence, marks each token with a learned embedding saying which molecule it is, and lets one
-recurrence carry state across the boundary. Coupling streams that do not correspond would
-assert that position $t$ of a DNA window matches position $t$ of a protein, which is false.}
+\textcolor{newgreen}{Coupled Mamba aligns the three streams by codon. Each stream uses its own transition to update its state from the mean of the previous states. After recurrence, we concatenate the outputs for prediction. This differs from concatenating the inputs before a single recurrence.}
 
-\new{One observation on the published Coupled Mamba repository, at commit
-\texttt{9dccf381}. The visible Python builds three independent branches that exchange
-information between layers by concatenation rather than by the previous-state aggregation of
-the paper's Equation 6. The author states that the coupling is implemented in a CUDA kernel,
-but \texttt{setup.py} references files under \texttt{csrc/selective\_scan/} that are absent
-from both branches, and issues 9, 13, 14 and 15 raise the same objection. Our implementation
-follows Equation 6 as written.}
+\textcolor{newgreen}{Interleaved Mamba instead joins two partner sequences end to end and marks each token by molecule. A single recurrence carries information across their boundary. This avoids assuming that a position in one partner corresponds to the same position in the other.}
+
+\qpar{\textcolor{newgreen}{How our recurrence differs from Equation 6}} \textcolor{newgreen}{Equation 6 sums the previous states. We average them to avoid numerical overflow on long coding sequences. With three streams the mean is one third of the sum. The authors' Python code at revision \texttt{9dccf381} concatenates outputs between branches. The reviewed checkout lacked the CUDA sources listed in \texttt{setup.py}, so the Python code alone cannot establish how the kernel combines states.}
 
 \subsection{\new{The recurrence sweep she asked for}}
 
@@ -554,16 +504,13 @@ submission helper. The first wave runs the seed-0 row of each benchmark, 12 fits
 36. Width 512 holds about ten times the recurrence parameters of the default, so a gain there
 is not attributable to the state-space design alone.}
 
-\subsection{\new{What is running}}
+\subsection{\new{Newton status on December 21}}
 
-\new{Four jobs hold GPUs: the region-aware half-life panel at seed 0, and three tasks of the
-interleaved-Mamba variant array on NPInter-matched, with six further rows queued behind a
-concurrency limit of three. Two half-life fits completed on December 18, the shared and the
-separate recurrence at seed 0, at 4 hours 41 minutes and 23 hours 39 minutes of GPU. The
-December 17 submission of 22 jobs failed at once: the submit block omitted four environment
-exports, which the recipe's shared guide sets and the recipe's own page assumes. Two further
-jobs failed four seconds in because four fit keys were split across four jobs while the runner
-takes one lock per benchmark and seed; resubmitted as a single job, they are running.}
+\textcolor{newgreen}{Human mRNA half-life, RNA-FM with ESM-2 8M on the codon grid. The December 21 download contains four fits. Shared recurrence scored $0.5968$, $0.6005$ and $0.5982$ in test Spearman correlation for seeds 0, 1 and 2. Separate recurrence scored $0.5976$ at seed 0. Only seed 0 allows a direct comparison. The remaining separate-recurrence fits and a paired interval are pending.}
+
+\textcolor{newgreen}{The December 21 queue showed the region experiment and three NPInter-matched jobs running, with six further tasks waiting. The two seed-0 half-life fits completed on December 18 in 4 hours 41 minutes for shared recurrence and 23 hours 39 minutes for separate recurrence.}
+
+\textcolor{newgreen}{The December 17 submission of 22 jobs failed because four required environment variables were missing. Two further jobs failed because concurrent fits used the same benchmark and seed lock. The retry grouped the four fits in one job.}
 
 \subsection{\new{The December 9 review: Mina's comments, and the answers}}
 \label{sec:dec9}
@@ -590,9 +537,7 @@ Slide & Comment & Answer \\
 \endlastfoot
 11 & Use a standard colour palette throughout the project. Green text for any correction
 based on our notes
-& Adopted. Every addition to this document since December 9 is in this colour, and the
-in-depth draft carries the same content without the colour. The slide deck for January 2
-follows the same rule \\
+& \textcolor{newgreen}{Both drafts mark corrections in green. The short draft also marks the December 9 follow-up in green.} \\
 \addlinespace
 17 & Check whether concatenation can be fed into Coupled Mamba. Check whether the variants
 are being run
@@ -622,16 +567,12 @@ arm: it needs a decision on what is held fixed, since sequence length and molecu
 confounded in the existing tables. Raised in the December 21 email \\
 \addlinespace
 26 & Re-check the paper and the git repository for Mamba
-& Done. The two recurrences are confirmed distinct, and the published repository's visible
-Python does not implement the paper's Equation 6; the CUDA sources its \texttt{setup.py}
-names are absent from both branches (Section~\ref{sec:v10}) \\
+& \textcolor{newgreen}{Our Coupled Mamba model averages previous states where Equation 6 sums them. Interleaved Mamba processes the two partners in sequence. We could not verify the authors' CUDA kernel from the reviewed files (Section~\ref{sec:v10}).} \\
 \addlinespace
 30 & Check the hyperparameters for Coupled Mamba and why RNA held out is bad. What is signal
 and what is binding? Is this the precision we have in machine learning, or something else?
 Why call it signal rather than Spearman?
-& Hyperparameters submitted. Wording: the ROBIN continuous endpoint is a measured binding
-signal and is scored by Spearman correlation, and the column is renamed Spearman
-accordingly; precision is not used in its machine-learning sense anywhere in that table \\
+& \textcolor{newgreen}{On ROBIN with RNA held out, Interleaved Mamba scored 0.736 average precision for binary binding hits, close to the training-label baseline at 0.737. We use Spearman correlation for the continuous assay Z-score. These scores alone do not explain why the model added little over the baseline.} \\
 \addlinespace
 31 & For Mamba, change the hyperparameters
 & Built. The region tasks, half-life and translation efficiency, take the same swept
@@ -640,10 +581,7 @@ so that every earlier fit identity is unchanged \\
 \addlinespace
 32 & Still need to check the hyperparameters. Check why bilinear is good. For protein held
 out, try different hyperparameters such as split size
-& Bilinear: on NPInter-matched with both partners held out it is second of four at $+0.060$
-over the better single, unresolved; on DAP-seq with both held out it is resolved below the
-DNA-only model. It is strong where one partner is seen and not where neither is. Split size
-on the protein-held-out pair task is not yet built \\
+& \textcolor{newgreen}{With protein held out on NPInter-matched, bilinear fusion scored 0.529 AUROC, pooled concatenation 0.525 and protein alone 0.550. The differences from protein alone remain uncertain. The split-size comparison is pending.} \\
 \end{longtable}}}
 
 \qpar{\new{Where the five runs stand}}
@@ -1737,11 +1675,11 @@ Interleaved Mamba & $\mathbf{-0.054}$ $[-0.074, -0.033]$ & $+0.012$ $[-0.021, +0
 \label{tab:dapheads}
 \end{table}
 
-\qpar{What the DAP-seq intervals resolve} With DNA held out, pooled concatenation and bilinear are above DNA only, $+0.061$ $[+0.041, +0.080]$ and $+0.076$ $[+0.055, +0.097]$, and cross-attention and interleaved Mamba include zero. Bilinear is above pooled concatenation, $+0.015$ $[+0.008, +0.023]$, and cross-attention is below it, $-0.054$ $[-0.069, -0.041]$. With protein held out no fusion model is resolved against DNA only, but that test set holds only four factor families, so its intervals are coarse and are read as no evidence of a gain. With both partners held out, 376 test pairs, pooled concatenation and bilinear are below DNA only, $-0.069$ $[-0.124, -0.019]$ and $-0.069$ $[-0.129, -0.013]$, and the other two include zero. Against protein only, which is at chance, every fusion model is above zero on every split except pooled concatenation with protein held out. Interleaved Mamba's intervals with DNA held out average one trained fit with two that did not train, and are not to be read before the rerun. The pattern of RPI2241 repeats on a second pair of molecules: fusion is resolved above the better single-partner model when one partner was seen in training, and not when the partner is new.
+\qpar{What the DAP-seq intervals resolve} With DNA held out, pooled concatenation and bilinear are above DNA only, $+0.061$ $[+0.041, +0.080]$ and $+0.076$ $[+0.055, +0.097]$, and cross-attention and interleaved Mamba include zero. Bilinear is above pooled concatenation, $+0.015$ $[+0.008, +0.023]$, and cross-attention is below it, $-0.054$ $[-0.069, -0.041]$. With protein held out no fusion model is resolved against DNA only, but that test set holds only four factor families, so its intervals are coarse and are read as no evidence of a gain. With both partners held out, 376 test pairs, pooled concatenation and bilinear are below DNA only, $-0.069$ $[-0.124, -0.019]$ and $-0.069$ $[-0.129, -0.013]$, and the other two include zero. Against protein only, which is at chance, every fusion model is above zero on every split except pooled concatenation with protein held out. Interleaved Mamba's intervals with DNA held out average one trained fit with two that did not train, and are not to be read before the rerun. \textcolor{newgreen}{Only the DNA-held-out split showed a clear gain over DNA alone. With both partners held out, the intervals above resample 350 DNA groups. Resampling four protein groups instead leaves the bilinear difference uncertain.}
 
 \qpar{Interleaved Mamba on DAP-seq: read with care} Its row with DNA held out is not one number. The three fits score 0.586, 0.968 and 0.617. At seeds 0 and 2 the training loss never moved from its starting value, training stopped after 11 and 8 epochs, and the partner-reassignment control shows no use of the factor. At seed 1 the loss kept falling, training ran for 40 epochs, and the fit scores 0.969 on validation and 0.968 on test, where no other fit on that split is above 0.806. So either interleaved Mamba is by far the best model for factors seen in training once it starts to learn, or that fit has found something it should not. The mean of 0.724 mixes the two cases and should not be read until the fits are rerun with a longer patience and more seeds and the 0.968 fit is examined.
 
-\qpar{The larger RNA and protein table: NPInter-matched} The same six models and three training seeds ran on NPInter-matched on Newton, 54 fits, with RiNALMo Mega for the RNA and ESM-2 150M for the protein, and were pushed on December 7 (Table~\ref{tab:npinter}). The table has 22{,}516 pairs over 6{,}147 RNAs and 327 proteins, 11{,}258 recorded positives and 11{,}258 sampled negatives, none measured. With the RNA held out, every fusion model is above both single-partner models, all resolved: pooled concatenation is $+0.304$ $[+0.282, +0.324]$ above RNA only and $+0.235$ $[+0.203, +0.270]$ above protein only, on 922 RNA groups, and cross-attention is resolved below pooled concatenation, $-0.022$ $[-0.036, -0.009]$. With both partners held out, 351 test pairs in 17 protein groups, every fusion model is above RNA only, by $+0.18$ to $+0.23$ with intervals above zero, and none is resolved above protein only. With the protein held out no model reads a new protein well: protein only scores 0.550 and the fusion models 0.47 to 0.53, every interval against it including zero, on 49 protein groups. The pattern of RPI2241 and DAP-seq repeats on a third table: the second molecule adds a resolved gain when one partner was seen in training, and not when both are new.
+\qpar{The larger RNA and protein table: NPInter-matched} The same six models and three training seeds ran on NPInter-matched on Newton, 54 fits, with RiNALMo Mega for the RNA and ESM-2 150M for the protein, and were pushed on December 7 (Table~\ref{tab:npinter}). The table has 22{,}516 pairs over 6{,}147 RNAs and 327 proteins, 11{,}258 recorded positives and 11{,}258 sampled negatives, none measured. With the RNA held out, every fusion model is above both single-partner models, all resolved: pooled concatenation is $+0.304$ $[+0.282, +0.324]$ above RNA only and $+0.235$ $[+0.203, +0.270]$ above protein only, on 922 RNA groups, and cross-attention is resolved below pooled concatenation, $-0.022$ $[-0.036, -0.009]$. With both partners held out, 351 test pairs in 17 protein groups, every fusion model is above RNA only, by $+0.18$ to $+0.23$ with intervals above zero, and none is resolved above protein only. With the protein held out no model reads a new protein well: protein only scores 0.550 and the fusion models 0.47 to 0.53, every interval against it including zero, on 49 protein groups. \textcolor{newgreen}{On NPInter-matched the gain over both individual models was clear only with RNA held out. On RPI2241 it held in both directions.}
 
 \begin{table}[H]
 \centering\small\setlength{\tabcolsep}{5pt}
@@ -2057,13 +1995,13 @@ Mina asked on December 5 for the project's recurrence on the two full-transcript
 \toprule
 Arm & What it isolates & Half-life & Translation efficiency \\
 \midrule
-Shared recurrence & The coupling, against the next row & pending & pending \\
-Separate recurrence & The recurrence, against the next row & pending & pending \\
+Shared recurrence & The coupling, against the next row & \textcolor{newgreen}{3 fits} & pending \\
+Separate recurrence & The recurrence, against the next row & \textcolor{newgreen}{1 fit} & pending \\
 No recurrence & Neither; the bottleneck control & pending & pending \\
 Shared recurrence, permuted region mask & Whether the region indicator carries the gain & pending & pending \\
 \bottomrule
 \end{tabular}
-\caption{Pearson $r$ on the human sets at three training seeds, for RNA-FM and then for RiNALMo Mega, running on Newton, where one fit takes more than 12 hours, so the RNA-FM half-life arms come first and the rest follow the December 10 to 16 downtime, with the region indicator reaching the prediction head as its own input as it does for the existing masked-concatenation arm. The arms are offered on the pooled codon grid only: after pooling, the RNA and protein streams correspond codon by codon, which is the alignment the coupling rule needs, and a native nucleotide grid would be three times longer for nothing. The shared and separate designs have the same parameter count; the bottleneck is smaller because it has no recurrent layers at all.}
+\caption{\textcolor{newgreen}{Saved fits on the human half-life and translation efficiency tasks as of December 21. The four available fits use RNA-FM and ESM-2 8M. Test Spearman correlations appear in the December 21 Newton update. Both designs use the same number of parameters. The comparison with RiNALMo Mega is pending.}}
 \label{tab:regionmamba}
 \end{table}
 

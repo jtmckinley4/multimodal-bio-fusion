@@ -35,7 +35,7 @@ When explaining or reporting project work in chat, notebooks, guides or slides, 
 
 Use the relevant entries in the [project glossary](glossary.md) when naming or explaining project concepts in new files, edits, reviews, and project discussions. Carry established terms into filenames, code interfaces, headings, labels, and explanations where the meaning matches.
 
-For shared documentation and source retention, read and apply the repository's [shared-documentation workflow](.agents/skills/multimodal-bio-shared-documentation/SKILL.md). It owns purpose, tone, attribution, and source context.
+For shared documentation, source retention, and reporting or reviewing research findings (including chat, slides and manuscript drafts), read and apply the repository's [shared-documentation workflow](.agents/skills/multimodal-bio-shared-documentation/SKILL.md). Use its [evidence checks](.agents/skills/multimodal-bio-shared-documentation/SKILL.md#check-the-evidence-behind-a-claim) even when summarizing earlier work.
 
 For shared Markdown or notebook Markdown presentation, read and apply the repository's [Markdown-formatting workflow](.agents/skills/multimodal-bio-markdown-formatting/SKILL.md). It owns headings, layout, citation placement, and notebook conventions. Read only the relevant guidance and keep its rules in the maintained workflow.
 

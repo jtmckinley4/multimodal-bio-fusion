@@ -1,6 +1,6 @@
 ---
 name: multimodal-bio-shared-documentation
-description: Maintain shared multimodal-bio-fusion project documents and retain reusable research sources. Use for shared documentation or source capture, including notebook Markdown; exclude individual notes, reviews, and executable-code changes.
+description: Report or review project findings in chat, slides, manuscripts and notebook Markdown. Maintain shared documentation and research sources. Exclude personal notes, individual paper reviews and executable edits.
 ---
 
 # Shared research documentation
