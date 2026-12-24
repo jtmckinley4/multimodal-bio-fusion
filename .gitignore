@@ -60,3 +60,10 @@ Claude outputs/
 # needs external downloads (RPIMotif, Harvard Dataverse 5219748 and 5255037, GSE60143 with
 # TAIR10) that can change under us, and the tables are the scientific artifact.
 /Code/stage4/cache/
+*.aux
+*.toc
+*.out
+*.log
+
+# Slurm per-seed output locks: empty files every runner leaves behind
+*.lock
