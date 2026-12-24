@@ -12,9 +12,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle
 
-DNA, RNA, PROT = "#2a78d6", "#1baf7a", "#eb6834"
-INK, INK2, MUTED = "#0b0b0b", "#52514e", "#898781"
-GRID, AXIS, SURFACE = "#e1e0d9", "#c3c2b7", "#fcfcfb"
+from figure_style import DNA, RNA, PROT
+from figure_style import INK, INK2, MUTED
+from figure_style import GRID, AXIS, SURFACE
 FUSED = "#0b0b0b"
 # The deck's canvas is a shade warmer than the manuscript's page; set SLIDE_BG to match it
 # so the figure does not read as a pasted-in rectangle.
@@ -172,7 +172,7 @@ rbox(ax, 0.3, 2.35, 7.0, 1.15, "three updated streams (residual, layer norm);\nc
 arrow(ax, (3.7, cy - 0.55), (3.7, 3.55), lw=1.0)
 fx = stream(ax, 2.6, 1.05, FUSED, label="fused")
 arrow(ax, (3.7, 2.3), (3.7, 1.8), lw=1.0)
-note(ax, 0.3, 0.8, "Every position can combine features from any modality at any\ncodon: the most expressive head, and the only one that never\nlost to the validation-selected single in Phase A.", fs=FS - 0.6)
+note(ax, 0.3, 0.8, "Every position can combine features from any modality at any\ncodon: the most expressive head, and the only one that never\nlost to the top encoder on validation data.", fs=FS - 0.6)
 
 for ext in ("pdf", "png"):
     fig.savefig(os.path.join(OUT, f"fusion_heads_slide.{ext}"), dpi=220, bbox_inches="tight")

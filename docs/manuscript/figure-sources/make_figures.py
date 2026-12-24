@@ -21,10 +21,10 @@ from scipy.stats import spearmanr
 import figdata as D
 
 # ------------------------------------------------------------------ style
-DNA, RNA, PROT = "#2a78d6", "#1baf7a", "#eb6834"
+from figure_style import DNA, RNA, PROT
 MODC = {"DNA": DNA, "RNA": RNA, "protein": PROT}
-INK, INK2, MUTED = "#0b0b0b", "#52514e", "#898781"
-GRID, AXIS, SURFACE = "#e1e0d9", "#c3c2b7", "#fcfcfb"
+from figure_style import INK, INK2, MUTED
+from figure_style import GRID, AXIS, SURFACE
 ACCENT, AFTER = "#2a78d6", "#d94f1f"
 
 plt.rcParams.update({
@@ -141,7 +141,7 @@ def fig1():
                "attention on GTEx. No alignment loss by default.", ACCENT),
               (66.6, "Stage 4  ·  benchmarking + method test",
                "Must beat length, composition, concatenation\n"
-               "and the validation-selected single. Then: do\n"
+               "and the top encoder on validation data. Do\n"
                "Stage 1 measures predict which pairs gain?", RNA)]
     for x, head, body, colour in stages:
         box(x, 19.0, 32.8, 19.5, fc="#f2f1ed", ec=colour, lw=1.1)

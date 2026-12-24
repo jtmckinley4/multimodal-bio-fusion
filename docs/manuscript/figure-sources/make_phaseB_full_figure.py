@@ -20,10 +20,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 
-DNA, RNA, PROT = "#2a78d6", "#1baf7a", "#eb6834"
-INK, INK2, MUTED = "#0b0b0b", "#52514e", "#898781"
-GRID, AXIS, SURFACE = "#e1e0d9", "#c3c2b7", os.environ.get("SLIDE_BG", "#fcfcfb")
-WIN, LOSS, TIE, NONE = "#cfe1f5", "#f7d6c6", "#f1f0ec", SURFACE
+from figure_style import DNA, RNA, PROT
+from figure_style import INK, INK2, MUTED
+from figure_style import GRID, AXIS, SURFACE
+SURFACE = os.environ.get("SLIDE_BG", SURFACE)
+from figure_style import WIN, LOSS, TIE
+NONE = SURFACE
 plt.rcParams.update({
     "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
     "font.family": "sans-serif", "font.sans-serif": ["DejaVu Sans"], "font.size": 8,
@@ -141,14 +143,14 @@ def panel_grid(ax, big=1.0, title=True):
     ax.set_ylim(-0.1, top + 1.7)
     ax.axis("off")
     if title:
-        ax.set_title("b   Fusion minus the validation-selected single, one seed, 95% paired interval", loc="left")
+        ax.set_title("b   Fusion minus the top encoder on validation data, one seed, 95% paired interval", loc="left")
 
 
 def legend_grid(fig, y, big=1.0):
     from matplotlib.patches import Patch
     hs = [Patch(facecolor=WIN, label="fusion ahead, resolved"), Patch(facecolor=LOSS, label="fusion behind, resolved"),
           Patch(facecolor=TIE, label="interval includes zero"),
-          Patch(facecolor=SURFACE, edgecolor=AXIS, ls="--", label="original encoders, seed 0, for reference")]
+          Patch(facecolor=SURFACE, edgecolor=AXIS, ls="--", label="BioLangFusion encoders, seed 0, for reference")]
     fig.legend(handles=hs, loc="lower center", bbox_to_anchor=(0.5, y), ncol=4, fontsize=7.2 * big, handlelength=1.4, columnspacing=1.4)
 
 
@@ -160,7 +162,7 @@ panel_alone(axa)
 fig.text(0.01, 0.995, "a   Each swapped encoder read alone (filled) against the encoder it replaces (open)", fontsize=9, fontweight="bold", color=INK, va="top")
 axb = fig.add_subplot(gs[1, :])
 panel_grid(axb, title=False)
-fig.text(0.01, 0.525, "b   Fusion minus the validation-selected single, one seed, 95% paired interval", fontsize=9, fontweight="bold", color=INK, va="top")
+fig.text(0.01, 0.525, "b   Fusion minus the top encoder on validation data, one seed, 95% paired interval", fontsize=9, fontweight="bold", color=INK, va="top")
 legend_grid(fig, 0.0)
 for ext in ("pdf", "png"):
     fig.savefig(os.path.join(OUT, f"r34_phaseB_full.{ext}"), dpi=220, bbox_inches="tight")

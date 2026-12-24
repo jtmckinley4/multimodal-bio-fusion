@@ -146,11 +146,39 @@ def run(trial, folder, arm, identity, action, resume=False):
     print(arm, split, result["score"], flush=True)
 
 
+def output_root(args, arms):
+    """Split Newton uploads by study. Leave the checkout and earlier packages unchanged."""
+    marker = ROOT / "workspace.txt"
+    if not marker.exists():
+        return args.out or Path("outputs/selective")
+    workspace = marker.read_text().strip()
+    if workspace == "regbn":
+        if (args.case not in {"ecoli-rna", "stability", "rpi-rna", "rpi-protein"}
+                or any(not arm.startswith("R") for arm in arms)
+                or args.policy != "P1" or args.action in ("extract", "annotate")):
+            raise ValueError("Use the selective-correction workspace for this comparison")
+        study = "regbn"
+    elif workspace == "selective-correction":
+        if any(arm.startswith("R") for arm in arms):
+            raise ValueError("Use the regbn workspace for R0 through R3")
+        if any(arm in model.STAGE0 for arm in arms):
+            if not set(arms) <= set(model.STAGE0):
+                raise ValueError("Run Stage 0 separately from feature corrections")
+            study = "stage0"
+        elif args.policy != "P1" or args.case in transcripts.TRANSCRIPTS:
+            study = "partitioning"
+        else:
+            study = "selective-attention"
+    else:
+        raise ValueError("Unknown Newton workspace")
+    return args.out or Path("outputs") / study
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("case", choices=CASES)
     parser.add_argument("--cache", type=Path, required=True)
-    parser.add_argument("--out", type=Path, default=Path("outputs/selective"))
+    parser.add_argument("--out", type=Path)
     parser.add_argument(
         "--action",
         choices=("check", "extract", "annotate", "fit", "test"),
@@ -186,6 +214,7 @@ def main():
     pair = key == "rpi2241"
     transcript = key in transcripts.TRANSCRIPTS
     arms = args.arms or []
+    args.out = output_root(args, arms)
     if args.action in ("extract", "annotate") and (
         arms or args.resume or args.randomized or args.policy != "P1"
     ):

@@ -36,10 +36,10 @@ from make_figures import (AFTER, AXIS, DNA, GRID, INK, INK2, MODC, MUTED, PROT, 
 M.title = lambda *a, **k: None
 M.caption = lambda *a, **k: None
 
-SEQ = LinearSegmentedColormap.from_list(
-    "ink", ["#fbfaf7", "#f3e3d2", "#e8b48c", "#d9743f", "#b53f16", "#6e2109"])
-DIV = LinearSegmentedColormap.from_list(
-    "gain", ["#2a5c9e", "#7fa6d2", "#fbfaf7", "#e9a070", "#b53f16"])
+from figure_style import DIVERGING, SEQUENTIAL, cell_text
+
+SEQ = LinearSegmentedColormap.from_list("agreement", SEQUENTIAL)
+DIV = LinearSegmentedColormap.from_list("gain", DIVERGING)
 
 
 def scale_text(fig, factor):
@@ -127,7 +127,7 @@ def matrix(frame, col):
     return m
 
 
-def heat(ax, m, cmap, norm, fmt="{:.2f}", fs=6.4, dot=None, light_above=0.55):
+def heat(ax, m, cmap, norm, fmt="{:.2f}", fs=6.4, dot=None):
     im = ax.imshow(m, cmap=cmap, norm=norm, interpolation="nearest")
     n = m.shape[0]
     for i in range(n):
@@ -136,7 +136,7 @@ def heat(ax, m, cmap, norm, fmt="{:.2f}", fs=6.4, dot=None, light_above=0.55):
                 continue
             v = m[i, j]
             shade = norm(v)
-            colour = "white" if shade > light_above else INK
+            colour = cell_text(cmap(shade))
             ax.text(j, i, fmt.format(v), ha="center", va="center", fontsize=fs, color=colour)
             if dot is not None and dot[i, j]:
                 ax.add_patch(Rectangle((j - 0.5, i - 0.5), 1, 1, fill=False,
@@ -184,14 +184,14 @@ def fig_agreement(data, dataset, chance_r1):
     cb = fig.colorbar(im, cax=cax, ticks=[0, 0.2, 0.4, 0.6, 0.8, 1.0])
     cb.outline.set_visible(False)
     cb.ax.tick_params(labelsize=7, length=0)
-    cb.set_label("0 = unrelated,  1 = identical", fontsize=7.5, color=INK2)
+    cb.set_label("Agreement score (higher means more agreement)", fontsize=7.5, color=INK2)
     return fig
 
 
 # --------------------------------------------- concatenation gain matrices
 def fig_gains(stab, gtex):
     fig, axes = plt.subplots(1, 2, figsize=(11.0, 5.6))
-    fig.subplots_adjust(left=0.085, right=0.95, top=0.90, bottom=0.14, wspace=0.30)
+    fig.subplots_adjust(left=0.085, right=0.92, top=0.90, bottom=0.14, wspace=0.30)
     for ax, data, head, lim in (
             (axes[0], stab, "a   mRNA stability: mean gain in $R^2$", 0.045),
             (axes[1], gtex, "b   GTEx expression: mean gain in $R^2$", 0.045)):
@@ -199,9 +199,9 @@ def fig_gains(stab, gtex):
         m = matrix(p, "gain")
         n10 = matrix(p, "n_pos") == 10
         norm = TwoSlopeNorm(vmin=-lim, vcenter=0.0, vmax=lim)
-        im = heat(ax, m, DIV, norm, fmt="{:+.3f}", fs=5.6, dot=n10, light_above=0.80)
+        im = heat(ax, m, DIV, norm, fmt="{:+.3f}", fs=5.6, dot=n10)
         panel_title(ax, head)
-    cax = fig.add_axes([0.962, 0.22, 0.012, 0.56])
+    cax = fig.add_axes([0.932, 0.22, 0.012, 0.56])
     cb = fig.colorbar(im, cax=cax, ticks=[-0.04, -0.02, 0, 0.02, 0.04])
     cb.outline.set_visible(False)
     cb.ax.tick_params(labelsize=7, length=0)
@@ -777,7 +777,7 @@ def fig_blf_pipeline():
     arrow(ax, 16.5, 58, 35, 49); arrow(ax, 50, 58, 50, 49); arrow(ax, 83.5, 58, 65, 49)
     box(ax, 35, 22, 30, 8.5, "prediction", fc="#e8e6df", ec=INK, fs=7.0, bold=True)
     arrow(ax, 50, 38, 50, 30.5)
-    box(ax, 8, 4, 84, 11, "always beside it: length and composition baseline,\nvalidation-selected single, same-modality ensemble", fs=6.3, colour=INK2, ls=(0, (3, 2)))
+    box(ax, 8, 4, 84, 11, "always beside it: length and composition baseline,\ntop encoder on validation data, same-modality ensemble", fs=6.3, colour=INK2, ls=(0, (3, 2)))
 
     ax = axes[2]
     panel_title(ax, "c   Compared with")
@@ -860,7 +860,7 @@ def fig_plan():
     card(xs[1], top, w, h, "Item 1  Priority 1, Phase B",
          "Change the encoders only: same\nsplits, grid, heads, TextCNN and\nevaluation; one encoder swapped\nat a time (CaLM or other codon\nmodels, mRNA-FM, ProtBERT, other\nDNA encoders), then triples, on\nFungal, E. coli, mRNA stability,\nAb1 (CoV-Vac if feasible).\nTier 2, Gantt 24.", fs=6.1)
     card(xs[2], top, w, h, "Item 2  Priority 2",
-         "LucaOne, jointly pretrained and\nfrozen; same folds and head on\nstability and GTEx. Verify the\n1,280-token limit and sequence\ntypes first. Compare with the\nvalidation-selected single and best\nfusion; report cost and truncation.\nTier 2, Gantt 41.", fs=6.1)
+         "LucaOne, jointly pretrained and\nfrozen; same folds and head on\nstability and GTEx. Verify the\n1,280-token limit and sequence\ntypes first. Compare with the\ntop encoder on validation data and\nfusion; report cost and truncation.\nTier 2, Gantt 41.", fs=6.1)
     card(xs[3], top, w, h, "Item 3  Priority 3",
          "Full-transcript half-life (Saluki\nhuman, mouse; LBKWK half-life).\nGate: UTRs, CDS coordinates,\nlabels, grouped splits. CDS only\nvs CDS + 3' UTR vs full transcript,\n+ protein for the CDS; length and\ncomposition baselines.\nTier 3, Gantt 42, after the gate.", fs=6.1)
     card(xs[4], top, w, h, "Item 4  Priority 4",
@@ -875,7 +875,7 @@ def fig_plan():
          "After the project's designs, on a task where\nstructure plausibly acts. Protein: sequence vs\n+ ESMFold vs + AlphaFold2 features. RNA: sequence\nvs + predicted pairing (RNAfold vs EternaFold,\nMXfold2). Gains over sequence-only and simple\nstructure features. Tier 6, Gantt 38, March.", ec=AXIS)
     card(66.0, bot, 33.0, hb, "Item 7  Exploratory: multi-teacher distillation",
          "Six DNA, five RNA and four protein teachers (the\ntwelve Stage 1 encoders plus two DNA and one RNA)\ndistilled into one compact student per modality by\nmatching each teacher's cosine-similarity matrix\nthrough its own projection, then the students fused.\nThink it through now; Tier 6, Gantt 43, March.", ec=AXIS, ls=(0, (3, 2)))
-    ax.text(50, 6.0, "The research plan's seven items in its own order, before the project's designs (Gantt chart as of October 15; dates subject to change). Coupled Mamba (Gantt 20 to 21) and cross-attention (25) follow.\nEvery result reports Δfusion = Perf(fused) minus the validation-selected single, confidence intervals, and the baselines B0 to B5.",
+    ax.text(50, 6.0, "The research plan's seven items in its own order, before the project's designs (Gantt chart as of October 15; dates subject to change). Coupled Mamba (Gantt 20 to 21) and cross-attention (25) follow.\nEvery result reports Δfusion = Perf(fused) minus the top encoder on validation data, confidence intervals, and the baselines B0 to B5.",
             ha="center", va="center", fontsize=6.8, color=MUTED, style="italic", linespacing=1.4)
     return fig
 

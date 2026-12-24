@@ -1,0 +1,588 @@
+{
+  "schema": "region-three-seed-half-life.v1",
+  "context": {
+    "preparation_sha256": "2b19cadc0046a2137373a131a960c5d98ac6294b2abaa5c88a36d3e20d2df01f",
+    "sources": {
+      "fits\\rnafm__native__rna_only__true\\seed0.json": "50bdddad31e09333d7cf44d27639db2e28d6a4fe644d3b68256f2b7e53ee7a31",
+      "fits\\rnafm__native__rna_only__true\\seed1.json": "0113895315cc1838ba8cf5a6a663b2c107cbd9aabc4ba2bdf1087f8d0602e7d1",
+      "fits\\rnafm__native__rna_only__true\\seed2.json": "e09db6707d25ef672f2c041201dc6aab667a9dfba235b5f4fa641275bdc231cc",
+      "fits\\rnafm__native__concat__true\\seed0.json": "bd46b4d3a7224bf55792ca2e737229560f717d98589b239ddb4083d768fedb16",
+      "fits\\rnafm__native__concat__true\\seed1.json": "b04469662c148fe9acd160222fd15370241014eb8e2bd50b18bd178fdf65aa16",
+      "fits\\rnafm__native__concat__true\\seed2.json": "ee67c1698f4f6bcda6b15f5f6aceaae64c1b848156022d1e91e10053708e1106",
+      "fits\\rnafm__native__concat_mask__true\\seed0.json": "c81994e35cd760d224a27a8a820e2c37571f26224607483a0c33f2db5f9f5476",
+      "fits\\rnafm__native__concat_mask__true\\seed1.json": "20c428d2d3d00c6664b09d12ab3df45018a5ea9d3f32868417f13e68c68206c3",
+      "fits\\rnafm__native__concat_mask__true\\seed2.json": "d3548876744e42067bf3a13f40c44b846b8ac35dd4cbbff7118fdeea60b57186",
+      "fits\\rnafm__native__position_gate__true\\seed0.json": "98ee86da25143081681a1cf367d2298fce5148388bf0fbdcd27a1e8f87c0cade",
+      "fits\\rnafm__native__position_gate__true\\seed1.json": "f716c0d293028b6aaedf83bc2bd039b24e3540f7a2efd42b96192616a4ed2cac",
+      "fits\\rnafm__native__position_gate__true\\seed2.json": "a4f9e85a671a58660b89f20f35f5e2b37dc2ce5808af6e11430d659e10aa0974",
+      "fits\\rnafm__native__attention_cds__true\\seed0.json": "79733c50498db4fa288a7491f07756a297e51e2f8290fb41c5f5f8c640f286f5",
+      "fits\\rnafm__native__attention_cds__true\\seed1.json": "7dab8f3069329d8c34bf8fe829ed89f78ddd74a9ea08c8e19985353de7491654",
+      "fits\\rnafm__native__attention_cds__true\\seed2.json": "5f2c3c35cad78bd502a2c8668e59f66f8f61f28b2f221b08c1654d918d69b9d3",
+      "fits\\rnafm__native__attention_cds__permuted\\seed0.json": "897d33ae17378a243bf7fa2bd7015c47d82d451254e3dcb1bf5a5315e42ac406",
+      "fits\\rnafm__native__attention_cds__permuted\\seed1.json": "bf1d13a05925a3c09775cf58c3db5b44cc092a2a5a52de177af9f3773e79f3cc",
+      "fits\\rnafm__native__attention_cds__permuted\\seed2.json": "db3669a0a999492a00a8a708145361fada48e4d8f4cd505c1d8beb4ca70f4580",
+      "fits\\rnafm__native__sequence_gate__true\\seed0.json": "8db66e23ef39a229aebc30f9980d33d8fab892123aecfc9f836e74df38352c75",
+      "fits\\rnafm__native__sequence_gate__true\\seed1.json": "d5f844dea73b925dd01cfde0712b935f0f74fca8bebb14481a3612a9ed268136",
+      "fits\\rnafm__native__sequence_gate__true\\seed2.json": "5691cad30bca787d1e24e860041f2ca60bbdd19d15efab253d07669e172058f8",
+      "fits\\rnafm__native__position_control_residual__true\\seed0.json": "9c59d64b7c50b7aa730b812466090cc01359630c1a6bc7df9d8a2dc4a77298c9",
+      "fits\\rnafm__native__position_control_residual__true\\seed1.json": "a9c07c377587d2755a0b7e84a65c5051458164000873e7ab7ed88d914db24c1b",
+      "fits\\rnafm__native__position_control_residual__true\\seed2.json": "9429d3f3ce08af515897117e8df074b4f9ea6e364a961bbb26d80c637caaa277",
+      "fits\\rnafm__codon_pool__rna_only__true\\seed0.json": "d27c0f5086b15c088eafeccefc4aefdbfb5eabc5f569ea235b03d1d0d87e3d96",
+      "fits\\rnafm__codon_pool__rna_only__true\\seed1.json": "9d054eeac3ff72561796ac4a99b32e76e7f52845373615354b18089dbe0ed208",
+      "fits\\rnafm__codon_pool__rna_only__true\\seed2.json": "b6b17d73c698a2999b09daa7d8203240dd480eb1cded107620bc38434e6a29d5",
+      "fits\\rnafm__codon_pool__attention_cds__true\\seed0.json": "58ac32fc725f2c620f375bd4d614e63f5c3269b64e5df073929a612f88ca8c58",
+      "fits\\rnafm__codon_pool__attention_cds__true\\seed1.json": "7f06f6713439c1753b503ef9a57ca08d1aeb5c28c358c668adab548e98e2d77a",
+      "fits\\rnafm__codon_pool__attention_cds__true\\seed2.json": "6febd36c10874547e3d8ef2f61b4ef9dd91179aa52313c61ce58463b80fd2b82",
+      "fits\\esm2_8m__native__protein_only\\seed0.json": "f58da749c72949fcde61976ddc2a44b14aa52d66f1897b6c257ce538f4198563",
+      "fits\\esm2_8m__native__protein_only\\seed1.json": "8ff2e5926416812a7542d165d3689ebc58d94931dd987a5d795ab0cfa392e0fc",
+      "fits\\esm2_8m__native__protein_only\\seed2.json": "df9ab639ac195026c4348027d698f04f0510db110087f301b14113c328867504"
+    },
+    "implementation_sha256": {
+      "controlled_models.py": "b7d3b7dbaef56b91eb58860709e1a33557e6779a36a183baf3e7c445db4b4f21",
+      "region_experiment.py": "9871c2475dbf9f4b6e03c649366032261697990e44e439a9257aa60221469591",
+      "region_inputs.py": "8d63ca4129ac546179a0450f968c885367214ddcfda477c22cdbae5b1caf3771",
+      "region_training.py": "139c185421621b3ba2ef76e50b2eaa902eda53108e02e766864668c94e984f97",
+      "textcnn.py": "2a04da2b5fb0fc93be612d35c208f557ca2f68df392d81d199131427ea0cfce1",
+      "train.py": "d0ebeecefedb746c82e6ea00fcc25077e49e633d99f0a5a47c394bdf0bff5baa"
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "draws": 2000,
+    "bootstrap_seed": 0,
+    "contrasts": [
+      [
+        "rnafm/native/B-A",
+        "rnafm__native__concat__true",
+        "rnafm__native__rna_only__true"
+      ],
+      [
+        "rnafm/native/C-B",
+        "rnafm__native__concat_mask__true",
+        "rnafm__native__concat__true"
+      ],
+      [
+        "rnafm/native/D-C",
+        "rnafm__native__position_gate__true",
+        "rnafm__native__concat_mask__true"
+      ],
+      [
+        "rnafm/native/E-D",
+        "rnafm__native__attention_cds__true",
+        "rnafm__native__position_gate__true"
+      ],
+      [
+        "rnafm/native/D-position-sequence",
+        "rnafm__native__position_gate__true",
+        "rnafm__native__sequence_gate__true"
+      ],
+      [
+        "rnafm/native/D-position-nongated",
+        "rnafm__native__position_gate__true",
+        "rnafm__native__position_control_residual__true"
+      ],
+      [
+        "rnafm/native/attention_cds/true-permuted",
+        "rnafm__native__attention_cds__true",
+        "rnafm__native__attention_cds__permuted"
+      ],
+      [
+        "rnafm/rna_only/true/native-pooled",
+        "rnafm__native__rna_only__true",
+        "rnafm__codon_pool__rna_only__true"
+      ],
+      [
+        "rnafm/attention_cds/true/native-pooled",
+        "rnafm__native__attention_cds__true",
+        "rnafm__codon_pool__attention_cds__true"
+      ],
+      [
+        "rnafm/native/E-A",
+        "rnafm__native__attention_cds__true",
+        "rnafm__native__rna_only__true"
+      ],
+      [
+        "rnafm/codon_pool/E-A",
+        "rnafm__codon_pool__attention_cds__true",
+        "rnafm__codon_pool__rna_only__true"
+      ],
+      [
+        "rnafm/native/concat/true/best-single",
+        "rnafm__native__concat__true",
+        "rnafm__native__rna_only__true"
+      ],
+      [
+        "rnafm/native/concat_mask/true/best-single",
+        "rnafm__native__concat_mask__true",
+        "rnafm__native__rna_only__true"
+      ],
+      [
+        "rnafm/native/position_gate/true/best-single",
+        "rnafm__native__position_gate__true",
+        "rnafm__native__rna_only__true"
+      ],
+      [
+        "rnafm/native/attention_cds/true/best-single",
+        "rnafm__native__attention_cds__true",
+        "rnafm__native__rna_only__true"
+      ],
+      [
+        "rnafm/native/attention_cds/permuted/best-single",
+        "rnafm__native__attention_cds__permuted",
+        "rnafm__native__rna_only__true"
+      ],
+      [
+        "rnafm/native/sequence_gate/true/best-single",
+        "rnafm__native__sequence_gate__true",
+        "rnafm__native__rna_only__true"
+      ],
+      [
+        "rnafm/native/position_control_residual/true/best-single",
+        "rnafm__native__position_control_residual__true",
+        "rnafm__native__rna_only__true"
+      ],
+      [
+        "rnafm/codon_pool/attention_cds/true/best-single",
+        "rnafm__codon_pool__attention_cds__true",
+        "rnafm__native__rna_only__true"
+      ]
+    ],
+    "metric": "Spearman",
+    "single_selection": {
+      "selection_seed": 0,
+      "selected": "rnafm__native__rna_only__true",
+      "candidates": [
+        {
+          "fit": "rnafm__native__rna_only__true",
+          "validation": 0.5923882832684413
+        },
+        {
+          "fit": "rnafm__codon_pool__rna_only__true",
+          "validation": 0.5879603457779236
+        },
+        {
+          "fit": "esm2_8m__native__protein_only",
+          "validation": 0.5655045150712873
+        }
+      ],
+      "tie_break": "declared panel order",
+      "held_fixed_for_training_seeds": [
+        0,
+        1,
+        2
+      ],
+      "attention_anchor": "rna"
+    },
+    "resampling": "recorded homology groups and unmapped-gene groups; average per-seed scores in each paired draw",
+    "panel": "focused",
+    "batch_slice_sizes": {
+      "rnafm__native__rna_only__true": null,
+      "rnafm__native__concat__true": null,
+      "rnafm__native__concat_mask__true": null,
+      "rnafm__native__position_gate__true": null,
+      "rnafm__native__attention_cds__true": 4,
+      "rnafm__native__attention_cds__permuted": 4,
+      "rnafm__native__sequence_gate__true": null,
+      "rnafm__native__position_control_residual__true": null,
+      "rnafm__codon_pool__rna_only__true": null,
+      "rnafm__codon_pool__attention_cds__true": null,
+      "esm2_8m__native__protein_only": null
+    }
+  },
+  "producer": {
+    "host": "cDesktopLab",
+    "started_utc": "2026-12-24T02:58:32.954064+00:00",
+    "python": "3.13.9",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "device": "cpu",
+    "packages": {
+      "numpy": "2.3.5",
+      "torch": "2.10.0+cu126"
+    },
+    "git": {
+      "commit": null,
+      "dirty": null
+    },
+    "source_sha256": {
+      "Code/shared_code/fusion/train.py": "d0ebeecefedb746c82e6ea00fcc25077e49e633d99f0a5a47c394bdf0bff5baa",
+      "Code/shared_code/fusion/blf.py": "8b6f1857719392025b72a3850d5f269f3cc082bbfbc04eda23a8d9adb24dd9e2",
+      "Code/shared_code/fusion/isoformer.py": "09f47cc1427c81e3fce7b348f71e44b37931c96342576143b8fabb5e0012409e",
+      "Code/shared_code/fusion/heads.py": "1ebc464f3df3b2a6227fdee2230d50e90a7fc4b990659e67899075dae77d7c53",
+      "Code/shared_code/fusion/codon_grid.py": "53ac6facbcd06a60516eb1aa43dde781d0bc62674aa40a82fe2c287c2cfeddb0",
+      "Code/shared_code/fusion/textcnn.py": "2a04da2b5fb0fc93be612d35c208f557ca2f68df392d81d199131427ea0cfce1",
+      "Code/shared_code/fusion/run_identity.py": "5db5441e17d46dd10f4f9bf5451eadfd20467ef38ede21646008e6f4aabf374a",
+      "Code/shared_code/fusion/pair_tasks.py": "18ff647e3a71441748d5a617994c05292d9a5684b82d40c5227c7441c4273ed2",
+      "Code/shared_code/fusion/pair_models.py": "a24fe02d1c35849671869f3b332df541edd834beafd972f2045ec049005e7f33",
+      "Code/shared_code/fusion/pair_training.py": "07c39f2d847d9fb887954c269f24b8635fb72d0a55d8a78cc238d58915d5686f",
+      "Code/shared_code/fusion/pair_sources.py": "594e8e6f80d32867784448ca1faf2fb10cb26daf56981061aec2debcb65406aa",
+      "Code/shared_code/fusion/pair_dna.py": "645ea4c85a456bdecfc4d8119109af70b995d6316780d8def3d648699bf219fa",
+      "Code/shared_code/fusion/entity_embeddings.py": "8d03b7e8736eee8622bdf7798c929b3fcd418a6b4d2fc59a83ac003deed7dc0a"
+    },
+    "analysis_revision": "aefe3bd",
+    "workspace_revision": "f0866ed"
+  },
+  "summary": [
+    {
+      "rna_encoder": "rnafm",
+      "grid": "native",
+      "method": "rna_only",
+      "mask": "true",
+      "seed_scores": [
+        0.5237760227983705,
+        0.5299137352754422,
+        0.5192991035490067
+      ],
+      "mean": 0.5243296205409398,
+      "seed_sd": 0.005328926206788394,
+      "parameters": {
+        "prediction": 720601,
+        "total": 1105201
+      }
+    },
+    {
+      "rna_encoder": "rnafm",
+      "grid": "native",
+      "method": "concat",
+      "mask": "true",
+      "seed_scores": [
+        0.5885127046774229,
+        0.5880844847991178,
+        0.5903372216318694
+      ],
+      "mean": 0.5889781370361368,
+      "seed_sd": 0.0011963177963285408,
+      "parameters": {
+        "prediction": 720601,
+        "total": 2018401
+      }
+    },
+    {
+      "rna_encoder": "rnafm",
+      "grid": "native",
+      "method": "concat_mask",
+      "mask": "true",
+      "seed_scores": [
+        0.5891397130689339,
+        0.5911633059664873,
+        0.5963396908640602
+      ],
+      "mean": 0.5922142366331604,
+      "seed_sd": 0.0037132548407285302,
+      "parameters": {
+        "prediction": 720601,
+        "total": 2019001
+      }
+    },
+    {
+      "rna_encoder": "rnafm",
+      "grid": "native",
+      "method": "position_gate",
+      "mask": "true",
+      "seed_scores": [
+        0.5879244677550897,
+        0.5870994999111852,
+        0.5937499374881529
+      ],
+      "mean": 0.5895913017181426,
+      "seed_sd": 0.0036250284945881436,
+      "parameters": {
+        "prediction": 720601,
+        "total": 2021403
+      }
+    },
+    {
+      "rna_encoder": "rnafm",
+      "grid": "native",
+      "method": "attention_cds",
+      "mask": "true",
+      "seed_scores": [
+        0.5815089883383967,
+        0.5848338411937263,
+        0.5825052560960237
+      ],
+      "mean": 0.5829493618760488,
+      "seed_sd": 0.0017063364513738672,
+      "parameters": {
+        "prediction": 720601,
+        "total": 2742602
+      }
+    },
+    {
+      "rna_encoder": "rnafm",
+      "grid": "native",
+      "method": "attention_cds",
+      "mask": "permuted",
+      "seed_scores": [
+        0.5710859602083665,
+        0.5679737390219333,
+        0.5656874651009453
+      ],
+      "mean": 0.5682490547770818,
+      "seed_sd": 0.0027097576330711998,
+      "parameters": {
+        "prediction": 720601,
+        "total": 2742602
+      }
+    },
+    {
+      "rna_encoder": "rnafm",
+      "grid": "native",
+      "method": "sequence_gate",
+      "mask": "true",
+      "seed_scores": [
+        0.5719501506036343,
+        0.5726506920371662,
+        0.5752532551502763
+      ],
+      "mean": 0.5732846992636923,
+      "seed_sd": 0.00174043063176247,
+      "parameters": {
+        "prediction": 720601,
+        "total": 2021403
+      }
+    },
+    {
+      "rna_encoder": "rnafm",
+      "grid": "native",
+      "method": "position_control_residual",
+      "mask": "true",
+      "seed_scores": [
+        0.5865590444716288,
+        0.5797438007368214,
+        0.5892609694431737
+      ],
+      "mean": 0.5851879382172079,
+      "seed_sd": 0.004904495317255067,
+      "parameters": {
+        "prediction": 720601,
+        "total": 2021402
+      }
+    },
+    {
+      "rna_encoder": "rnafm",
+      "grid": "codon_pool",
+      "method": "rna_only",
+      "mask": "true",
+      "seed_scores": [
+        0.5195586776712002,
+        0.5244097401028289,
+        0.5196956280503189
+      ],
+      "mean": 0.521221348608116,
+      "seed_sd": 0.0027620769529926965,
+      "parameters": {
+        "prediction": 720601,
+        "total": 1105201
+      }
+    },
+    {
+      "rna_encoder": "rnafm",
+      "grid": "codon_pool",
+      "method": "attention_cds",
+      "mask": "true",
+      "seed_scores": [
+        0.5797815678627903,
+        0.5817317589724392,
+        0.5824030672897481
+      ],
+      "mean": 0.5813054647083259,
+      "seed_sd": 0.0013617488428843744,
+      "parameters": {
+        "prediction": 720601,
+        "total": 2742602
+      }
+    },
+    {
+      "rna_encoder": "none",
+      "grid": "native",
+      "method": "protein_only",
+      "mask": "none",
+      "seed_scores": [
+        0.504344402644418,
+        0.4978342277402845,
+        0.5029472906291622
+      ],
+      "mean": 0.5017086403379549,
+      "seed_sd": 0.003427285402258384,
+      "parameters": {
+        "prediction": 720601,
+        "total": 913201
+      }
+    }
+  ],
+  "contrasts": [
+    {
+      "comparison": "rnafm/native/B-A",
+      "difference": 0.06464851649519698,
+      "ci_low": 0.03859183087287292,
+      "ci_high": 0.09083190728297941,
+      "first_wins": 1.0,
+      "rows": 1933,
+      "groups": 1369
+    },
+    {
+      "comparison": "rnafm/native/C-B",
+      "difference": 0.003236099597023645,
+      "ci_low": -0.0005614998582483488,
+      "ci_high": 0.007119376164261653,
+      "first_wins": 0.947,
+      "rows": 1933,
+      "groups": 1369
+    },
+    {
+      "comparison": "rnafm/native/D-C",
+      "difference": -0.0026229349150178605,
+      "ci_low": -0.005813463777685088,
+      "ci_high": 0.000640607890188503,
+      "first_wins": 0.054,
+      "rows": 1933,
+      "groups": 1369
+    },
+    {
+      "comparison": "rnafm/native/E-D",
+      "difference": -0.006641939842093714,
+      "ci_low": -0.02205539395272567,
+      "ci_high": 0.00788797537597287,
+      "first_wins": 0.195,
+      "rows": 1933,
+      "groups": 1369
+    },
+    {
+      "comparison": "rnafm/native/D-position-sequence",
+      "difference": 0.01630660245445026,
+      "ci_low": 0.006477314780528681,
+      "ci_high": 0.02683684125671884,
+      "first_wins": 0.9985,
+      "rows": 1933,
+      "groups": 1369
+    },
+    {
+      "comparison": "rnafm/native/D-position-nongated",
+      "difference": 0.004403363500934621,
+      "ci_low": -0.0005788718773611534,
+      "ci_high": 0.009227225224447126,
+      "first_wins": 0.9585,
+      "rows": 1933,
+      "groups": 1369
+    },
+    {
+      "comparison": "rnafm/native/attention_cds/true-permuted",
+      "difference": 0.01470030709896708,
+      "ci_low": 0.005226475702536229,
+      "ci_high": 0.024502196934162557,
+      "first_wins": 1.0,
+      "rows": 1933,
+      "groups": 1369
+    },
+    {
+      "comparison": "rnafm/rna_only/true/native-pooled",
+      "difference": 0.003108271932823814,
+      "ci_low": -0.007610038993294009,
+      "ci_high": 0.014110939640104308,
+      "first_wins": 0.7285,
+      "rows": 1933,
+      "groups": 1369
+    },
+    {
+      "comparison": "rnafm/attention_cds/true/native-pooled",
+      "difference": 0.001643897167722952,
+      "ci_low": -0.004298069540907187,
+      "ci_high": 0.007839337412351004,
+      "first_wins": 0.7025,
+      "rows": 1933,
+      "groups": 1369
+    },
+    {
+      "comparison": "rnafm/native/E-A",
+      "difference": 0.058619741335109055,
+      "ci_low": 0.02823316284463145,
+      "ci_high": 0.09081920930282725,
+      "first_wins": 0.9995,
+      "rows": 1933,
+      "groups": 1369
+    },
+    {
+      "comparison": "rnafm/codon_pool/E-A",
+      "difference": 0.06008411610020992,
+      "ci_low": 0.025782292414632733,
+      "ci_high": 0.09406016860256554,
+      "first_wins": 0.999,
+      "rows": 1933,
+      "groups": 1369
+    },
+    {
+      "comparison": "rnafm/native/concat/true/best-single",
+      "difference": 0.06464851649519698,
+      "ci_low": 0.03859183087287292,
+      "ci_high": 0.09083190728297941,
+      "first_wins": 1.0,
+      "rows": 1933,
+      "groups": 1369
+    },
+    {
+      "comparison": "rnafm/native/concat_mask/true/best-single",
+      "difference": 0.06788461609222063,
+      "ci_low": 0.0419377875146539,
+      "ci_high": 0.09489270714875785,
+      "first_wins": 1.0,
+      "rows": 1933,
+      "groups": 1369
+    },
+    {
+      "comparison": "rnafm/native/position_gate/true/best-single",
+      "difference": 0.06526168117720277,
+      "ci_low": 0.03845527815043142,
+      "ci_high": 0.09296009611981822,
+      "first_wins": 1.0,
+      "rows": 1933,
+      "groups": 1369
+    },
+    {
+      "comparison": "rnafm/native/attention_cds/true/best-single",
+      "difference": 0.058619741335109055,
+      "ci_low": 0.02823316284463145,
+      "ci_high": 0.09081920930282725,
+      "first_wins": 0.9995,
+      "rows": 1933,
+      "groups": 1369
+    },
+    {
+      "comparison": "rnafm/native/attention_cds/permuted/best-single",
+      "difference": 0.043919434236141974,
+      "ci_low": 0.012863420034121557,
+      "ci_high": 0.07589084044337806,
+      "first_wins": 0.9955,
+      "rows": 1933,
+      "groups": 1369
+    },
+    {
+      "comparison": "rnafm/native/sequence_gate/true/best-single",
+      "difference": 0.04895507872275251,
+      "ci_low": 0.018596046962442006,
+      "ci_high": 0.08018457316329561,
+      "first_wins": 0.9995,
+      "rows": 1933,
+      "groups": 1369
+    },
+    {
+      "comparison": "rnafm/native/position_control_residual/true/best-single",
+      "difference": 0.06085831767626815,
+      "ci_low": 0.03508044164835524,
+      "ci_high": 0.08756278146408085,
+      "first_wins": 1.0,
+      "rows": 1933,
+      "groups": 1369
+    },
+    {
+      "comparison": "rnafm/codon_pool/attention_cds/true/best-single",
+      "difference": 0.0569758441673861,
+      "ci_low": 0.025629009579798905,
+      "ci_high": 0.09018771381046488,
+      "first_wins": 0.999,
+      "rows": 1933,
+      "groups": 1369
+    }
+  ]
+}

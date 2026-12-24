@@ -11,13 +11,16 @@ This local implementation follows Mina's December 18 revision of *Selective Resi
 
 ## Local preparation
 
-From the repository root, prepare a fresh folder. Use a checkout of [the pinned authors' implementation](https://github.com/mogvision/regbn/tree/38db2fa7abb8269f64b0001a087a334e05f7de0f). The package includes its source and notices for offline use. The adapter checks the content of both Python files.
+Prepare two fresh folders from the repository root. Only RegBN needs [the pinned authors' implementation](https://github.com/mogvision/regbn/tree/38db2fa7abb8269f64b0001a087a334e05f7de0f). Its package includes the source and notices for offline use. The adapter checks both Python files.
 
 ```powershell
-python -B execution/arcc/selective_correction/prepare.py "../ARCC Selective Correction" --regbn "<RegBN checkout>"
+python -B execution/arcc/selective_correction/prepare.py "../ARCC Selective Correction Newton" --workspace selective-correction
+python -B execution/arcc/selective_correction/prepare.py "../ARCC RegBN Newton" --workspace regbn --regbn "<RegBN checkout>"
 ```
 
-Transfer in binary mode. In the prepared folder, use the existing biofusion-arcc environment on an allocated GPU. The supplied Slurm script takes the same case and arguments as the runner. Its default action checks inputs. It uses the array task ID as the seed, defaulting to 0. Supply only seeds 0, 1 and 2 and keep each case in a separate directory. No array or follow-up starts on its own.
+Upload the contents in binary mode to separate folders under `~/multi-modal-fusion/` named `selective-correction` and `regbn`. Keep each package's `workspace.txt` and `SHA256SUMS` at its root. From each root, `sbatch execution/arcc/selective_correction/check_inputs.sbatch` checks the coding and RPI2241 inputs and builds the requested models without fitting. Set `ARCC_CACHE_ROOT` and `ARCC_PAIR_CACHE_ROOT` if the shared coding and pair caches have moved. Check the job's output and errors under `outputs/logs/`. The checks cover uniform blocks and sequence means. Transcript regions, motif boundaries and fixed RegBN grids require separate checks.
+
+For individual cases on an allocated GPU, use the existing biofusion-arcc environment. The supplied `pilot.sbatch` takes the same case and arguments as the runner. Its default action checks inputs. It uses the array task ID as the seed, defaulting to 0. Supply only seeds 0, 1 and 2. No array or follow-up starts on its own.
 
 ```bash
 sha256sum --check --quiet SHA256SUMS
@@ -32,7 +35,16 @@ Use the parent of the benchmark folders for coding tasks and the parent of the R
 
 After review, `--action fit` trains only the listed arms, selecting weights on validation. Fit T0 first for T2–T5 and D first for E. Each seed reuses its own reference. To resume an interrupted arm, list only that arm and add `--resume` with identical settings. Recovery checks source, inputs, arm, reference hashes and device type. Keep the last checkpoint, logs, JSON, weights and package checksums together. A completed fit cannot be overwritten.
 
-Use `--action test` only after selection. It reloads the saved weights and validation offset. Test records have a separate suffix. Return the JSON files under `outputs/selective/<case>/<policy>/seed<seed>/` to `Code/stage4/results/selective/` preserving the case, policy and seed folders. The notebooks default to validation and check row order, labels, groups and scores. Supply a separate `--out` for changed settings.
+Use `--action test` only after selection. It reloads the saved weights and validation offset. Test records have a separate suffix. Each output folder below contains `<case>/<policy>/seed<seed>/`.
+
+| Workspace | Output folder | Comparison |
+| --- | --- | --- |
+| selective-correction | `outputs/stage0/` | T0–T5 |
+| selective-correction | `outputs/selective-attention/` | Coding and partner feature corrections using P1 |
+| selective-correction | `outputs/partitioning/` | Transcript studies and alternative partitions. Pass `--out outputs/partitioning` for their matched coding or partner P1 control. |
+| regbn | `outputs/regbn/` | R0–R3 |
+
+Return JSON files preserving case, policy and seed folders. Set the notebook results root to the downloaded study folder. Keep different settings in separate folders with `--out`. The checkout and older combined packages retain `outputs/selective/`. The notebooks default to validation and check row order, labels, groups and scores.
 
 Before test scoring, fix the primary RPI2241 holdout, meaningful gain, E. coli non-inferiority margin, and RegBN primary case, conditioning encoder and minimum effect. The [report](../../../Code/shared_code/fusion/selective/report.py) takes `minimum` and `margin` in score units. Accuracy uses fractions. The proposed Holm family is D versus A1 and E. Include S if claiming superiority to summary conditioning. The analysis uses paired group draws with fixed seeds and suppresses intervals below the project's provisional 20-group threshold.
 

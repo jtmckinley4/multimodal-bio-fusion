@@ -19,9 +19,9 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Rectangle
 
-DNA, RNA, PROT = "#2a78d6", "#1baf7a", "#eb6834"
-INK, INK2, MUTED = "#0b0b0b", "#52514e", "#898781"
-GRID, AXIS = "#e1e0d9", "#c3c2b7"
+from figure_style import DNA, RNA, PROT
+from figure_style import INK, INK2, MUTED
+from figure_style import GRID, AXIS
 SURFACE = os.environ.get("SLIDE_BG", "#fcfcfb")
 CARD, EDGE, GOLD = "#ffffff", "#dedcd4", "#f0d79a"
 plt.rcParams.update({
@@ -116,7 +116,7 @@ save(fig, "seed_protocol")
 # Counted from the models at the gate panel's settings; see this file's docstring.
 VARIANTS = [
     ("Sequence-level softmax", "one weight per modality,\nweights compete and sum to one",
-     "sequence", True, "1,245,701", "original gate with\nentropy regularization"),
+     "sequence", True, "1,245,701", "BioLangFusion gate with\nentropy regularization"),
     ("Sequence-level\nindependent sigmoid", "one independent weight\nper modality",
      "sequence", False, "890,403", "same scorer as the position-wise gate,\nusing the whole sequence"),
     ("Position-wise\nindependent sigmoid", "one independent weight\nper modality at each codon",

@@ -28,6 +28,7 @@ docs/methods/sequences-to-predictions.md.
     python make_dec1_deck_figures.py <repository root> <output dir>
 """
 import glob
+from report_keys import fusion_comparison_key
 import json
 import os
 import sys
@@ -40,12 +41,13 @@ import numpy as np
 from matplotlib.lines import Line2D
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Patch
 
-DNA, RNA, PROT = "#2a78d6", "#1baf7a", "#eb6834"
-CROSS, GATED = "#7a4fb5", "#c98a12"
-INK, INK2, MUTED = "#0b0b0b", "#52514e", "#898781"
-GRID, AXIS, SURFACE = "#e1e0d9", "#c3c2b7", "#ffffff"
-PAIR, SINGLE = "#3d3c39", "#c9c7c0"
-WIN, LOSS, TIE = "#cfe1f5", "#f7d6c6", "#f1f0ec"
+from figure_style import DNA, RNA, PROT
+from figure_style import CROSS, GATED
+from figure_style import INK, INK2, MUTED
+from figure_style import GRID, AXIS
+SURFACE = "#ffffff"
+from figure_style import PAIR, SINGLE
+from figure_style import WIN, LOSS, TIE
 FILL = "#e8e6df"
 plt.rcParams.update({
     "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
@@ -118,7 +120,7 @@ def filled_open(color=INK2):
 
 def bundles():
     return [Line2D([], [], marker="o", ls="", ms=6.5, color=INK2, label="BioLangFusion's encoders"),
-            Line2D([], [], marker="o", ls="", ms=6.5, color=RNA, label="mRNA-FM in the RNA slot")]
+            Line2D([], [], marker="o", ls="", ms=6.5, color=RNA, label="mRNA-FM replaces RNA-FM")]
 
 
 # ------------------------------------------------------------------ the Newton three-seed reports
@@ -231,7 +233,7 @@ spec = [("mRNA-FM alone minus RNA-FM alone", "mRNA-FM single vs RNA-FM single", 
         ("concatenation", "concat vs selected single (original)", INK2),
         ("MIL gated", "mil vs selected single (original)", GATED),
         ("cross-attention", "cross vs selected single (original)", CROSS),
-        (None, "mRNA-FM in the RNA slot: head minus mRNA-FM alone", None),
+        (None, "mRNA-FM replaces RNA-FM: head minus mRNA-FM alone", None),
         ("concatenation", "concat vs selected single (mrnafm)", INK2),
         ("MIL gated", "mil vs selected single (mrnafm)", GATED),
         ("cross-attention", "cross vs selected single (mrnafm)", CROSS)]
@@ -334,7 +336,7 @@ for ax, (bench, title, unit, scale) in zip(axes, (
     zero(ax)
     ax.set_xlabel(unit)
     ax.set_title(title)
-fig.text(0.285, 0.985, "each model minus its\nvalidation-selected single", fontsize=8.4, color=INK, fontweight="bold",
+fig.text(0.285, 0.985, "model minus top encoder\non validation data", fontsize=8.4, color=INK, fontweight="bold",
          ha="right", va="top", linespacing=1.25)
 fig.legend(handles=bundles() + filled_open(), loc="lower center", ncol=4, fontsize=7.9,
            bbox_to_anchor=(0.5, -0.015), columnspacing=0.9, handletextpad=0.15)
@@ -379,13 +381,13 @@ fig.legend(handles=[Line2D([], [], marker="o", ls="-", lw=2, ms=6.5, color=INK2,
 save(fig, "newton_anchor_correction")
 
 # ------------------------------------------------------------------ 7. the half-life pilot
-pilot = [("Native nucleotide resolution", "A · RNA only", False, ("region_aware_v1", "rnafm__native__rna_only__true")),
-         ("Native nucleotide resolution", "E · CDS-restricted gated\ncross-attention + RNA skip", True,
+pilot = [("One vector per nucleotide", "A · RNA only", False, ("region_aware_v1", "rnafm__native__rna_only__true")),
+         ("One vector per nucleotide", "E · CDS-restricted gated\nattention + RNA residual", True,
           ("region_aware_native_sliced", "rnafm__native__attention_cds__true")),
-         ("Codon-pooled RNA", "A · RNA only", False, ("region_aware_v1", "rnafm__codon_pool__rna_only__true")),
-         ("Codon-pooled RNA", "D · Position-wise independent\nsigmoid gate", True,
+         ("Mean per group\nof up to 3 bases", "A · RNA only", False, ("region_aware_v1", "rnafm__codon_pool__rna_only__true")),
+         ("Mean per group\nof up to 3 bases", "D · Position-wise independent\nsigmoid gate", True,
           ("region_aware_v1", "rnafm__codon_pool__position_gate__true")),
-         ("Codon-pooled RNA", "E · CDS-restricted gated\ncross-attention + RNA skip", True,
+         ("Mean per group\nof up to 3 bases", "E · CDS-restricted gated\nattention + RNA residual", True,
           ("region_aware_v1", "rnafm__codon_pool__attention_cds__true"))]
 fig, ax = plt.subplots(figsize=(W, 2.8))
 fig.subplots_adjust(left=0.5, right=0.975, top=0.975, bottom=0.245)
@@ -399,7 +401,7 @@ for y, (group, label, both, (study, fit)) in zip(ypos, pilot):
     ax.text(d["test_score"], y - 0.36, f"{d['test_score']:.3f}", fontsize=8.8, fontweight="bold", color=INK,
             va="center", ha="center", zorder=5)
     ax.text(-0.02, y, label, transform=ax.get_yaxis_transform(), fontsize=8.6, color=INK2, ha="right", va="center")
-for y, group in ((0, "Native nucleotide\nresolution"), (2.45, "Codon-pooled RNA")):
+for y, group in ((0, "One vector per\nnucleotide"), (2.45, "Mean per group\nof up to 3 bases")):
     ax.text(-0.985, y, group, transform=ax.get_yaxis_transform(), fontsize=8.8, fontweight="bold", color=INK,
             ha="left", va="center")
 ax.set_yticks([])
@@ -460,7 +462,7 @@ for ax, (b, name, _) in zip(axes, BENCH):
     for y, (h, _) in enumerate(HEADS):
         counts = {"ahead": 0, "tie": 0, "behind": 0}
         for k, _, _ in SWAPS:
-            counts[verdict(paired[(b, k, f"{h} vs validation-selected single")])] += 1
+            counts[verdict(paired[(b, k, fusion_comparison_key(h))])] += 1
         left = 0
         for key, colour in (("ahead", WIN), ("tie", TIE), ("behind", LOSS)):
             n = counts[key]
@@ -481,7 +483,7 @@ for ax, (b, name, _) in zip(axes, BENCH):
     for side in ("top", "right", "left"):
         ax.spines[side].set_visible(False)
 axes[0].set_yticklabels([h[1] for h in HEADS])
-fig.legend(handles=[Patch(facecolor=WIN, edgecolor=AXIS, label=f"fusion ahead of the validation-selected single: {total['ahead']}"),
+fig.legend(handles=[Patch(facecolor=WIN, edgecolor=AXIS, label=f"fusion ahead of the reference: {total['ahead']}"),
                     Patch(facecolor=TIE, edgecolor=AXIS, label=f"unresolved: {total['tie']}"),
                     Patch(facecolor=LOSS, edgecolor=AXIS, label=f"fusion behind: {total['behind']}")],
            loc="lower center", ncol=3, fontsize=8.2, bbox_to_anchor=(0.5, -0.02), columnspacing=1.6)
@@ -591,8 +593,8 @@ save(fig, "coupled_mamba")
 arms = [("cross_attention", "cross-attention", True), ("bilinear", "bilinear", True),
         ("concat", "concatenation", True), ("interleaved_mamba", "interleaved Mamba", True),
         ("left_only", "RNA only", False), ("right_only", "protein only", False)]
-splits = [("held_out_both", "(a) Dual-disjoint"), ("held_out_left", "(b) RNA-disjoint"),
-          ("held_out_right", "(c) Protein-disjoint")]
+splits = [("held_out_both", "(a) Both held out"), ("held_out_left", "(b) RNA held out"),
+          ("held_out_right", "(c) Protein held out")]
 fig, axes = plt.subplots(1, 3, figsize=(W, 2.55), sharey=True)
 fig.subplots_adjust(left=0.19, right=0.985, top=0.895, bottom=0.29, wspace=0.1)
 for ax, (split, title) in zip(axes, splits):
@@ -830,8 +832,8 @@ for label, key in HEADS3:
         cells.append((r["second_score"], r["first_score"], r["difference"], r["ci_low"], r["ci_high"], 3))
     rows.append((label, "", cells))
 swap = gs["mRNA-FM single vs RNA-FM single"]
-value_grid("newton_grouped_stability_values", "Validation-selected single  \u2192  fusion head, test Spearman",
-           ["BioLangFusion's encoders\n(selected single: ESM-2 alone)", "mRNA-FM in the RNA slot\n(selected single: mRNA-FM alone)"], rows,
+value_grid("newton_grouped_stability_values", "Encoder chosen on validation data  \u2192  fusion head, test Spearman",
+           ["BioLangFusion's encoders\n(reference: ESM-2 8M)", "mRNA-FM replaces RNA-FM\n(reference: mRNA-FM)"], rows,
            "Grouped split, 3,496 test rows in 1,687 sequence groups, three-seed means.\n"
            "Above or below zero: the 95% paired interval excludes zero.",
            top_note=f"The encoder itself: RNA-FM alone {swap['second_score']:.3f}  \u2192  mRNA-FM alone {swap['first_score']:.3f},  "
@@ -841,8 +843,8 @@ value_grid("newton_grouped_stability_values", "Validation-selected single  \u219
 # ------------------------------------------------------------------ 16. anchor attention, raw scores
 ascore = {(r["model"], r["benchmark"], r["bundle"]): r for r in att["summary"]}
 ARMS = [("Projected anchor alone", "anchor_only"), ("Mixer, no attention", "anchor_concat_control"),
-        ("Attention, no skip", "attention_ordinary"), ("Attention with skip", "attention_skip"),
-        ("Skip, sequence-level gate", "attention_sequence_sigmoid"), ("Skip, position-wise gate", "attention_position_sigmoid")]
+        ("No residual connection", "attention_ordinary"), ("Residual connection", "attention_skip"),
+        ("Residual + sequence gate", "attention_sequence_sigmoid"), ("Residual + position gate", "attention_position_sigmoid")]
 rows = []
 for label, key in ARMS:
     cells = []
@@ -851,8 +853,8 @@ for label, key in ARMS:
         single = (r["mean score"] - r["mean minus selected single"]) * scale
         cells.append((single, r["mean score"] * scale, q["difference"] * scale, q["ci_low"] * scale, q["ci_high"] * scale, digits))
     rows.append((label, "", cells))
-value_grid("newton_anchor_attention_values", "Validation-selected single  \u2192  each anchor-attention model",
-           ["CoV-Vac, Spearman", "E. coli, accuracy %"], rows,
+value_grid("newton_anchor_attention_values", "Reference encoder alone  \u2192  anchor cross-attention variants",
+           ["CoV-Vac, Spearman\nRNA-FM alone", "E. coli, accuracy %\nESM-2 8M alone"], rows,
            "Three-seed means, BioLangFusion's encoders; the mRNA-FM set is in the table.\n"
            "Above or below zero: the 95% paired interval excludes zero.", label_head="model", xs=(40, 77), step=10.6)
 

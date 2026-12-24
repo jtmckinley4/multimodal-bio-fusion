@@ -14,9 +14,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle
 
-DNA, RNA, PROT = "#2a78d6", "#1baf7a", "#eb6834"
-INK, INK2, MUTED = "#0b0b0b", "#52514e", "#898781"
-GRID, AXIS, SURFACE = "#e1e0d9", "#c3c2b7", "#fcfcfb"
+from figure_style import DNA, RNA, PROT
+from figure_style import INK, INK2, MUTED
+from figure_style import GRID, AXIS, SURFACE
 FUSED = "#0b0b0b"
 
 plt.rcParams.update({

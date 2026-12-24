@@ -16,8 +16,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch
 
-DNA, RNA, PROT = "#2a78d6", "#1baf7a", "#eb6834"
-INK, INK2, MUTED = "#0b0b0b", "#52514e", "#898781"
+from figure_style import DNA, RNA, PROT
+from figure_style import INK, INK2, MUTED
 AXIS, SURFACE, FILL = "#c3c2b7", "#fcfcfb", "#e8e6df"
 plt.rcParams.update({"figure.facecolor": SURFACE, "savefig.facecolor": SURFACE,
                      "font.family": "sans-serif", "font.sans-serif": ["DejaVu Sans"],
@@ -76,9 +76,9 @@ fig.subplots_adjust(left=0.005, right=0.995, top=0.86, bottom=0.17, wspace=0.04)
 for ax in axes:
     ax.set_xlim(0, 100); ax.set_ylim(0, 100); ax.axis("off")
 titles = [("Concatenation", "BioLangFusion head, Phase A"),
-          ("mamba_bottleneck", "control"),
-          ("uncoupled_mamba", "ablation"),
-          ("coupled_mamba", "the design")]
+          ("No recurrence", "control"),
+          ("Separate recurrence", "one state per modality"),
+          ("Shared recurrence", "Coupled Mamba adaptation")]
 for ax, (t, sub) in zip(axes, titles):
     ax.text(50, 99, t, ha="center", va="top", fontsize=8.2, fontweight="bold", color=INK,
             family="monospace" if "_" in t else "sans-serif")

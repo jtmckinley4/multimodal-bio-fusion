@@ -18,10 +18,10 @@ from matplotlib.patches import FancyBboxPatch, Rectangle
 
 # ------------------------------------------------------------------ style
 # identical to docs/manuscript/figure-sources/make_figures.py
-DNA, RNA, PROT = "#2a78d6", "#1baf7a", "#eb6834"
+from figure_style import DNA, RNA, PROT
 MODC = {"DNA": DNA, "RNA": RNA, "protein": PROT}
-INK, INK2, MUTED = "#0b0b0b", "#52514e", "#898781"
-GRID, AXIS, SURFACE = "#e1e0d9", "#c3c2b7", "#fcfcfb"
+from figure_style import INK, INK2, MUTED, METHOD_COLORS
+from figure_style import GRID, AXIS, SURFACE
 FUSED = "#0b0b0b"
 PUB = "#b3b1a8"
 
@@ -84,9 +84,10 @@ def forest(ax, rows, resolved_fill=True, markers=None):
     for yi, (lab, est, lo, hi, kind) in zip(y, rows):
         res = lo > 0 or hi < 0
         m = (markers or {}).get(kind, "o")
-        ax.plot([lo, hi], [yi, yi], color=INK if res else MUTED, lw=1.3, zorder=2)
-        ax.scatter([est], [yi], s=30, marker=m, facecolor=INK if res else SURFACE,
-                   edgecolor=INK if res else MUTED, lw=1.2, zorder=3)
+        color = METHOD_COLORS.get(kind, INK if res else MUTED)
+        ax.plot([lo, hi], [yi, yi], color=color, lw=1.3, zorder=2)
+        ax.scatter([est], [yi], s=30, marker=m, facecolor=color if res else SURFACE,
+                   edgecolor=color, lw=1.2, zorder=3)
     ax.axvline(0, color=INK2, lw=0.8, ls=(0, (3, 2)), zorder=1)
     ax.set_yticks(y)
     ax.set_yticklabels([r[0] for r in rows])
@@ -164,7 +165,7 @@ def fig_fusion_forest():
     forest(ax, spear, markers=mk)
     ax.set_xlim(-0.11, 0.11)
     tidy(ax, "x")
-    panel(ax, "a", "Spearman benchmarks: head minus validation-selected single")
+    panel(ax, "a", "Spearman benchmarks: fusion minus the top encoder on validation data")
     ax.set_xlabel("difference in Spearman, 95% paired bootstrap interval")
     # group separators
     for yy in (7.5, 4.5, 1.5, 0.5):
@@ -180,9 +181,9 @@ def fig_fusion_forest():
     ax2.text(11.8, 1.5, "a better RNA encoder\nalone matches it", fontsize=6.4, color=MUTED, ha="right", va="center", style="italic")
     handles = [Line2D([], [], marker="o", color=INK, ls="", ms=5, label="resolved (interval excludes zero)"),
                Line2D([], [], marker="o", mfc=SURFACE, mec=MUTED, color=MUTED, ls="", ms=5, label="interval includes zero"),
-               Line2D([], [], marker="o", mfc=SURFACE, mec=INK2, color=INK2, ls="", ms=5, label="concatenation"),
-               Line2D([], [], marker="s", mfc=SURFACE, mec=INK2, color=INK2, ls="", ms=5, label="MIL gated"),
-               Line2D([], [], marker="^", mfc=SURFACE, mec=INK2, color=INK2, ls="", ms=5, label="cross-attention")]
+               Line2D([], [], marker="o", mfc=SURFACE, mec=METHOD_COLORS["concat"], color=METHOD_COLORS["concat"], ls="", ms=5, label="concatenation"),
+               Line2D([], [], marker="s", mfc=SURFACE, mec=METHOD_COLORS["gated"], color=METHOD_COLORS["gated"], ls="", ms=5, label="MIL gated"),
+               Line2D([], [], marker="^", mfc=SURFACE, mec=METHOD_COLORS["xattn"], color=METHOD_COLORS["xattn"], ls="", ms=5, label="cross-attention")]
     ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.0, -0.36), ncol=5, handletextpad=0.3, columnspacing=1.3)
     save(fig, "r34_fusion_forest")
 
@@ -212,7 +213,7 @@ def fig_gated_leak():
                 ax.text(l + v / 2, yi, f"{v:.2f}", ha="center", va="center", fontsize=6.8, color="white", fontweight="bold")
         left += w[:, j]
     ax.set_yticks(y)
-    ax.set_yticklabels([f"{b}\nselected single: {s}" for b, s in zip(bench, best)], fontsize=7.2)
+    ax.set_yticklabels([f"{b}\nreference: {s}" for b, s in zip(bench, best)], fontsize=7.2)
     ax.set_xlim(0, 1)
     ax.set_xlabel("modality weight, entropy weight 0.01 (seeds averaged)")
     tidy(ax, "x")
@@ -296,11 +297,11 @@ def fig_phaseB():
     boot_cov = [
         ("mRNA-FM alone minus RNA-FM alone", -0.021, -0.056, 0.013, "s"),
         ("CaLM alone minus RNA-FM alone", 0.011, -0.017, 0.041, "s"),
-        ("Concatenation, mRNA-FM minus original", -0.043, -0.074, -0.011, "c"),
-        ("Concatenation, mRNA-FM minus its validation-selected single", -0.054, -0.090, -0.019, "c"),
-        ("MIL gated, mRNA-FM minus its validation-selected single", -0.050, -0.085, -0.018, "c"),
-        ("Cross-attention, mRNA-FM minus its validation-selected single", 0.009, -0.025, 0.043, "c"),
-        ("Concatenation, CaLM minus its validation-selected single", -0.027, -0.053, -0.002, "c"),
+        ("Concatenation, mRNA-FM minus RNA-FM", -0.043, -0.074, -0.011, "c"),
+        ("Concatenation, mRNA-FM minus the top encoder on validation data", -0.054, -0.090, -0.019, "c"),
+        ("MIL gated, mRNA-FM minus the top encoder on validation data", -0.050, -0.085, -0.018, "c"),
+        ("Cross-attention, mRNA-FM minus the top encoder on validation data", 0.009, -0.025, 0.043, "c"),
+        ("Concatenation, CaLM minus the top encoder on validation data", -0.027, -0.053, -0.002, "c"),
     ]
     boot_ec = [
         ("", 8.0, 4.0, 11.8, "s"), ("", 6.9, 2.8, 10.8, "s"), ("", -1.7, -4.8, 1.5, "c"),
@@ -386,7 +387,7 @@ def fig_lucaone():
         ax.plot([x1, x1], [yy - 0.12, yy + 0.12], color=INK2, lw=0.8)
         ax.text(x0 - 0.006, yy, text, ha="right", va="center", fontsize=6.8, color=INK2)
     bracket(0.390, 0.483, -0.85, "both streams minus the three fused: +0.092 [+0.066, +0.120], resolved")
-    bracket(0.312, 0.483, -1.55, "minus the test-selected single: +0.170 [+0.137, +0.204], resolved")
+    bracket(0.312, 0.483, -1.55, "minus the top encoder on test data: +0.170 [+0.137, +0.204], resolved")
     ax.set_ylim(-2.1, len(rows) - 0.4)
     save(fig, "r34_lucaone")
 

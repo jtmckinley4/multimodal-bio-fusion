@@ -29,11 +29,12 @@ import numpy as np
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-DNA, RNA, PROT = "#2a78d6", "#1baf7a", "#eb6834"
-CROSS, GATED = "#7a4fb5", "#c98a12"
-INK, INK2, MUTED = "#0b0b0b", "#52514e", "#898781"
-GRID, AXIS, SURFACE = "#e1e0d9", "#c3c2b7", os.environ.get("SLIDE_BG", "#fcfcfb")
-PAIR, SINGLE = "#3d3c39", "#c9c7c0"
+from figure_style import DNA, RNA, PROT
+from figure_style import CROSS, GATED
+from figure_style import INK, INK2, MUTED
+from figure_style import GRID, AXIS, SURFACE
+SURFACE = os.environ.get("SLIDE_BG", SURFACE)
+from figure_style import PAIR, SINGLE, BASELINE
 plt.rcParams.update({
     "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
     "font.family": "sans-serif", "font.sans-serif": ["DejaVu Sans"], "font.size": 8,
@@ -103,7 +104,7 @@ spec = [
     ("concatenation", "concat vs selected single (original)", INK2),
     ("MIL gated", "mil vs selected single (original)", GATED),
     ("cross-attention", "cross vs selected single (original)", CROSS),
-    (None, "mRNA-FM in the RNA slot: head minus mRNA-FM alone", None),
+    (None, "mRNA-FM replaces RNA-FM: head minus mRNA-FM alone", None),
     ("concatenation", "concat vs selected single (mrnafm)", INK2),
     ("MIL gated", "mil vs selected single (mrnafm)", GATED),
     ("cross-attention", "cross vs selected single (mrnafm)", CROSS),
@@ -123,7 +124,7 @@ rows_axis(ax, labels)
 zero(ax)
 ax.set_xlim(-0.115, 0.115)
 ax.set_xlabel("Spearman difference on 3,496 test rows in 1,687 sequence groups")
-ax.set_title("Grouped mRNA stability: fusion against validation-selected singles")
+ax.set_title("Grouped mRNA stability: fusion vs. the top encoder on validation data")
 ax.legend(handles=filled_open, loc="lower right", fontsize=7)
 save(fig, "newton_grouped_stability")
 
@@ -180,7 +181,7 @@ for k, (bench, title, unit, scale) in enumerate(
     ax.set_xlabel(unit)
     ax.set_title(title)
 fig.legend(handles=[Line2D([], [], marker="o", ls="", color=INK2, label="BioLangFusion's encoders"),
-                    Line2D([], [], marker="o", ls="", color=RNA, label="mRNA-FM in the RNA slot")] + filled_open,
+                    Line2D([], [], marker="o", ls="", color=RNA, label="mRNA-FM replaces RNA-FM")] + filled_open,
            loc="lower center", ncol=4, fontsize=7, bbox_to_anchor=(0.5, -0.06))
 save(fig, "newton_gate_study")
 
@@ -205,9 +206,9 @@ for ax, (bench, title, unit, scale) in zip(axes, (
     ax.set_xlabel(unit)
     ax.set_title(title)
 fig.legend(handles=[Line2D([], [], marker="o", ls="", color=INK2, label="BioLangFusion's encoders"),
-                    Line2D([], [], marker="o", ls="", color=RNA, label="mRNA-FM in the RNA slot")] + filled_open,
+                    Line2D([], [], marker="o", ls="", color=RNA, label="mRNA-FM replaces RNA-FM")] + filled_open,
            loc="lower center", ncol=4, fontsize=7, bbox_to_anchor=(0.55, -0.13))
-fig.text(0.5, 1.02, "Each model minus its validation-selected single encoder",
+fig.text(0.5, 1.02, "Each model minus the top encoder on validation data",
          ha="center", fontsize=8, color=INK2)
 save(fig, "newton_anchor_attention")
 
@@ -279,10 +280,10 @@ save(fig, "newton_ernie_swaps")
 
 # ------------------------------------------------------------------ 6. partner panel
 arms = [("cross_attention", "cross-attention", True), ("bilinear", "bilinear", True),
-        ("concat", "concatenation", True), ("interleaved_mamba", "interleaved Mamba", True),
+        ("concat", "concatenation", True), ("interleaved_mamba", "Interleaved Mamba", True),
         ("left_only", "RNA only", False), ("right_only", "protein only", False)]
-splits = [("held_out_both", "(a) Dual-disjoint"), ("held_out_left", "(b) RNA-disjoint"),
-          ("held_out_right", "(c) Protein-disjoint")]
+splits = [("held_out_both", "(a) Both held out"), ("held_out_left", "(b) RNA held out"),
+          ("held_out_right", "(c) Protein held out")]
 fig, axes = plt.subplots(1, 3, figsize=(7.4, 2.6), sharey=True, gridspec_kw={"wspace": 0.1})
 for ax, (split, title) in zip(axes, splits):
     degree = None
@@ -292,7 +293,7 @@ for ax, (split, title) in zip(axes, splits):
         degree = d["controls"]["degree"]["auroc"]
         ax.barh(y, auc - 0.4, left=0.4, height=0.62, color=PAIR if pair else SINGLE)
         ax.text(auc + 0.006, y, f"{auc:.3f}", fontsize=7, color=INK2, va="center")
-    ax.axvline(degree, color=PROT, lw=1.2, ls="--", zorder=3)
+    ax.axvline(degree, color=BASELINE, lw=1.2, ls="--", zorder=3)
     ax.text(degree, -0.85, f"counting partners\n{degree:.3f}", fontsize=6.5, color=INK2,
             ha="center", va="bottom")
     rows_axis(ax, [a[1] for a in arms])
@@ -305,7 +306,7 @@ for ax, (split, title) in zip(axes, splits):
     ax.grid(axis="x")
     ax.set_axisbelow(True)
 fig.legend(handles=[Patch(color=PAIR, label="reads both molecules"), Patch(color=SINGLE, label="reads one molecule"),
-                    Line2D([], [], color=PROT, ls="--", label="degree baseline, reads no sequence")],
+                    Line2D([], [], color=BASELINE, ls="--", label="degree baseline, reads no sequence")],
            loc="lower center", ncol=3, fontsize=7, bbox_to_anchor=(0.5, -0.12))
 save(fig, "partner_panel_rpi2241")
 
@@ -383,7 +384,7 @@ for ax, (split, title) in zip(axes, splits):
         ax.barh(y, scores.mean() - 0.4, left=0.4, height=0.62, color=PAIR if pair else SINGLE)
         ax.plot(scores, [y] * 3, "o", ms=2.6, mfc=SURFACE, mec=INK2, mew=0.6, zorder=4)
         ax.text(scores.max() + 0.014, y, f"{scores.mean():.3f}", fontsize=7, color=INK2, va="center")
-    ax.axvline(degree, color=PROT, lw=1.2, ls="--", zorder=3)
+    ax.axvline(degree, color=BASELINE, lw=1.2, ls="--", zorder=3)
     near_right = degree > 0.7
     ax.text(degree + (-0.012 if near_right else 0.012), -0.85, f"counting partners\n{degree:.3f}",
             fontsize=6.5, color=INK2, ha="right" if near_right else "left", va="bottom")
@@ -399,7 +400,7 @@ for ax, (split, title) in zip(axes, splits):
 fig.legend(handles=[Patch(color=PAIR, label="reads both molecules, three-seed mean"),
                     Patch(color=SINGLE, label="reads one molecule"),
                     Line2D([], [], marker="o", ls="", ms=2.6, mfc=SURFACE, mec=INK2, mew=0.6, label="one seed"),
-                    Line2D([], [], color=PROT, ls="--", label="degree baseline, reads no sequence")],
+                    Line2D([], [], color=BASELINE, ls="--", label="degree baseline, reads no sequence")],
            loc="lower center", ncol=4, fontsize=7, bbox_to_anchor=(0.5, -0.12))
 save(fig, "partner_panel_rpi2241_newton")
 print("wrote eight figures to", OUT)

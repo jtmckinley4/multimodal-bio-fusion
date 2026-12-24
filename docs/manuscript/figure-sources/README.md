@@ -2,6 +2,20 @@
 
 This folder holds manuscript figures in [early-paper-figures/](early-paper-figures/) as vector PDFs for Overleaf and PNGs for slides. Its retained values and plotting scripts are separate from the [saved notebook figure bundles](../../figures/README.md). The six numbered figures omit embedded titles and captions in the manuscript versions; LaTeX supplies the captions, and larger type supports reading at page text width.
 
+## Color and comparison conventions
+
+Use [figure_style.py](figure_style.py) for both progress reports. Label each series or panel so the reader can interpret it without color.
+
+| What the figure compares | How to read it |
+| --- | --- |
+| Biological inputs | DNA blue `#2A78D6`, RNA green `#1BAF7A`, protein orange `#EB6834`. |
+| Fusion methods | Concatenation charcoal `#52514E`, MIL gated fusion gold `#C98A12`, cross-attention purple `#7A4FB5`. Use distinct marker shapes or direct labels. |
+| Partner inputs | Light gray bars show one partner and charcoal bars show both. The dashed line marks the baseline that uses training interaction counts. |
+| Continuous measurements | Use light to dark slate for increasing agreement. Center signed gains at zero, with burgundy for negative values and teal for positive values. Share the scale across comparable panels. |
+| Paired differences | Name the reference and the metric. Draw the interval through the estimate and mark zero. A filled point excludes zero and an open point includes zero. In decision grids, pale blue means entirely above zero, peach entirely below and gray includes zero. |
+
+In score plots that compare models directly, the open point can instead denote the reference model. Label that distinction in the legend. Keep Mina’s red and blue comments and the team's green revisions separate from the data legends.
+
 ## Paper figures
 
 The catalog covers the six numbered Stage 1 figures and fifteen additional analysis or conceptual figures, using the retained pair tables, values recorded in the manuscript and earlier project plans. **Historical plan** entries describe the plans drawn in those images, not current completion or scheduling. Use the [Stage 4 investigation and proposals](../../../Code/stage4/README.md) for the current direction and the [planning route](../../README.md#follow-the-research-plan) for task status.

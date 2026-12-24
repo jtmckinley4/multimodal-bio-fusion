@@ -21,6 +21,7 @@ E. coli values are already accuracy percentage points in the reports.
 Set SLIDE_BG=#f6f5f4 to render on the deck's canvas color instead of the manuscript's.
 """
 import glob
+from report_keys import fusion_comparison_key
 import json
 import os
 import sys
@@ -31,11 +32,12 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch, Rectangle
 
-DNA, RNA, PROT = "#2a78d6", "#1baf7a", "#eb6834"
-CROSS, GATED = "#7a4fb5", "#c98a12"
-INK, INK2, MUTED = "#0b0b0b", "#52514e", "#898781"
-GRID, AXIS, SURFACE = "#e1e0d9", "#c3c2b7", os.environ.get("SLIDE_BG", "#fcfcfb")
-WIN, LOSS, TIE = "#cfe1f5", "#f7d6c6", "#f1f0ec"
+from figure_style import DNA, RNA, PROT
+from figure_style import CROSS, GATED
+from figure_style import INK, INK2, MUTED
+from figure_style import GRID, AXIS, SURFACE
+SURFACE = os.environ.get("SLIDE_BG", SURFACE)
+from figure_style import WIN, LOSS, TIE
 plt.rcParams.update({
     "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
     "font.family": "sans-serif", "font.sans-serif": ["DejaVu Sans"], "font.size": 8,
@@ -88,7 +90,7 @@ fig, axes = plt.subplots(1, 4, figsize=(7.6, 2.35), gridspec_kw={"wspace": 0.16}
 fig.subplots_adjust(left=0.165, right=0.99, top=0.80, bottom=0.27)
 ROWS = [(0, "seed 0"), (1, "seed 1"), (2, "seed 2"), (None, "three-seed mean")]
 for ax, (b, k, h, title, unit) in zip(axes, FOUR):
-    comp = f"{h} vs validation-selected single"
+    comp = fusion_comparison_key(h)
     for yi, (s, _) in enumerate(ROWS[::-1]):
         r = mean[(b, k, comp)] if s is None else seed[(b, k, comp, s)]
         res = verdict(r) != "tie"
@@ -125,7 +127,7 @@ def panel_grid(ax, big=1.0):
         for bi, (b, _, _) in enumerate(BENCH):
             for hi, (h, _) in enumerate(HEADS):
                 x = bi * 3 + hi + bi * 0.35
-                r = mean[(b, k, f"{h} vs validation-selected single")]
+                r = mean[(b, k, fusion_comparison_key(h))]
                 v = verdict(r)
                 ax.add_patch(Rectangle((x, y), 1, 1, facecolor={"ahead": WIN, "behind": LOSS, "tie": TIE}[v],
                                        edgecolor=SURFACE, lw=1.6))

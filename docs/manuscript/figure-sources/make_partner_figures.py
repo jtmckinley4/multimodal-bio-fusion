@@ -18,8 +18,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
 
-INK, INK2, MUTED = "#0b0b0b", "#52514e", "#898781"
-GRID, AXIS = "#e1e0d9", "#c3c2b7"
+from figure_style import INK, INK2, MUTED
+from figure_style import GRID, AXIS
 SURFACE = os.environ.get("SLIDE_BG", "#fcfcfb")
 # A deck slide carries its own footnote, and the figure's own caption is unreadable at
 # slide size, so it is written only for the manuscript rendering.
@@ -158,7 +158,7 @@ def splits():
     ax2.set_xlim(0, 0.62)
     ax2.set_xticks([0, 0.2, 0.4, 0.6])
     ax2.xaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
-    ax2.set_xlabel("pairs discarded to keep both sides disjoint", fontsize=8, color=INK2)
+    ax2.set_xlabel("pairs excluded to hold out both partners", fontsize=8, color=INK2)
     frame(ax2, grid_axis="x")
 
     if CAPTION:

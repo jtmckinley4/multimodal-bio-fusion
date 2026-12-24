@@ -18,10 +18,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import FancyArrowPatch
 
-INK, INK2, MUTED = "#0b0b0b", "#52514e", "#898781"
-GRID, AXIS, SURFACE = "#e1e0d9", "#c3c2b7", "#fcfcfb"
+from figure_style import INK, INK2, MUTED
+from figure_style import GRID, AXIS, SURFACE
 PUB = "#b3b1a8"
-WIN = "#2a78d6"
+from figure_style import ABOVE_ZERO as WIN
 plt.rcParams.update({
     "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
     "font.family": "sans-serif", "font.sans-serif": ["DejaVu Sans"], "font.size": 8,
@@ -47,7 +47,7 @@ ROWS = [
     ("mRNA stability, published split",   "RNA-FM",  0.552, "concatenation",   0.558,  0.007, -0.006, 0.019, False, ""),
     ("mRNA stability, unseen sequences",  "RNA-FM",  0.319, "concatenation",   0.359,  0.040, -0.003, 0.083, False, ""),
     ("E. coli, the paper's encoders",     "ESM-2",   0.517, "concatenation",   0.587,  0.069,  0.042, 0.096, True,  "accuracy"),
-    ("E. coli, mRNA-FM in the RNA slot",  "mRNA-FM", 0.587, "concatenation",   0.590,  0.003, -0.029, 0.037, False, "accuracy"),
+    ("E. coli, mRNA-FM replaces RNA-FM",  "mRNA-FM", 0.587, "concatenation",   0.590,  0.003, -0.029, 0.037, False, "accuracy"),
     ("GTEx, three different molecules",   "RNA",     0.452, "DNA + RNA + protein", 0.499, 0.047, 0.027, 0.069, True, ""),
 ]
 n = len(ROWS)
@@ -85,7 +85,7 @@ ax.text(0.02, 6.62, "inputs derived from one supplied sequence", fontsize=6.3 * 
 ax.text(0.02, 0.5 - 0.95, "three different molecules, no codon grid", fontsize=6.3 * F, color=MUTED, va="bottom")
 ax.set_ylim(-1.1, n + 0.15)
 # legend, figure level
-h1 = ax.scatter([], [], s=44, facecolor=SURFACE, edgecolor=INK, lw=1.3, label="validation-selected single")
+h1 = ax.scatter([], [], s=44, facecolor=SURFACE, edgecolor=INK, lw=1.3, label="encoder chosen on validation data")
 h2 = ax.scatter([], [], s=44, color=INK, label="fusion model")
 h3 = ax.scatter([], [], s=44, color=WIN, label="fusion model, interval above zero")
 fig.legend(handles=[h1, h2, h3], loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3, handletextpad=0.3, columnspacing=1.6, fontsize=6.8 * F)
@@ -93,10 +93,10 @@ fig.legend(handles=[h1, h2, h3], loc="lower center", bbox_to_anchor=(0.5, 1.0), 
 ya, yb = y[4], y[5]
 ax.add_patch(FancyArrowPatch((0.517, ya - 0.28), (0.587, yb + 0.28), arrowstyle="-|>", mutation_scale=8,
                              color=MUTED, lw=0.9, connectionstyle="arc3,rad=-0.3", zorder=4))
-ax.text(0.02, (ya + yb) / 2, "Selected single:\nESM-2 to mRNA-FM,\n+7.0 pp", ha="left", va="center", fontsize=6.0 * F, color=MUTED, linespacing=1.2)
+ax.text(0.02, (ya + yb) / 2, "Reference:\nESM-2 to mRNA-FM,\n+7.0 pp", ha="left", va="center", fontsize=6.0 * F, color=MUTED, linespacing=1.2)
 
 # ---------------------------------------------------------------- (b) the difference
-bx.set_title("b   Fusion minus selected single, 95% interval")
+bx.set_title("b   Fusion minus the reference, 95% interval")
 bx.axvline(0, color=INK2, lw=0.9)
 for yi, (lab, sn, sv, fn, fv, d, lo, hi, res, met) in zip(y, ROWS):
     bx.plot([lo, hi], [yi, yi], color=WIN if res else INK, lw=1.4, zorder=2)
@@ -118,7 +118,7 @@ bx.axhline(0.5, color=AXIS, lw=0.8, ls=(0, (3, 2)))
 bx.set_ylim(-1.1, n + 0.15)
 
 if not SLIDE:
-    fig.text(0.01, -0.03, "Displayed fusion models and validation-selected single-encoder references; paired bootstrap, "
+    fig.text(0.01, -0.03, "Displayed fusion models and references chosen on validation data; paired bootstrap, "
              "4,000 draws, seeds averaged inside each draw, repeated sequences resampled together. GTEx: IsoFormer's aggregator, one seed.",
              fontsize=6.3 * F, color=MUTED, va="top")
 name = "fusion_vs_single_slide" if SLIDE else "fusion_vs_single"
