@@ -30,7 +30,7 @@ export NUMEXPR_NUM_THREADS="$OPENBLAS_NUM_THREADS"
 printf 'Using Python: %s on %s\n' "$(command -v python)" "$(hostname)"
 python -m pip freeze > "${ARCC_RESULTS_ROOT:-outputs}/logs/environment-${SLURM_JOB_ID}.txt"
 # A job array with no arguments trains the batches.tsv row its task index names.
-if [[ -n "${SLURM_ARRAY_TASK_ID:-}" && ( $# -eq 0 || ( $# -eq 1 && "$1" == --projection-widths ) ) ]]; then
+if [[ -n "${SLURM_ARRAY_TASK_ID:-}" && ( $# -eq 0 || ( $# -eq 1 && ( "$1" == --projection-widths || "$1" == --mamba-sweep ) ) ) ]]; then
     set -- --batch "$SLURM_ARRAY_TASK_ID" "$@"
 fi
 python -B -u run_fusion_variants.py --cache-root "$ARCC_CACHE_ROOT" \
