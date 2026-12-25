@@ -161,7 +161,7 @@ class PairTablesNewtonTests(unittest.TestCase):
 
         fixture_paths = [
             *prepare.SHARED, *(prepare.RECIPE + item for item in prepare.RUNTIME),
-            "execution/arcc/requirements.txt",
+            "execution/arcc/requirements.txt", "execution/arcc/newton_layout.py",
             "Code/stage4/partner_tasks.ipynb",
             "Code/stage4/data/pairs/dapseq/pairs.csv",
             "Code/stage4/results/partner_tasks/dapseq/held_out_both/concat__seed0.json",
@@ -170,7 +170,7 @@ class PairTablesNewtonTests(unittest.TestCase):
             file = source / relative
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_text(f"Invented fixture for {relative}", encoding="utf-8")
-        copied = [prepare.RECIPE + name
+        copied = ["execution/arcc/newton_layout.py"] + [prepare.RECIPE + name
                   for name in ("run_pair_tables.py", "benchmark_kiba.py", "batches.tsv",
                                "input-identity.json")]
         if real_sources:
@@ -187,7 +187,7 @@ class PairTablesNewtonTests(unittest.TestCase):
         prepare, source, target = self.prepared_fixture()
         destinations = {path.relative_to(target).as_posix()
                         for path in target.rglob("*") if path.is_file()}
-        self.assertEqual(destinations, {*prepare.SHARED, *prepare.RUNTIME, "requirements.txt",
+        self.assertEqual(destinations, {*prepare.SHARED, *prepare.RUNTIME, "requirements.txt", "newton_layout.py",
                                         "source-snapshot.json"})
         with (
             patch("builtins.__import__", side_effect=source_only_import),

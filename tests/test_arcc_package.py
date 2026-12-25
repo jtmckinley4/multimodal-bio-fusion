@@ -47,6 +47,7 @@ class ArccPackageTests(unittest.TestCase):
             write(self.source / relative, b'"""Invented shared execution source."""\n')
         for name in prepare.RUNTIME_FILES:
             write(self.source / "execution/arcc/encoder_swaps" / name, ("runtime fixture: " + name + "\n").encode())
+        write(self.source / "execution/arcc/newton_layout.py", b"# layout")
         write(self.source / "execution/arcc/requirements.txt", b"numpy==1.2.3\n")
         for name in prepare.RUNTIME_TESTS:
             write(self.source / "tests" / name, ("synthetic test fixture: " + name + "\n").encode())
@@ -163,6 +164,7 @@ class ArccPackageTests(unittest.TestCase):
         plan = self.plan()
         runtime = [item for item in plan["files"] if item["role"] == "execution_runtime"]
         expected = {name: "execution/arcc/encoder_swaps/" + name for name in prepare.RUNTIME_FILES}
+        expected["newton_layout.py"] = "execution/arcc/newton_layout.py"
         expected["requirements.txt"] = "execution/arcc/requirements.txt"
         self.assertEqual({item["destination"]: item["source"] for item in runtime}, expected)
         prepare.write_package(plan, self.destination)

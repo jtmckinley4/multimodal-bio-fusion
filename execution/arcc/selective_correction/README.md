@@ -14,18 +14,19 @@ This local implementation follows Mina's December 18 revision of *Selective Resi
 Prepare two fresh folders from the repository root. Only RegBN needs [the pinned authors' implementation](https://github.com/mogvision/regbn/tree/38db2fa7abb8269f64b0001a087a334e05f7de0f). Its package includes the source and notices for offline use. The adapter checks both Python files.
 
 ```powershell
-python -B execution/arcc/selective_correction/prepare.py "../ARCC Selective Correction Newton" --workspace selective-correction
+python -B execution/arcc/selective_correction/prepare.py "../ARCC Selective Correction Newton" --workspace selective-correction --central
 python -B execution/arcc/selective_correction/prepare.py "../ARCC RegBN Newton" --workspace regbn --regbn "<RegBN checkout>"
 ```
 
-Upload the contents in binary mode to separate folders under `~/multi-modal-fusion/` named `selective-correction` and `regbn`. Keep each package's `workspace.txt` and `SHA256SUMS` at its root. From each root, `sbatch execution/arcc/selective_correction/check_inputs.sbatch` checks the coding and RPI2241 inputs and builds the requested models without fitting. Set `ARCC_CACHE_ROOT` and `ARCC_PAIR_CACHE_ROOT` if the shared coding and pair caches have moved. Check the job's output and errors under `outputs/logs/`. The checks cover uniform blocks and sequence means. Transcript regions, motif boundaries and fixed RegBN grids require separate checks.
+Upload in binary mode under `~/multi-modal-fusion/`. Selective correction uses `execution/selective-correction/` and writes to `results/selective-correction/`. RegBN still uses `regbn/` and writes to `regbn/outputs/`. Keep each package's `workspace.txt` and `SHA256SUMS` at its root. Omit `--central` only for a standalone selective correction package.
 
-For individual cases on an allocated GPU, use the existing biofusion-arcc environment. The supplied `pilot.sbatch` takes the same case and arguments as the runner. Its default action checks inputs. It uses the array task ID as the seed, defaulting to 0. Supply only seeds 0, 1 and 2. No array or follow-up starts on its own.
+From the selective correction root, preview inputs with `python3 -B newton_layout.py`. From either package root, `sbatch execution/arcc/selective_correction/check_inputs.sbatch` checks the coding and RPI2241 inputs and builds the requested models without fitting. Check `logs/` under the corresponding results directory. The checks cover uniform blocks and sequence means. Transcript regions, motif boundaries and fixed RegBN grids require separate checks.
+
+For individual selective correction cases on an allocated GPU, use the existing biofusion-arcc environment. The supplied `pilot.sbatch` takes the same case and arguments as the runner. Its default action checks inputs. It uses the array task ID as the seed, defaulting to 0. Supply only seeds 0, 1 and 2. No array or follow-up starts on its own.
 
 ```bash
 sha256sum --check --quiet SHA256SUMS
 python -B execution/arcc/selective_correction/run.py ecoli-protein \
-  --cache "$HOME/multi-modal-fusion/encoder-swaps/Code/stage3/embeddings" \
   --action check --arms T0 T1 T2 T3 T4 T5
 ```
 
@@ -39,10 +40,12 @@ Use `--action test` only after selection. It reloads the saved weights and valid
 
 | Workspace | Output folder | Comparison |
 | --- | --- | --- |
-| selective-correction | `outputs/stage0/` | T0–T5 |
-| selective-correction | `outputs/selective-attention/` | Coding and partner feature corrections using P1 |
-| selective-correction | `outputs/partitioning/` | Transcript studies and alternative partitions. Pass `--out outputs/partitioning` for their matched coding or partner P1 control. |
+| selective-correction | `../../results/selective-correction/stage0/` | T0–T5 |
+| selective-correction | `../../results/selective-correction/selective-attention/` | Coding and partner feature corrections using P1 |
+| selective-correction | `../../results/selective-correction/partitioning/` | Transcript studies and alternative partitions. Pass `--out ../../results/selective-correction/partitioning` for their matched coding or partner P1 control. |
 | regbn | `outputs/regbn/` | R0–R3 |
+
+The upload manifest covers every packaged file. Fit compatibility checks cover the runner and shared Python code except the [notebook display helper](../../../Code/shared_code/notebook.py). Keep earlier packages for their own weights and checkpoints because the fingerprint changed.
 
 Return JSON files preserving case, policy and seed folders. Set the notebook results root to the downloaded study folder. Keep different settings in separate folders with `--out`. The checkout and older combined packages retain `outputs/selective/`. The notebooks default to validation and check row order, labels, groups and scores.
 

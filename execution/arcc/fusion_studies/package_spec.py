@@ -31,6 +31,7 @@ def inventory(root):
             pairs[path.relative_to(root).as_posix()] = path.name
     pairs["execution/arcc/fusion_studies/README.md"] = "README.md"
     pairs["execution/arcc/requirements.txt"] = "requirements.txt"
+    pairs["execution/arcc/newton_layout.py"] = "newton_layout.py"
     pairs["execution/arcc/encoder_swaps/run_encoder_swaps.py"] = "arcc_execution_support.py"
     for name in TESTS:
         pairs[f"tests/{name}"] = f"tests/{name}"

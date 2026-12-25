@@ -147,9 +147,11 @@ Loading downloads missing checkpoints into the usual [Hugging Face user cache](h
 
 ### Reading implementation code
 
+In [Anchored selective correction](Code/stage4/anchored_selective_correction.ipynb), expand a source panel to read the shared code beside its equation. The [notebook helper](Code/shared_code/notebook.py) provides `show_code` for folded excerpts by default and complete definitions with `SHOW_IMPLEMENTATION = True`. Saved panels are snapshots. After editing shared code, restart the kernel, run Setup and rerun the affected source cells, then save the notebook. This refresh requires no training or evaluation.
+
 With `SHOW_IMPLEMENTATION = False`, the [stability notebook](Code/stage1/Stage1_stability.ipynb#Implementation-displays) skips its implementation appendix display, and the [GTEx notebook](Code/stage1/Stage1_gtex.ipynb#Implementation-displays) shows compact function links beside the methods. To see full source in either notebook, set the switch to `True`, run the settings cell, and run the relevant display cell. These cells read the current source without running the analyses. Use the saved-result records to identify the code that produced a result.
 
-After editing the helper, reload `shared_code.notebook` and reimport `show_source`, or restart and rerun Setup. The [helper](Code/shared_code/notebook.py) retains full listings by default when `full` is omitted. Links assume a stage-folder notebook; use the displayed function and line number if a viewer does not jump to the line.
+When called without `full`, `show_source` displays complete definitions and `show_code` displays collapsed source panels. Both assume a notebook in a stage folder for relative links. Use the displayed function and line number if the viewer does not jump to the line.
 
 ### Interpreting loading messages
 

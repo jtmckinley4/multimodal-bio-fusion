@@ -137,6 +137,51 @@ def compare(
     return list(rows.values())
 
 
+def verify_cutoff(fit):
+    """Reconstruct the selected validation cutoff without invoking the Torch calibrator."""
+    if fit["split"] != "val" or fit["arm"] not in ("T3", "T4"):
+        raise ValueError("Use the T3 or T4 validation record only")
+    selected = fit["best_epoch"]
+    history = fit["history"]
+    if selected != max(range(len(history)), key=lambda i: history[i]["validation"]):
+        raise ValueError("Selected epoch differs from the first maximum validation score")
+    epoch = history[selected]
+    if "validation_margins" not in epoch:
+        return {"Status": "Margins not recorded"}
+    margins = np.asarray(epoch["validation_margins"], dtype=np.float64)
+    rate = epoch["expected_validation_null"]
+    routes = fit["result"]["routes"]
+    n = sum(map(len, routes))
+    if not n or margins.shape != (n,) or not np.isfinite(margins).all() or not 0 <= rate <= 1:
+        raise ValueError("Invalid calibration target or validation margins")
+
+    # Earlier records can verify the rank only against the recorded target.
+    verified_rate = None
+    if "validation_null_probabilities" in epoch:
+        probs = np.asarray(epoch["validation_null_probabilities"], dtype=np.float64)
+        if probs.shape != (n,) or not np.all((0 <= probs) & (probs <= 1)):
+            raise ValueError("Invalid validation NULL probabilities")
+        verified_rate = float(probs.mean())
+        if not np.isclose(verified_rate, rate, rtol=1e-12, atol=0):
+            raise ValueError("Validation NULL probabilities disagree with the saved target")
+
+    # Use the recorded rate for the exact rank at integer boundaries, where
+    # NumPy and Python can differ in the final bit of their sums.
+    # Select the order statistic directly. A zero target uses the same float32
+    # subtraction as the stored model buffer, with no rank to select.
+    rank = int(np.ceil(n * rate))
+    cutoff = float(np.partition(margins, rank - 1)[rank - 1] if rank else
+                   np.float32(margins.min()) - np.float32(1))
+    if cutoff != fit["offset"]:
+        raise ValueError(f"Reconstructed cutoff {cutoff} differs from saved {fit['offset']}")
+    return {
+        "Status": "Verified" if verified_rate is not None else "Cutoff only",
+        "Epoch": selected + 1, "Blocks": n, "Target": rate, "Recomputed target": verified_rate,
+        "Rank": rank or "Below minimum", "Recomputed": cutoff, "Saved": fit["offset"],
+        "At or below cutoff": int(np.count_nonzero(margins <= cutoff)),
+    }
+
+
 def diagnostics(fits):
     """Route counts and budget by modality and candidate count, plus cross-seed agreement."""
     result = []

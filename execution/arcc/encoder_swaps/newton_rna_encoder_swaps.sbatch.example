@@ -51,5 +51,5 @@ module load "$ARCC_ANACONDA_MODULE"
 source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate "$ARCC_CONDA_ENV"
 python -B run_encoder_swaps.py --verify-only
-python -m pip freeze > "outputs/rna_encoder_swaps/logs/environment-${SLURM_JOB_ID}.txt"
+python -m pip freeze > "${ARCC_RESULTS_ROOT:-outputs/rna_encoder_swaps}/logs/environment-${SLURM_JOB_ID}.txt"
 exec python -u -B run_encoder_swaps.py "${arguments[@]}"

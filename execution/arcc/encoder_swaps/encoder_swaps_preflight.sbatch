@@ -29,7 +29,7 @@ printf 'Using Python: %s\n' "$(command -v python)"
 
 # Verify the prepared file hashes before inspecting the allocated GPU.
 python -u run_encoder_swaps.py --verify-only
-ARCC_OUTPUT_ROOT="${ARCC_OUTPUT_ROOT:-$ARCC_PROJECT_ROOT/outputs}"
+ARCC_OUTPUT_ROOT="${ARCC_OUTPUT_ROOT:-${ARCC_RESULTS_ROOT:-$ARCC_PROJECT_ROOT/outputs}}"
 [[ -d "$ARCC_OUTPUT_ROOT/logs" ]] || {
     echo "Prepare the selected output root's logs directory before submission." >&2; exit 2;
 }

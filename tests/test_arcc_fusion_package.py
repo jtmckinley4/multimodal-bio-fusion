@@ -32,7 +32,7 @@ class PackageInventoryTests(unittest.TestCase):
                   "execution/arcc/fusion_studies/batches.tsv",
                   "execution/arcc/fusion_studies/fusion_studies_preflight.sbatch",
                   "execution/arcc/fusion_studies/README.md",
-                  "execution/arcc/requirements.txt",
+                  "execution/arcc/requirements.txt", "execution/arcc/newton_layout.py",
                   "execution/arcc/fusion_studies/run_fusion_study.py",
                   "Code/stage3/embeddings/cache.npz", "datasets/source.parquet"]
         for name in names:

@@ -243,6 +243,8 @@ def main(argv=None):
     parser.add_argument("--output-root", type=Path)
     parser.add_argument("--expected-gpu", default=os.environ.get("ARCC_EXPECTED_GPU", ""))
     args = parser.parse_args(argv)
+    if not args.verify_only and args.cache_root is None and "ARCC_LAYOUT_ROOT" in os.environ:
+        args.cache_root = Path(os.environ["ARCC_CACHE_ROOT"])
     snapshot, files = verify_package()
     if args.verify_only:
         if args.kernel:
@@ -261,7 +263,7 @@ def main(argv=None):
             parser.error("Newton trains the full panel on CUDA. Use --purpose local_pilot for one fit.")
         if not os.environ.get("SLURM_JOB_ID") or not args.expected_gpu.strip():
             parser.error("Training requires an allocated Slurm job and an explicit --expected-gpu.")
-    default_output = WORKSPACE / "outputs"
+    default_output = support.newton_outputs(WORKSPACE)
     if local_pilot:
         default_output = WORKSPACE / "pilot_outputs" / args.device
     output = (args.output_root or default_output).expanduser().resolve()
@@ -328,4 +330,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    if (WORKSPACE / "newton_layout.py").is_file():
+        from newton_layout import activate
+        activate(WORKSPACE)
     main()

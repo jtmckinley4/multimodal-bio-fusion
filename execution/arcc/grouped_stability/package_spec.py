@@ -33,6 +33,7 @@ SUPPORT = {
     "execution/arcc/encoder_swaps/package_spec.py": "arcc_package_support.py",
     "execution/arcc/encoder_swaps/run_encoder_swaps.py": "arcc_execution_support.py",
     "execution/arcc/requirements.txt": "requirements.txt",
+    "execution/arcc/newton_layout.py": "newton_layout.py",
 }
 
 

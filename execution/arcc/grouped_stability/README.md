@@ -1,5 +1,7 @@
 # Run grouped stability
 
+For a workspace under `execution/`, use the [migrated package arguments and paths](../README.md#use-shared-inputs-and-separate-results). The standalone examples below use the earlier directory layout.
+
 This comparison measures how well predictors generalize to mRNA sequences they did not train on. All rows with the same nucleotide sequence stay in one partition, even if their measured values differ. The three training seeds share that split, with 12 fits per seed. [Grouped-stability notebook](../../../Code/stage4/grouped_stability.ipynb)
 
 [Review the 36 completed fits](#review-saved-results) · [Run one fit locally](#run-one-fit-locally) · [Run or resume on Newton](#run-or-resume-on-newton) · [Update an existing workspace](#update-an-existing-workspace)

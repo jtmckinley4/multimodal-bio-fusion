@@ -191,31 +191,31 @@ class Fusion(nn.Module):
             for m, x in row.items()
         }
 
-    def _choose(self, scores, raw, tau):
+    def _choose(self, partner, null_raw, tau):
         """Return one row per query block, with NULL first, then J partner blocks.
 
         Training samples a hard route with a differentiable approximation
         for the backward pass. Inference takes the largest adjusted score.
         """
-        scores, raw = scores.float(), raw.float()
-        j = scores.size(1)
+        partner, null_raw = partner.float(), null_raw.float()
+        J = partner.size(1)
         if self.arm == "Dgate":
             # Factor interaction propensity out of the conditional partner distribution.
-            raw = raw + scores.logsumexp(1)
+            null_raw = null_raw + partner.logsumexp(1)
         elif self.training:
             # With J equal-scoring partners and the same raw NULL score,
             # adding log(J) gives NULL half the probability, even as J grows.
-            raw = raw + math.log(j)
-        logits = torch.cat([raw[:, None], scores], 1)
+            null_raw = null_raw + math.log(J)
+        logits = torch.cat([null_raw[:, None], partner], 1)
         if self.training:
             if self.arm != "D2":
                 return F.gumbel_softmax(logits, tau=tau, hard=True, dim=-1)
             noisy = logits - torch.empty_like(logits).exponential_().log()
             soft = (noisy / tau).softmax(1)
-            hard = F.one_hot(noisy.argmax(1), j + 1).to(soft)
-            if self.arm == "D2" and j > 1:
+            hard = F.one_hot(noisy.argmax(1), J + 1).to(soft)
+            if self.arm == "D2" and J > 1:
                 second = noisy[:, 1:].topk(2).indices[:, 1]
-                other = F.one_hot(second + 1, j + 1).to(soft)
+                other = F.one_hot(second + 1, J + 1).to(soft)
                 hard = torch.where(hard[:, :1].bool(), hard, (hard + other) / 2)
             return hard + (soft - soft.detach())
         if self.arm != "D2":
@@ -223,10 +223,10 @@ class Fusion(nn.Module):
             # make a routing failure look like no benefit from fusion.
             # Match the reference argmax, including NULL and partner ties.
             logits[:, 0] += self.offset
-            return F.one_hot(logits.argmax(1), j + 1).to(scores)
-        active = (scores.amax(1) - raw) > self.offset
-        count = min(j, 2 if self.arm == "D2" else 1)
-        idx = scores.topk(count).indices
+            return F.one_hot(logits.argmax(1), J + 1).to(partner)
+        active = (partner.amax(1) - null_raw) > self.offset
+        count = min(J, 2 if self.arm == "D2" else 1)
+        idx = partner.topk(count).indices
         weights = torch.zeros_like(logits)
         weights[:, 0] = (~active).float()
         weights.scatter_(1, idx + 1, active[:, None].expand_as(idx).float() / count)
@@ -240,7 +240,7 @@ class Fusion(nn.Module):
         zero forward weight can still have a nonzero derivative.
         """
         q, mask = padded[m]
-        delta = None
+        correction = None
         start = 0
         for n in partners:
             kv, valid = padded[n]
@@ -256,13 +256,14 @@ class Fusion(nn.Module):
                     continue
             y = self.attn[m + n](q[i], kv[j], mask[i], valid[j])
             scaled = y * w[i, j].reshape(-1, *([1] * (y.ndim - 1)))
-            if delta is None:
-                delta = scaled.new_zeros((len(q), *y.shape[1:]))
-            delta = delta.index_add(0, i, scaled)
-        return delta
+            if correction is None:
+                correction = scaled.new_zeros((len(q), *y.shape[1:]))
+            correction = correction.index_add(0, i, scaled)
+        return correction
 
     def transform(
-        self, z, spans, tau, rng, force_null=False, margins=None, null_mass=None
+        self, z, spans, tau, rng, force_null=False, margins=None, null_mass=None,
+        logj_null=None, trace=None,
     ):
         """Route one example. Calibration collects scores before any correction.
 
@@ -270,6 +271,8 @@ class Fusion(nn.Module):
         corresponding blocks across streams. A shared block index alone
         does not establish correspondence between two molecules.
         """
+        if trace is not None and (self.arm != "T3" or self.training or margins is not None or force_null):
+            raise ValueError("Inspect one T3 example during calibrated inference only")
         if force_null or self.arm in ("A0", "A1", "T0", "T1"):
             return z, []
         if self.arm == "A2":
@@ -294,6 +297,8 @@ class Fusion(nn.Module):
             values, valid = padded[m] = pad(parts)
             if hasattr(self, "project"):
                 u = self.project[m](values)
+                if trace is not None:
+                    trace.setdefault("projected", {})[m] = u.detach()
                 # [blocks, 2 * router width]. Padding adds zero to the sum
                 # but could win the maximum when every real value is negative.
                 summary[m] = torch.cat(
@@ -307,17 +312,17 @@ class Fusion(nn.Module):
         for m in self.queries:
             partners = [n for n in self.mods if n != m]
             candidates = [(n, j) for n in partners for j in range(len(sizes[n]))]
-            k, j = len(sizes[m]), len(candidates)
+            K, J = len(sizes[m]), len(candidates)
             x, mask = padded[m]
-            weights = x.new_zeros(k, j)
+            weights = x.new_zeros(K, J)
             if self.arm in ("B", "T2", "T5"):
                 # T5 keeps the blocks but averages over every partner
                 # instead of learning which block to consult.
-                weights.fill_(1 / j)
+                weights.fill_(1 / J)
             elif self.arm == "C":
                 if any(spans[n] != spans[m] for n in partners):
                     raise ValueError("C requires corresponding boundaries")
-                weights = torch.eye(k, device=x.device).repeat(1, len(partners)) / len(
+                weights = torch.eye(K, device=x.device).repeat(1, len(partners)) / len(
                     partners
                 )
             elif self.arm == "E":
@@ -326,48 +331,58 @@ class Fusion(nn.Module):
                 rates = self.random_rates[m]
                 keys = ["NULL", *partners]
                 for i, n in enumerate(
-                    rng.choices(keys, [rates.get(a, 0) for a in keys], k=k)
+                    rng.choices(keys, [rates.get(a, 0) for a in keys], k=K)
                 ):
                     if n != "NULL":
                         weights[
                             i, candidates.index((n, rng.randrange(len(sizes[n]))))
                         ] = 1
             else:
-                q = self.query(summary[m])
-                scores = (
-                    q
-                    @ self.key(torch.cat([summary[n] for n in partners])).T
-                    / math.sqrt(q.size(1))
-                )
-                raw = self.null(summary[m]).flatten()
+                # Each row scores one query block against all J candidates.
+                query = self.query(summary[m])
+                keys = self.key(torch.cat([summary[n] for n in partners]))
+                partner = query @ keys.T / math.sqrt(query.size(1))
+                null_raw = self.null(summary[m]).flatten()
                 if self.arm == "S":
                     # S exchanges summaries only. Can they replace attention
                     # over the individual tokens in the partner blocks?
-                    context = scores.softmax(1) @ torch.cat(
+                    context = partner.softmax(1) @ torch.cat(
                         [self.value[n](summary[n]) for n in partners]
                     )
                     fused = torch.cat(
                         [x, context[:, None].expand(-1, x.size(1), -1)], 2
                     )
-                    delta = raw.sigmoid()[:, None, None] * self.mlp[m](fused)
+                    correction = null_raw.sigmoid()[:, None, None] * self.mlp[m](fused)
                 elif margins is not None:
-                    adjust = scores.logsumexp(1) if self.arm == "Dgate" else 0
-                    margins.append((scores.amax(1) - (raw + adjust)).detach())
+                    adjust = partner.logsumexp(1) if self.arm == "Dgate" else 0
+                    margins.append((partner.amax(1) - (null_raw + adjust)).detach())
                     if null_mass is not None:
-                        correction = adjust if self.arm == "Dgate" else math.log(j)
-                        logits = torch.cat([(raw + correction)[:, None], scores], 1)
+                        null_adjustment = adjust if self.arm == "Dgate" else math.log(J)
+                        logits = torch.cat([(null_raw + null_adjustment)[:, None], partner], 1)
                         null_mass.append(logits.softmax(1)[:, 0].detach())
                     continue
                 else:
-                    weights = self._choose(scores, raw, tau)[:, 1:]
+                    if logj_null is not None:
+                        # Count hypothetical NULL wins on the same blocks, including ties.
+                        # Only the calibrated choice below drives the correction.
+                        logj_null.append((null_raw + math.log(J) >= partner.amax(1)).detach())
+                    # Drop the NULL column. A T3 row then sums to its binary gate g_k.
+                    weights = self._choose(partner, null_raw, tau)[:, 1:]
+                    if trace is not None:
+                        # Keep the actual forward values for one validation example.
+                        trace.update(summaries=summary, queries=query, keys=keys,
+                                     candidates=candidates, scores=partner, null=null_raw,
+                                     offset=float(self.offset))
             if self.arm != "S":
-                delta = self._attention(m, partners, padded, weights)
+                correction = self._attention(m, partners, padded, weights)
             if self.anchor:
                 # Average over all K queries. Averaging only accepted routes
                 # would amplify the remaining corrections as more queries decline.
-                result[m] = None if delta is None else delta.mean(0)
+                result[m] = None if correction is None else correction.mean(0)
+                if trace is not None:
+                    trace["corrections"] = correction
             else:
-                result[m] = z[m] if delta is None else z[m] + delta[mask]
+                result[m] = z[m] if correction is None else z[m] + correction[mask]
             if self.arm != "S":
                 routes = weights.detach().ne(0).cpu().tolist()
                 for i, active in enumerate(routes):
@@ -376,15 +391,15 @@ class Fusion(nn.Module):
                     cost = sizes[m][i] * sum(len(z[n]) for n in partners)
                     norm = (
                         x.new_zeros(())
-                        if delta is None
-                        else delta[i, : sizes[m][i]].detach().norm()
+                        if correction is None
+                        else correction[i, : sizes[m][i]].detach().norm()
                         if not self.anchor
-                        else delta[i].detach().norm()
+                        else correction[i].detach().norm()
                     )
                     stats.append(
                         (
                             m,
-                            j,
+                            J,
                             sizes[m][i],
                             selected,
                             budget,
@@ -400,8 +415,11 @@ class Fusion(nn.Module):
         return result, stats
 
     def forward(
-        self, rows, *, bases=None, partitions=None, tau=1.0, rng=None, force_null=False
+        self, rows, *, bases=None, partitions=None, tau=1.0, rng=None, force_null=False,
+        logj_null=None, trace=None,
     ):
+        if trace is not None and (len(rows) != 1 or torch.is_grad_enabled()):
+            raise ValueError("Inspect a single row with gradients disabled")
         values, diagnostics = [], []
         for i, row in enumerate(rows):
             z = self.normalize(row)
@@ -410,7 +428,8 @@ class Fusion(nn.Module):
                 if partitions is not None
                 else {m: partition(len(x), self.target) for m, x in z.items()}
             )
-            out, info = self.transform(z, spans, tau, rng, force_null)
+            out, info = self.transform(z, spans, tau, rng, force_null,
+                                       logj_null=logj_null, trace=trace)
             if self.anchor and self.arm != "T0":
                 if bases is None:
                     raise ValueError("Frozen predictions required")

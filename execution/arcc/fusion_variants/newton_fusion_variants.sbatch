@@ -28,7 +28,7 @@ export OMP_NUM_THREADS="$OPENBLAS_NUM_THREADS"
 export MKL_NUM_THREADS="$OPENBLAS_NUM_THREADS"
 export NUMEXPR_NUM_THREADS="$OPENBLAS_NUM_THREADS"
 printf 'Using Python: %s on %s\n' "$(command -v python)" "$(hostname)"
-python -m pip freeze > "outputs/logs/environment-${SLURM_JOB_ID}.txt"
+python -m pip freeze > "${ARCC_RESULTS_ROOT:-outputs}/logs/environment-${SLURM_JOB_ID}.txt"
 # A job array with no arguments trains the batches.tsv row its task index names.
 if [[ -n "${SLURM_ARRAY_TASK_ID:-}" && ( $# -eq 0 || ( $# -eq 1 && "$1" == --projection-widths ) ) ]]; then
     set -- --batch "$SLURM_ARRAY_TASK_ID" "$@"

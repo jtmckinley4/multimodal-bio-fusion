@@ -1,5 +1,7 @@
 # RPI2241 partner-task fits on Newton
 
+For a workspace under `execution/`, use the [migrated package arguments and paths](../README.md#use-shared-inputs-and-separate-results). The standalone examples below use the earlier directory layout.
+
 RPI2241 tests RNA–protein interactions under [Step 7 of Mina’s protocol](../../../Code/stage4/README.md#organize-the-preparation-notebooks-around-questions). This batch trains six models for each of three splits and three training seeds, giving **54 fits in nine training jobs**. Each job fits the six models for one split and seed. Julian’s earlier results stay in their own workspace. This batch uses the existing table, grouping, splits, architectures and training settings.
 
 Follow the [shared Newton guide](../README.md) for account access, binary file transfer, Conda, Slurm allocation and monitoring. This page gives the experiment-specific inputs and commands. The [partner-task notebook](../../../Code/stage4/partner_tasks.ipynb) explains the experiment; use the dedicated launcher below for this batch, rather than running its local continuation and analysis cells. Repository-relative links in a copied README refer to the maintained checkout.

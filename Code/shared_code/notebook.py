@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import inspect
+from html import escape
 from pathlib import Path
+from textwrap import dedent
 from urllib.parse import quote
 
 
@@ -41,3 +43,34 @@ def show_source(*objects, full=True):
             links.append(f"[`{name}` (line {line})](../shared_code/{quote(relative.as_posix())}#L{line})")
         text = "Implementation: " + ", ".join(links) if links else ""
     display(Markdown(text))
+
+
+def show_code(title, *sections, full=False):
+    """Display folded repository source in a Code/stage* notebook.
+
+    Pass functions, classes or (object, first prefix, last prefix) excerpts.
+    Prefixes match stripped lines inclusively. Full mode shows each complete
+    definition once. Reading source never calls the displayed functions.
+    """
+    from IPython.display import HTML, display
+
+    if full:
+        functions = [s[0] if isinstance(s, tuple) else s for s in sections]
+        return show_source(*dict.fromkeys(functions))
+
+    parts = []
+    for section in sections:
+        obj, start, stop = section if isinstance(section, tuple) else (section, None, None)
+        obj = inspect.unwrap(obj)
+        lines, line = inspect.getsourcelines(obj)
+        path = Path(inspect.getfile(obj)).resolve().relative_to(Path(__file__).resolve().parents[2])
+        if start is not None:
+            # Fail visibly if a refactor invalidates an excerpt boundary.
+            first, = [i for i, text in enumerate(lines) if text.strip().startswith(start)]
+            last, = [i for i, text in enumerate(lines) if i >= first and text.strip().startswith(stop)]
+            lines = lines[first:last + 1]
+            line += first
+        label = f"{path.name} · {obj.__qualname__} · lines {line}–{line + len(lines) - 1}"
+        parts.append(f'<a href="../../{quote(path.as_posix())}#L{line}">{escape(label)}</a>'
+                     f'<pre><code>{escape(dedent("".join(lines)).rstrip())}</code></pre>')
+    display(HTML(f"<details><summary>{escape(title)}</summary>{''.join(parts)}</details>"))

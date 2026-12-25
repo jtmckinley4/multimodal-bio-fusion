@@ -28,5 +28,5 @@ printf 'Using Python: %s\n' "$(command -v python)"
 python -u run_encoder_swaps.py --verify-only
 python -u run_encoder_swaps.py --mode report --benchmark "${ARCC_BENCHMARK:-all}" \
     --kernel "$ARCC_KERNEL" --purpose newton --device cpu \
-    --output-root "${ARCC_OUTPUT_ROOT:-$ARCC_PROJECT_ROOT/outputs}" \
+    --output-root "${ARCC_OUTPUT_ROOT:-${ARCC_RESULTS_ROOT:-$ARCC_PROJECT_ROOT/outputs}}" \
     --cache-root "${ARCC_CACHE_ROOT:-$ARCC_PROJECT_ROOT/Code/stage3/embeddings}"

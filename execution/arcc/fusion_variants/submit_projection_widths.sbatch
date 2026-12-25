@@ -6,7 +6,7 @@ export ARCC_PROJECT_ROOT="$(pwd -P)"
 export ARCC_ANACONDA_MODULE="${ARCC_ANACONDA_MODULE:-anaconda/anaconda-2024.10}"
 export ARCC_CONDA_ENV="${ARCC_CONDA_ENV:-$HOME/.conda/envs/biofusion-arcc}"
 export ARCC_CACHE_ROOT="${ARCC_CACHE_ROOT:-$HOME/multi-modal-fusion/encoder-swaps/Code/stage3/embeddings}"
-record=outputs/projection-jobs.tsv
+record="${ARCC_RESULTS_ROOT:-outputs}/projection-jobs.tsv"
 case "${1:-check}" in
     jobs)
         cat "$record"
@@ -24,7 +24,7 @@ for benchmark in ecoli_proteins cov_vac_degradation fungal_expression mrna_stabi
 done
 echo "Found 12 cache metadata files. The compute job checks the rows and shard checksums."
 [[ ${1:-check} == submit ]] || exit 0
-mkdir -p outputs/logs
+mkdir -p "${ARCC_RESULTS_ROOT:-outputs}/logs"
 active=$(squeue -h -u "$USER" -n t49-check,t49-widths -o '%i')
 [[ -z "$active" ]] || { echo "Already queued: $active" >&2; exit 1; }
 # Exclusive creation also prevents a second submission after a partial launch.

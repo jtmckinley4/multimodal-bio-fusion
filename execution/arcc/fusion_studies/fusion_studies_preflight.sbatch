@@ -15,7 +15,7 @@ set -euo pipefail
 : "${ARCC_KERNEL:?Registered notebook kernel}"
 : "${ARCC_EXPECTED_GPU:?Reviewed GPU-name substring}"
 cd "$ARCC_PROJECT_ROOT"
-[[ -d outputs/logs ]] || {
+[[ -d "${ARCC_RESULTS_ROOT:-outputs}/logs" ]] || {
     echo "Create outputs/logs before submitting; Slurm and environment records use it." >&2
     exit 2
 }
@@ -29,6 +29,6 @@ source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate "$ARCC_CONDA_ENV"
 printf 'Using Python: %s on %s\n' "$(command -v python)" "$(hostname)"
 python -u run_fusion_study.py --verify-only
-python -m pip freeze > "outputs/logs/environment-preflight-${SLURM_JOB_ID}.txt"
+python -m pip freeze > "${ARCC_RESULTS_ROOT:-outputs}/logs/environment-preflight-${SLURM_JOB_ID}.txt"
 python -u run_fusion_study.py --preflight --kernel "$ARCC_KERNEL" \
     --expected-gpu "$ARCC_EXPECTED_GPU"

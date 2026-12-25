@@ -12,6 +12,7 @@ import hashlib
 import json
 import subprocess
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from textwrap import indent
 
 from encoder_swaps import package_spec as encoder_swaps
@@ -27,7 +28,8 @@ from prediction_heads import package_spec as prediction_heads
 from gtex_mamba import package_spec as gtex_mamba
 from rinalmo_sizes import package_spec as rinalmo_sizes
 from input_guidance import describe_inputs
-from package_update import update_package
+from newton_layout import batch_script, result_directory
+from package_update import create_central_package, update_package
 
 
 RECIPES = {
@@ -44,6 +46,53 @@ RECIPES = {
     "gtex_mamba": gtex_mamba,
     "rinalmo_sizes": rinalmo_sizes,
 }
+
+
+WORKSPACES = {
+    "encoder-swaps": ("encoder_swaps", "full"),
+    "rna-encoder-swaps": ("encoder_swaps", "rna_encoder_swaps"),
+    "ecoli-rna-extension": ("encoder_swaps", "ecoli_ernie"),
+    "ecoli-nucleicbert": ("encoder_swaps", "ecoli_nucleicbert"),
+    "fusion-mechanisms": ("fusion_studies", "full"),
+    "fungal-gates": ("fusion_studies", "full"),
+    "grouped-stability": ("grouped_stability", "full"),
+    "coupled-mamba": ("coupled_mamba", "full"),
+    "partner-tasks-rpi2241": ("partner_tasks", "full"),
+}
+
+
+def central_plan(plan, workspace, generated):
+    """Render only launcher files. Keep the template digest alongside the upload digest."""
+    root = Path(plan["source_root"])
+    files = [dict(item) for item in plan["files"]]
+    fusion = WORKSPACES[workspace][0] == "fusion_studies"
+    if workspace == "fungal-gates":
+        files.append(dict(source="execution/arcc/fusion_studies/fungal_gates.sh",
+                          destination="fungal_gates.sh"))
+    for item in files:
+        name = item["destination"]
+        if ".sbatch" not in name and name != "fungal_gates.sh":
+            continue
+        template = root / item["source"]
+        if template.is_symlink() or not template.resolve().is_relative_to(root):
+            raise ValueError("Invalid launcher path")
+        data = template.read_bytes()
+        original = hashlib.sha256(data).hexdigest()
+        if original != item.get("sha256" if fusion else "source_sha256", original):
+            raise ValueError("Launcher changed during preparation")
+        payload = (batch_script(data, workspace) if ".sbatch" in name
+                   else data.replace(b"\r\n", b"\n"))
+        target = generated / item["source"]
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(payload)
+        digest = hashlib.sha256(payload).hexdigest()
+        item.update(template_sha256=original, source_origin="generated_launcher", bytes=len(payload))
+        if fusion:
+            item.update(sha256=digest)
+        else:
+            item.update(source_sha256=digest, initial_copy_sha256=digest)
+    return dict(plan, files=files, newton_workspace=workspace, directories=[],
+                total_bytes=sum(item["bytes"] for item in files))
 
 
 # -------- Choose an experiment and a local folder action --------
@@ -68,6 +117,9 @@ def read_command_line_options(argv):
         recipe.add_argument("--apply", action="store_true", help="write the update to the local folder")
         recipe.add_argument("--json", action="store_true", help="print the report and full file list as JSON")
 
+        if name in {recipe for recipe, _ in WORKSPACES.values()}:
+            recipe.add_argument("--workspace", choices=[key for key, (r, _) in WORKSPACES.items() if r == name],
+                                help="Newton execution directory name for a centralized upload")
         if name in {"encoder_swaps", "grouped_stability"}:
             recipe.add_argument(
                 "--cache-root", type=Path,
@@ -90,7 +142,15 @@ def read_command_line_options(argv):
 
 
 def prepare(options):
+    workspace = getattr(options, "workspace", None)
+    if options.update:
+        previous = json.loads((options.update.expanduser() / "source-snapshot.json").read_bytes())
+        if not isinstance(previous, dict):
+            raise ValueError("Invalid package manifest")
+        workspace = workspace or previous.get("newton_workspace")
     experiment = getattr(options, "experiment", "full")
+    if workspace and WORKSPACES.get(workspace) != (options.recipe, experiment):
+        raise ValueError("Workspace and recipe/experiment do not match: " + str(workspace))
     if options.recipe == "encoder_swaps":
         plan = encoder_swaps.build_plan(
             options.source_root, options.selection_workspace, options.cache_root,
@@ -101,6 +161,14 @@ def prepare(options):
     else:
         plan = RECIPES[options.recipe].inventory(options.source_root)
 
+    with TemporaryDirectory() as temporary:
+        generated = Path(temporary).resolve()
+        if workspace:
+            plan = central_plan(plan, workspace, generated)
+        return publish(options, experiment, plan, generated)
+
+
+def publish(options, experiment, plan, generated):
     # Every mode uses the same file list and instructions for checking external inputs.
     report = {
         "recipe": options.recipe,
@@ -111,21 +179,40 @@ def prepare(options):
     }
     if options.recipe == "encoder_swaps":
         report["experiment"] = experiment
+    if "newton_workspace" in plan:
+        target = plan["newton_workspace"]
+        report["newton_workspace"] = target
+        report["newton_needs"] = [
+            f"From execution/{target}/ verify {result_directory(target).as_posix()}/logs/ under the project root.",
+            "Use the paths printed by newton_layout.py. Preserve existing input and result directories.",
+        ]
+        report["verify"] = ["python3 -B newton_layout.py"] + [
+            command for command in report["verify"] if "--verify-only" in command
+        ]
+        if target == "fungal-gates":
+            report["newton_needs"].append("Set ARCC_SNAPSHOT_SHA256 to the local snapshot digest before fungal_gates.sh check.")
     if options.json:
         report["files"] = plan["files"]
 
     if options.destination is None and options.update is None:
         return report
 
+    source_roots = {"maintained_repository": plan["source_root"], "generated_launcher": generated}
+    if options.recipe == "encoder_swaps":
+        source_roots["historical_selection_workspace"] = plan["historical_selection"]["workspace"]
     if options.destination is not None:
         folder = options.destination.expanduser()
-        RECIPES[options.recipe].write_package(plan, folder)
+        if "newton_workspace" in plan:
+            if options.recipe != "fusion_studies":
+                state = encoder_swaps.git_state(Path(plan["source_root"]))
+                if any(plan.get(key) != value for key, value in state.items()):
+                    raise ValueError("Source state changed during package preparation.")
+            create_central_package(options.recipe, plan, folder, source_roots)
+        else:
+            RECIPES[options.recipe].write_package(plan, folder)
         report["mode"] = "created locally"
     else:
         folder = options.update.expanduser()
-        source_roots = {"maintained_repository": plan["source_root"]}
-        if options.recipe == "encoder_swaps":
-            source_roots["historical_selection_workspace"] = plan["historical_selection"]["workspace"]
         changes = update_package(options.recipe, plan, folder, source_roots, apply=options.apply)
         report["mode"] = "local update" if options.apply else "update preview"
         report["delta"] = changes
@@ -163,6 +250,11 @@ def display(report):
         print("Previous snapshot SHA-256:", report["previous_snapshot_sha256"])
     if "snapshot_sha256" in report:
         print("Local snapshot SHA-256:", report["snapshot_sha256"])
+    if "newton_workspace" in report:
+        print("Newton target: execution/" + report["newton_workspace"] + "/")
+        print("Preview paths there with python3 -B newton_layout.py before submitting.")
+    else:
+        print("Standalone layout. Use --workspace for migrated recipes before uploading to execution/.")
     sections = (
         ("In the upload folder", "packaged"),
         ("Newton needs", "newton_needs"),

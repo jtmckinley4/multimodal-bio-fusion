@@ -4,14 +4,21 @@ Each training job fits the three recurrence designs through the shared three-str
 """
 
 import argparse
-from contextlib import closing, contextmanager
+from contextlib import closing
 import csv
 import hashlib
 import json
 import os
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import sys
 from tempfile import NamedTemporaryFile
+
+# Prepared launchers run beside the helper. Repository imports use the same source.
+if (Path(__file__).with_name("newton_layout.py").is_file()
+        and str(Path(__file__).resolve().parent) in sys.path):
+    from newton_layout import output_lock, workspace_path
+else:
+    from execution.arcc.newton_layout import output_lock, workspace_path
 
 
 WORKSPACE = Path(__file__).resolve().parent
@@ -35,16 +42,6 @@ OUTPUTS = "outputs/coupled-mamba-newton"
 def sha256(path):
     with path.open("rb") as handle:
         return hashlib.file_digest(handle, "sha256").hexdigest()
-
-
-def workspace_path(root, name):
-    parts = PurePosixPath(name)
-    if parts.is_absolute() or not parts.parts or ".." in parts.parts or "\\" in name or ":" in name:
-        raise ValueError(f"Invalid workspace path: {name}")
-    path = root.joinpath(*parts.parts)
-    if path.resolve() != path or path.is_symlink():
-        raise ValueError(f"Linked workspace path: {name}")
-    return path
 
 
 def verify_package(root):
@@ -102,7 +99,7 @@ def cache_root_for(root, value):
     cache_root = Path(value).expanduser().resolve()
     if not cache_root.is_dir():
         raise ValueError(f"Missing embedding cache root: {cache_root}")
-    output = root / OUTPUTS
+    output = workspace_path(root, OUTPUTS)
     if cache_root.is_relative_to(output) or output.is_relative_to(cache_root):
         raise ValueError("The embedding cache root overlaps the fit output folder.")
     return cache_root
@@ -134,26 +131,10 @@ def read_inputs(root, benchmark, cache_root, verification):
     return streams, caches
 
 
-@contextmanager
-def output_lock(path):
-    """Coordinate cluster jobs that could write the same output."""
-    import fcntl
-
-    with path.open("a", encoding="utf-8") as handle:
-        try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as error:
-            raise RuntimeError(f"Another job is writing {path.name}; retry after it finishes.") from error
-        yield
-
-
 def pin_run(output, evidence):
     """Bind a benchmark's three seed jobs to one set of sources, inputs and runtime versions."""
-    import fcntl
-
     record = output / "run-inputs.json"
-    with (output / ".run-inputs.lock").open("a", encoding="utf-8") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
+    with output_lock(output / ".run-inputs.lock", wait=True):
         if record.exists():
             if json.loads(record.read_bytes()) != evidence:
                 raise ValueError("Existing Newton run uses a different snapshot, input or runtime.")
@@ -230,6 +211,8 @@ def main(argv=None):
     parser.add_argument("--cache-root", help="directory holding <benchmark>/<encoder>/ caches")
     parser.add_argument("--expected-gpu", default=EXPECTED_GPU)
     args = parser.parse_args(argv)
+    if not args.verify_only and args.cache_root is None and "ARCC_LAYOUT_ROOT" in os.environ:
+        args.cache_root = Path(os.environ["ARCC_CACHE_ROOT"])
     if args.verify_only and (args.benchmark or args.seed is not None or args.cache_root):
         parser.error("Source verification takes no benchmark, seed or cache root.")
     if args.verify_inputs and args.seed is not None:
@@ -270,6 +253,9 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    if (WORKSPACE / "newton_layout.py").is_file():
+        from newton_layout import activate
+        activate(WORKSPACE)
     try:
         main()
     except (OSError, ValueError, RuntimeError, KeyError) as error:

@@ -43,6 +43,33 @@ HISTORY = ".arcc-history"
 # -------- Preview or update an existing upload folder --------
 
 
+def create_central_package(recipe, plan, destination, source_roots):
+    """Publish a verified upload beside the checkout, with no local result tree."""
+    root = _no_links(destination.absolute())
+    roots = {key: _no_links(Path(value).absolute()).resolve(strict=True)
+             for key, value in source_roots.items()}
+    if (root.parent != roots["maintained_repository"].parent or root.exists()
+            or any(root.is_relative_to(r) or r.is_relative_to(root) for r in roots.values())):
+        raise ValueError("Choose a new sibling folder outside the repository.")
+    _check_cache_paths(root, None, _cache_path(plan))
+    files = _recorded_files(plan, recipe)
+    sources = _verified_sources(plan, roots, files)
+    root.mkdir(exist_ok=False)
+    for name, source in sources.items():
+        target = root / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        _copy(source, target, files[name])
+    for name, source in sources.items():
+        _verify_file(source, files[name])
+        _verify_file(root / name, files[name])
+    stamp = datetime.now(timezone.utc).isoformat()
+    record = dict(plan, package_status="prepared; not transferred or executed")
+    record["prepared_utc" if recipe == "fusion_studies" else "captured_utc"] = stamp
+    with (root / SNAPSHOT).open("x", encoding="utf-8", newline="\n") as handle:
+        json.dump(record, handle, indent=2, ensure_ascii=False)
+        handle.write("\n")
+
+
 def update_package(recipe, plan, destination, source_roots, *, apply=False):
     """
     List files to add, replace or remove. Write the changes when apply is true.
@@ -68,6 +95,8 @@ def update_package(recipe, plan, destination, source_roots, *, apply=False):
     old_files = _recorded_files(previous_plan, recipe)
     if previous_plan.get("experiment") != plan.get("experiment"):
         raise ValueError("The destination belongs to a different experiment profile.")
+    if previous_plan.get("newton_workspace") != plan.get("newton_workspace"):
+        raise ValueError("Workspace layout changed. Prepare a fresh upload instead.")
     previous_cache = _cache_path(previous_plan)
     _check_cache_paths(root, previous_cache, _cache_path(plan))
 
@@ -190,8 +219,10 @@ def _is_managed_path(name):
     root, *rest = path.parts
     if not rest:
         return (
-            name.casefold() != SNAPSHOT and not name.startswith(".")
-            and path.suffix in {".py", ".sbatch", ".example", ".md", ".txt", ".tsv", ".json"}
+            name == "fungal_gates.sh" or (
+                name.casefold() != SNAPSHOT and not name.startswith(".")
+                and path.suffix in {".py", ".sbatch", ".example", ".md", ".txt", ".tsv", ".json"}
+            )
         )
     if root == "Code":
         return (

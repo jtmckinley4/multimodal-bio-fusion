@@ -236,6 +236,8 @@ def build_plan(source_root, selection_workspace=None, cache_root=None, *, experi
                             "maintained_repository", "execution_runtime"))
     files.append(_entry(source_root, "execution/arcc/requirements.txt", "requirements.txt",
                         "maintained_repository", "execution_runtime"))
+    files.append(_entry(source_root, "execution/arcc/newton_layout.py", "newton_layout.py",
+                        "maintained_repository", "execution_runtime"))
     for filename in RUNTIME_TESTS:
         relative = "tests/" + filename
         files.append(_entry(source_root, relative, relative, "maintained_repository", "synthetic_test"))

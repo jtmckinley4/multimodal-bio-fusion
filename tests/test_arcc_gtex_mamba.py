@@ -104,7 +104,7 @@ class GTExMambaNewtonTests(unittest.TestCase):
         invented = [
             *prepare.SHARED, prepare.PILOT,
             *(prepare.RECIPE + item for item in prepare.RUNTIME),
-            "execution/arcc/requirements.txt",
+            "execution/arcc/requirements.txt", "execution/arcc/newton_layout.py",
             "Code/stage3/embeddings/gtex_pilot/dna_ntv2_100m/shard_00000.npz",
         ]
         for relative in invented:
@@ -121,7 +121,7 @@ class GTExMambaNewtonTests(unittest.TestCase):
         prepare.write_package(plan, target)
         destinations = {item["destination"] for item in plan["files"]}
         self.assertEqual(destinations, {*prepare.SHARED, prepare.PILOT,
-                                        *prepare.RUNTIME, "requirements.txt"})
+                                        *prepare.RUNTIME, "requirements.txt", "newton_layout.py"})
         for name in ("isoformer.py", "isoformer_mamba.py", "isoformer_cache.py"):
             self.assertIn(f"Code/shared_code/fusion/{name}", destinations)
         self.assertFalse(plan["copied_caches"])

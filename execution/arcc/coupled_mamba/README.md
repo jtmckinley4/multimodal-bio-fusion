@@ -1,5 +1,7 @@
 # Coupled Mamba fits on Newton
 
+For a workspace under `execution/`, use the [migrated package arguments and paths](../README.md#use-shared-inputs-and-separate-results). The standalone examples below use the earlier directory layout.
+
 This recipe runs the Coupled Mamba comparison on Newton: three recurrence designs on the four BioLangFusion benchmarks at three training seeds, giving **36 fits in twelve training jobs**. Each job fits the three designs for one benchmark and seed. The two E. coli fits already made on Julian's laptop at seed 0 remain separate; they are not copied into this workspace or counted as Newton completions. The recipe uses the existing three-stream trainer and fusion heads without changing the rows, splits, encoders, architecture or training settings.
 
 Follow the [shared Newton guide](../README.md) for account access, binary file transfer, Conda, Slurm allocation and monitoring. This page gives the experiment-specific inputs and commands. The [Coupled Mamba notebook](../../../Code/stage3/coupled_mamba_reference.ipynb) explains the designs and reads the results; use the dedicated launcher below for this batch rather than the notebook's local fit cell. Repository-relative links in a copied README refer to the maintained checkout.

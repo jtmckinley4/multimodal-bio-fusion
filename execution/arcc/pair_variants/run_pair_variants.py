@@ -4,14 +4,21 @@ Each training job fits the four interleaved Mamba variants through the shared pa
 """
 
 import argparse
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack
 import csv
 import hashlib
 import json
 import os
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import sys
 from tempfile import NamedTemporaryFile
+
+# Prepared launchers run beside the helper. Repository imports use the same source.
+if (Path(__file__).with_name("newton_layout.py").is_file()
+        and str(Path(__file__).resolve().parent) in sys.path):
+    from newton_layout import output_lock, workspace_path
+else:
+    from execution.arcc.newton_layout import output_lock, workspace_path
 
 
 WORKSPACE = Path(__file__).resolve().parent
@@ -29,16 +36,6 @@ EXTRACTION_SCHEMA = "pair-variants-newton.extraction.v1"
 def sha256(path):
     with path.open("rb") as handle:
         return hashlib.file_digest(handle, "sha256").hexdigest()
-
-
-def workspace_path(root, name):
-    parts = PurePosixPath(name)
-    if parts.is_absolute() or not parts.parts or ".." in parts.parts or "\\" in name or ":" in name:
-        raise ValueError(f"Invalid workspace path: {name}")
-    path = root.joinpath(*parts.parts)
-    if path.resolve() != path or path.is_symlink():
-        raise ValueError(f"Linked workspace path: {name}")
-    return path
 
 
 def verify_package(root):
@@ -130,7 +127,7 @@ def read_table(root, table, reference):
 def cache_dirs(root, frame, encoders):
     from shared_code.fusion import entity_embeddings
 
-    return {side: entity_embeddings.cache_dir_for(root / CACHES, frame, side, encoder.key)
+    return {side: entity_embeddings.cache_dir_for(workspace_path(root, CACHES), frame, side, encoder.key)
             for side, encoder in encoders.items()}
 
 
@@ -162,7 +159,10 @@ def read_caches(root, frame, encoders, expected, config, stack):
         files.append(directory / "entities.json")
         files.extend(directory / f"shard-{index:05d}.npz"
                      for index in range(int(cache.shard_of[-1]) + 1))
-    hashes = {path.relative_to(root).as_posix(): sha256(path) for path in files}
+    # Preserve the extraction record's logical keys when its files move.
+    cache_root = workspace_path(root, CACHES)
+    hashes = {f"{CACHES}/{path.relative_to(cache_root).as_posix()}": sha256(path)
+              for path in files}
     return embeddings, summaries, hashes
 
 
@@ -181,22 +181,8 @@ def open_caches(root, frame, encoders, expected, config, stack):
     embeddings, summaries, hashes = read_caches(root, frame, encoders, expected, config, stack)
     if record["cache_sha256"] != hashes:
         raise ValueError(f"The {frame.name} cache files changed after extraction completed.")
-    hashes[record_path.relative_to(root).as_posix()] = sha256(record_path)
+    hashes[f"{CACHES}/{frame.name}/extraction.json"] = sha256(record_path)
     return embeddings, summaries, hashes
-
-
-@contextmanager
-def output_lock(path):
-    """Coordinate cluster jobs that could write the same output."""
-    import fcntl
-
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as handle:
-        try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as error:
-            raise RuntimeError(f"Another job is writing {path.name}; retry after it finishes.") from error
-        yield
 
 
 def write_json_atomically(path, record):
@@ -213,11 +199,8 @@ def write_json_atomically(path, record):
 
 def pin_run(output, evidence):
     """Bind one table's nine jobs to one set of sources, inputs and runtime versions."""
-    import fcntl
-
     record = output / "run-inputs.json"
-    with (output / ".run-inputs.lock").open("a", encoding="utf-8") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
+    with output_lock(output / ".run-inputs.lock", wait=True):
         if record.exists():
             if json.loads(record.read_bytes()) != evidence:
                 raise ValueError("Existing Newton run uses a different snapshot, input or runtime.")

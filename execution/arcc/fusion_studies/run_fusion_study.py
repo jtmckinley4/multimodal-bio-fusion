@@ -9,7 +9,6 @@ import json
 import os
 from pathlib import Path
 import platform
-import sys
 import uuid
 
 
@@ -218,12 +217,12 @@ def validate_configuration(configuration, files):
     support.validate_destinations(configuration["workspace"], output,
                                   configuration["cache_root"], files, "newton")
     if slice_size is not None or region_panel is not None:
-        original = Path(configuration["workspace"]) / "outputs"
+        original = support.newton_outputs(configuration["workspace"])
         existing_paths = (*STUDIES, "logs", "notebooks", ".locks")
         if any(support.overlaps(output, original / name) for name in existing_paths):
             raise ValueError("Use a separate --output-root for sliced half-life results to preserve existing evidence.")
     if region_panel is not None and support.overlaps(
-            output, Path(configuration["workspace"]) / "outputs/halflife-native-sliced"):
+            output, support.newton_outputs(configuration["workspace"]) / "halflife-native-sliced"):
         raise ValueError("Use a separate --output-root for the matched panel to preserve the sliced pilot.")
     for name in ("data_root", "reference_root", "grouped_split", "region_data_root", "region_cache_root"):
         if support.overlaps(output, configuration[name]):
@@ -264,7 +263,7 @@ def main(argv=None):
     parser.add_argument("--expected-gpu", default=os.environ.get("ARCC_EXPECTED_GPU", ""))
     for name in ("data-root", "cache-root", "reference-root", "grouped-split", "region-data-root", "region-cache-root"):
         parser.add_argument("--" + name, type=Path)
-    parser.add_argument("--output-root", type=Path, default=WORKSPACE / "outputs")
+    parser.add_argument("--output-root", type=Path, default=support.newton_outputs(WORKSPACE))
     args = parser.parse_args(argv)
     if args.verify_only and args.slice_size is not None:
         parser.error("--slice-size requires a training job.")
@@ -304,6 +303,10 @@ def main(argv=None):
     if args.benchmark == "mrna_stability":
         needed.add("grouped_split")
     for name in ("data_root", "cache_root", "reference_root", "grouped_split", "region_data_root", "region_cache_root", "output_root"):
+        if configuration[name] is None and name in needed and "ARCC_LAYOUT_ROOT" in os.environ:
+            value = os.environ.get("ARCC_" + name.upper())
+            if value:
+                configuration[name] = Path(value)
         if configuration[name] is None:
             if name in needed:
                 parser.error(f"Declare --{name.replace('_', '-')} explicitly.")
@@ -367,4 +370,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    if (WORKSPACE / "newton_layout.py").is_file():
+        from newton_layout import activate
+        activate(WORKSPACE)
     main()

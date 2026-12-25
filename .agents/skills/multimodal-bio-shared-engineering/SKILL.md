@@ -39,6 +39,8 @@ In notebooks, use concise comments beside unfamiliar imports, non-obvious operat
 
 Use a familiar setup order in related notebooks. Begin with imports and project path lookup, then show the run mode, comparison and seed settings, and locations for data, caches, and results. Group settings by the decisions they control and keep them visible. Use the same names and comment wording where behavior matches. Preserve experiment-specific path and device rules and any cell IDs, tags, or override order required by launchers. Include an explicit local pilot when establishing a fitting notebook's run modes. Use a bounded selection of fits, an explicitly chosen device, the same scientific settings, and a dedicated output folder.
 
+For notebook implementation displays, import `show_code` from [shared_code.notebook](../../../Code/shared_code/notebook.py). Follow the [notebook presentation guidance](../multimodal-bio-markdown-formatting/references/notebooks.md#connect-notebooks-and-method-guides) for placement. Use a function or a small inclusive excerpt with unique line prefixes. Check folded and full views after refactoring. Refresh only affected source outputs in isolated Setup, without executing the research cells.
+
 ## Explain the research decisions in the code
 
 Help a reader trace a comparison from the paper or protocol to the operation that tests it. Use [Mina’s Stage 0 module](../../../Code/shared_code/fusion/selective_routing_reference/stage0_anchored.py) for an example of connecting an equation to controls and [Section 4](../../../Code/shared_code/fusion/selective_routing_reference/section4_fusion.py) for an example of explaining a failure that could change the scientific conclusion.

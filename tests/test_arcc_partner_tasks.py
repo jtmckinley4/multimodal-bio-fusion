@@ -211,7 +211,7 @@ class PartnerNewtonTests(unittest.TestCase):
 
         fixture_paths = [
             *prepare.SHARED, *(prepare.RECIPE + item for item in prepare.RUNTIME),
-            "execution/arcc/requirements.txt",
+            "execution/arcc/requirements.txt", "execution/arcc/newton_layout.py",
             "Code/stage4/partner_tasks.ipynb",
             "Code/stage4/data/pairs/rpi2241/pairs.csv",
             "Code/stage4/cache/pair_entities/rpi2241/left__rna__rinalmo/shard-00000.npz",
@@ -232,7 +232,7 @@ class PartnerNewtonTests(unittest.TestCase):
     def test_package_inventory_and_source_only_verification_exclude_research_payload(self):
         prepare, source, target, plan = self.prepared_fixture()
         destinations = {item["destination"] for item in plan["files"]}
-        self.assertEqual(destinations, {*prepare.SHARED, *prepare.RUNTIME, "requirements.txt"})
+        self.assertEqual(destinations, {*prepare.SHARED, *prepare.RUNTIME, "requirements.txt", "newton_layout.py"})
         self.assertIn("Code/shared_code/fusion/run_identity.py", destinations)
         self.assertEqual((target / "batches.tsv").read_bytes(),
                          (source / prepare.RECIPE / "batches.tsv").read_bytes())

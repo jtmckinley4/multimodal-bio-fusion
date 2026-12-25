@@ -4,14 +4,21 @@ Each training job runs the six declared arms through the shared pair-study code.
 """
 
 import argparse
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack
 import csv
 import hashlib
 import json
 import os
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import sys
 from tempfile import NamedTemporaryFile
+
+# Prepared launchers run beside the helper. Repository imports use the same source.
+if (Path(__file__).with_name("newton_layout.py").is_file()
+        and str(Path(__file__).resolve().parent) in sys.path):
+    from newton_layout import output_lock, workspace_path
+else:
+    from execution.arcc.newton_layout import output_lock, workspace_path
 
 
 WORKSPACE = Path(__file__).resolve().parent
@@ -26,16 +33,6 @@ EXTRACTION_RECORD = f"{CACHES}/extraction.json"
 def sha256(path):
     with path.open("rb") as handle:
         return hashlib.file_digest(handle, "sha256").hexdigest()
-
-
-def workspace_path(root, name):
-    parts = PurePosixPath(name)
-    if parts.is_absolute() or not parts.parts or ".." in parts.parts or "\\" in name or ":" in name:
-        raise ValueError(f"Invalid workspace path: {name}")
-    path = root.joinpath(*parts.parts)
-    if path.resolve() != path or path.is_symlink():
-        raise ValueError(f"Linked workspace path: {name}")
-    return path
 
 
 def verify_package(root):
@@ -108,14 +105,25 @@ def read_table(root, reference):
 
 
 def file_hashes(root, paths):
-    return {path.relative_to(root).as_posix(): sha256(path) for path in paths}
+    # Keep historical manifest keys independent of the physical staging location.
+    hashes = {}
+    for path in paths:
+        for prefix in (CACHES, "inputs/rpi2241"):
+            directory = workspace_path(root, prefix)
+            if path.is_relative_to(directory):
+                hashes[f"{prefix}/{path.relative_to(directory).as_posix()}"] = sha256(path)
+                break
+        else:
+            raise ValueError(f"Unexpected partner input: {path}")
+    return hashes
 
 
 def cache_directory(root, frame, side, encoder):
     from shared_code.fusion import entity_embeddings
 
-    directory = entity_embeddings.cache_dir_for(root / "inputs/pair_entities", frame, side, encoder)
-    relative = directory.relative_to(root).as_posix()
+    base = workspace_path(root, "inputs/pair_entities")
+    directory = entity_embeddings.cache_dir_for(base, frame, side, encoder)
+    relative = "inputs/pair_entities/" + directory.relative_to(base).as_posix()
     workspace_path(root, relative)
     if directory.exists():
         for entry in directory.iterdir():
@@ -180,19 +188,6 @@ def read_inputs(root, reference, stack):
     hashes.update(cache_hashes)
     print(f"Verified RPI2241 table, three splits and both frozen entity caches ({len(hashes)} files).")
     return frame, splits, split_records, embeddings, summaries, hashes
-
-
-@contextmanager
-def output_lock(path):
-    """Coordinate cluster jobs that could write the same output."""
-    import fcntl
-
-    with path.open("a", encoding="utf-8") as handle:
-        try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as error:
-            raise RuntimeError(f"Another job is writing {path.name}; retry after it finishes.") from error
-        yield
 
 
 def write_json_atomically(path, record):
@@ -260,12 +255,9 @@ def extract_job(root, reference, snapshot, gpu, torch):
 
 def pin_run(root, output, evidence):
     """Bind the nine jobs to one set of sources, inputs and runtime versions."""
-    import fcntl
-
     record = workspace_path(root, f"{OUTPUTS}/run-inputs.json")
     lock = workspace_path(root, f"{OUTPUTS}/.run-inputs.lock")
-    with lock.open("a", encoding="utf-8") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
+    with output_lock(lock, wait=True):
         if record.exists():
             if json.loads(record.read_bytes()) != evidence:
                 raise ValueError("Existing Newton run uses a different snapshot, input or runtime.")
@@ -302,7 +294,7 @@ def train_job(root, args, snapshot_sha256, gpu, torch, reference, inputs):
     with output_lock(workspace_path(root, f"{OUTPUTS}/.{args.split}-seed{args.seed}.lock")):
         for key in keys:
             path = pair_study.result_path(output, frame, key, config, held_out=args.split)
-            workspace_path(root, path.relative_to(root).as_posix())
+            workspace_path(root, f"{OUTPUTS}/{path.relative_to(output).as_posix()}")
             if path.exists():
                 identity = pair_study.study_identity(frame, split, key, config, summaries)
                 payload, issue = pair_study.read_result(path, identity)
@@ -371,6 +363,9 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    if (WORKSPACE / "newton_layout.py").is_file():
+        from newton_layout import activate
+        activate(WORKSPACE)
     try:
         main()
     except (OSError, ValueError, RuntimeError, KeyError) as error:

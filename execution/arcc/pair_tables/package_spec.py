@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import importlib.util
-import json
 from pathlib import Path
 import platform
 
@@ -54,6 +53,7 @@ def _sources():
     pairs = {name: name for name in SHARED}
     pairs.update({RECIPE + name: name for name in RUNTIME})
     pairs["execution/arcc/requirements.txt"] = "requirements.txt"
+    pairs["execution/arcc/newton_layout.py"] = "newton_layout.py"
     return pairs
 
 

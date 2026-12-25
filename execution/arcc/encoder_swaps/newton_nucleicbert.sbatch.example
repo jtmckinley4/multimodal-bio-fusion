@@ -18,7 +18,7 @@ set -euo pipefail
 : "${ARCC_KERNEL:?Kernel registered in that environment}"
 : "${ARCC_EXPECTED_GPU:?GPU-name substring confirmed by preflight}"
 
-output_root="$ARCC_PROJECT_ROOT/outputs/ecoli_nucleicbert"
+output_root="${ARCC_RESULTS_ROOT:-$ARCC_PROJECT_ROOT/outputs}/ecoli_nucleicbert"
 arguments=(--experiment ecoli_nucleicbert --mode "$ARCC_OPERATION"
     --benchmark ecoli_proteins --purpose newton --device cuda
     --kernel "$ARCC_KERNEL" --expected-gpu "$ARCC_EXPECTED_GPU"
@@ -51,6 +51,7 @@ source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate "$ARCC_CONDA_ENV"
 printf 'Using Python: %s on %s\n' "$(command -v python)" "$(hostname)"
 python -B run_encoder_swaps.py --verify-only
+if [[ -n "${ARCC_LAYOUT_ROOT:-}" ]]; then mkdir -p "$output_root/logs"; fi
 [[ -d "$output_root/logs" ]] || {
     echo "Create the selected output logs directory before submission" >&2; exit 2;
 }

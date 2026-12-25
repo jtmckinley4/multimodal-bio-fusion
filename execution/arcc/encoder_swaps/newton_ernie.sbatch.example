@@ -38,10 +38,11 @@ if [[ "$RNA_SINGLES" == 1 ]]; then
     [[ "$ARCC_OPERATION" == train ]] || {
         echo "RNA-only fitting reuses the existing caches" >&2; exit 2;
     }
-    ARCC_OUTPUT_ROOT="${ARCC_OUTPUT_ROOT:-$ARCC_PROJECT_ROOT/outputs/ecoli_ernie_singles}"
+    ARCC_OUTPUT_ROOT="${ARCC_OUTPUT_ROOT:-${ARCC_RESULTS_ROOT:-$ARCC_PROJECT_ROOT/outputs}/ecoli_ernie_singles}"
 else
-    ARCC_OUTPUT_ROOT="${ARCC_OUTPUT_ROOT:-$ARCC_PROJECT_ROOT/outputs/ecoli_ernie}"
+    ARCC_OUTPUT_ROOT="${ARCC_OUTPUT_ROOT:-${ARCC_RESULTS_ROOT:-$ARCC_PROJECT_ROOT/outputs}/ecoli_ernie}"
 fi
+if [[ -n "${ARCC_LAYOUT_ROOT:-}" ]]; then mkdir -p "$ARCC_OUTPUT_ROOT/logs"; fi
 [[ -d "$ARCC_OUTPUT_ROOT/logs" ]] || {
     echo "Create the selected output logs directory before submission" >&2; exit 2;
 }

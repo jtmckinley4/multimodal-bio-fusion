@@ -4,14 +4,21 @@ Choose the December 1 panel or the two wider projections requested for Table 49.
 """
 
 import argparse
-from contextlib import closing, contextmanager
+from contextlib import closing
 import csv
 import hashlib
 import json
 import os
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import sys
 from tempfile import NamedTemporaryFile
+
+# Prepared launchers run beside the helper. Repository imports use the same source.
+if (Path(__file__).with_name("newton_layout.py").is_file()
+        and str(Path(__file__).resolve().parent) in sys.path):
+    from newton_layout import output_lock, workspace_path
+else:
+    from execution.arcc.newton_layout import output_lock, workspace_path
 
 
 WORKSPACE = Path(__file__).resolve().parent
@@ -42,16 +49,6 @@ SWEEP_OUTPUTS = "outputs/mamba-sweep-newton"
 def sha256(path):
     with path.open("rb") as handle:
         return hashlib.file_digest(handle, "sha256").hexdigest()
-
-
-def workspace_path(root, name):
-    parts = PurePosixPath(name)
-    if parts.is_absolute() or not parts.parts or ".." in parts.parts or "\\" in name or ":" in name:
-        raise ValueError(f"Invalid workspace path: {name}")
-    path = root.joinpath(*parts.parts)
-    if path.resolve() != path or path.is_symlink():
-        raise ValueError(f"Linked workspace path: {name}")
-    return path
 
 
 def verify_package(root):
@@ -110,7 +107,8 @@ def cache_root_for(root, value):
     cache_root = Path(value).expanduser().resolve()
     if not cache_root.is_dir():
         raise ValueError(f"Missing embedding cache root: {cache_root}")
-    for output in (root / OUTPUTS, root / WIDTH_OUTPUTS):
+    for folder in (OUTPUTS, WIDTH_OUTPUTS, SWEEP_OUTPUTS):
+        output = workspace_path(root, folder)
         if cache_root.is_relative_to(output) or output.is_relative_to(cache_root):
             raise ValueError("The embedding cache root overlaps the fit output folder.")
     return cache_root
@@ -140,23 +138,6 @@ def read_inputs(root, benchmark, cache_root, verification):
     print(f"Verified {benchmark}: {len(streams.rows)} rows {counts}, "
           f"caches {dict(streams.encoders)} at widths {streams.widths}.")
     return streams, caches
-
-
-@contextmanager
-def output_lock(path, *, wait=False):
-    """Coordinate cluster jobs that could write the same output."""
-    with path.open("a", encoding="utf-8") as handle:
-        try:
-            if os.name == "nt":
-                import msvcrt
-                handle.seek(0)
-                msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK if wait else msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-                fcntl.flock(handle, fcntl.LOCK_EX if wait else fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except (BlockingIOError, PermissionError) as error:
-            raise RuntimeError(f"Another job is writing {path.name}; retry after it finishes.") from error
-        yield
 
 
 def pin_run(output, evidence):
@@ -280,6 +261,8 @@ def main(argv=None):
     parser.add_argument("--cache-root", help="directory holding <benchmark>/<encoder>/ caches")
     parser.add_argument("--expected-gpu", default=EXPECTED_GPU)
     args = parser.parse_args(argv)
+    if not args.verify_only and args.cache_root is None and "ARCC_LAYOUT_ROOT" in os.environ:
+        args.cache_root = Path(os.environ["ARCC_CACHE_ROOT"])
     if args.verify_only and (args.benchmark or args.seed is not None or args.cache_root):
         parser.error("Source verification takes no benchmark, seed or cache root.")
     if args.verify_inputs and args.seed is not None:

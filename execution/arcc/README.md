@@ -2,7 +2,7 @@
 
 We keep the Stage 4 setup here so that anyone on the team can run an experiment on Newton under comparable conditions. We use the same Python package versions and check that Newton assigns each training job the same GPU model (NVIDIA H100 PCIe).
 
-You prepare an upload folder on your computer and copy it to a workspace on Newton. The jobs fill the workspace’s output directories. You bring the files the notebook needs back to your computer for review.
+You prepare an upload folder on your computer and copy it to a workspace on Newton. Jobs write to the workspace’s output directories by default. New packages can also [use shared inputs and separate results](#use-shared-inputs-and-separate-results). Bring the files the notebook needs back to your computer for review.
 
 An easy way to follow the commands is to keep the guide for the experiment you’re running open in VS Code or another Markdown reader alongside your Newton terminal.
 
@@ -18,10 +18,71 @@ An easy way to follow the commands is to keep the guide for the experiment you�
 - [DNA, ligand and NPInter partner-table fits](pair_tables/README.md)
 - [GTEx interleaved Mamba fits](gtex_mamba/README.md)
 - [RiNALMo Micro and Giga on E. coli](rinalmo_sizes/README.md)
+- [Selective correction and RegBN](selective_correction/README.md)
 
 New to Newton? [Your first Newton run](first_run.md) is the order to do things in, for the four recipes behind Mina's December 5 email, her prediction-head plan and her Overleaf comments.
 
 Already uploaded the workspace? [Start a new Newton session](#enter-the-uploaded-workspace) to use it. If you’ve changed the files, go to [Update an existing workspace](#update-an-existing-workspace).
+
+## Use shared inputs and separate results
+
+For the ten migrated workspaces, build a fresh upload with the profile below. Run `python -B execution/arcc/prepare.py` from the repository root followed by the listed arguments and `--destination "../NEW_UPLOAD"`. Choose a new sibling folder. Selective correction uses its own preparation script.
+
+| Newton folder under `execution/` | Preparation arguments |
+| --- | --- |
+| `encoder-swaps` | `encoder_swaps --workspace encoder-swaps` |
+| `rna-encoder-swaps` | `encoder_swaps --experiment rna_encoder_swaps --workspace rna-encoder-swaps` |
+| `ecoli-rna-extension` | `encoder_swaps --experiment ecoli_ernie --workspace ecoli-rna-extension` |
+| `ecoli-nucleicbert` | `encoder_swaps --experiment ecoli_nucleicbert --workspace ecoli-nucleicbert` |
+| `fusion-mechanisms` | `fusion_studies --workspace fusion-mechanisms` |
+| `fungal-gates` | `fusion_studies --workspace fungal-gates` |
+| `grouped-stability` | `grouped_stability --workspace grouped-stability` |
+| `coupled-mamba` | `coupled_mamba --workspace coupled-mamba` |
+| `partner-tasks-rpi2241` | `partner_tasks --workspace partner-tasks-rpi2241` |
+| `selective-correction` | [Separate preparation command with `--central`](selective_correction/README.md#local-preparation) |
+
+The shared command records the workspace in `source-snapshot.json`. Subsequent `--update` previews inherit it. Keep the same recipe and `--experiment`. A standalone upload cannot be converted by updating it in place. Only use a build reporting the matching Newton target for a migrated folder. Preserve the installed snapshot and launcher files before a replacement. Compare the upload with the installed version separately, since a local preview sees only local changes. Never synchronize the project root.
+
+On Newton, enter `~/multi-modal-fusion/execution/<experiment>/` and preview paths with `python3 -B newton_layout.py`. Run the recipe's source check there. The generated Slurm scripts and direct Python launchers resolve the same directories. Submit from that folder with its result `logs/` directory already present. Slurm opens logs before the script starts. Omit legacy output and input arguments from the recipe examples when the preview supplies them. For fungal gates, set `ARCC_SNAPSHOT_SHA256` to the local preparation digest before `bash fungal_gates.sh check`.
+
+During migration the [layout helper](newton_layout.py) uses the existing coding cache under `encoder-swaps/Code/stage3/embeddings`, the individual extension caches, RPI2241 inputs under `partner-tasks-rpi2241-newton/inputs`, transcript data and caches under `fusion-mechanisms`, and `model-cache`. Fusion studies read benchmark CSVs from `execution/encoder-swaps/datasets` and the grouped split from `results/grouped-stability/study/split.json`. If both old and new input locations exist, resolve the ambiguity before launch. The table below describes the final layout.
+
+Standalone packages outside `execution/` retain their previous commands. For other recipes using the optional centralized layout, prefix each command with `python3 -B newton_layout.py --` and keep Slurm environment export enabled.
+
+| Under the Newton project root | What goes there |
+| --- | --- |
+| `datasets/coding-sequences/`, `datasets/full-transcripts/`, `datasets/molecular-pairs/<table>/` | Externally staged data. Files covered by a package snapshot stay in the upload, including benchmark CSVs and the selective correction RPI2241 table. |
+| `embeddings/coding-sequences/<benchmark>/<encoder>/` | Shared coding embeddings. RNA extension extractions use `embeddings/extensions/<experiment>/`. |
+| `embeddings/full-transcripts/` | Transcript caches. The GTEx Mamba recipe uses the `gtex/` subdirectory. |
+| `embeddings/molecular-pairs/<table>/` | Partner caches and extraction records. NPInter variants use `variants/<table>/` because their extraction schema differs. |
+| `models/pretrained/` | Hugging Face and Torch caches. Explicit checkpoint files still need the paths specified by their recipe. |
+| `execution/<experiment>/` | Checked package, notebook or runner, configuration and source snapshot. |
+| `results/<experiment>/` | Replace the recipe's `outputs/` prefix with the printed `ARCC_RESULTS_ROOT` when locating or downloading files. Encoder swaps retain `outputs/phaseB/` below their results directory for the reference manifest. Slurm logs use the names in the generated batch directives under `logs/` unless explicitly overridden. [Slurm log options](https://slurm.schedmd.com/sbatch.html#SECTION_INPUT-ENVIRONMENT-VARIABLES) |
+| `archive/` | Retired packages and historical evidence. The helper never moves files. |
+
+Use one layout for the entire study. Explicit command-line paths and Slurm log flags can override defaults. Remove old workspace paths from those arguments before using the new layout. Reference checks and transfers run separately, so supply the locations shown in the preview. For example, the central reference root for gate diagnostics is `results/encoder-swaps/`. Keep the extraction record and its shards together. Check the required inputs before training, including any model weights needed offline.
+
+**During migration**, leave the code, inputs, outputs and logs of running, queued and held jobs in place. A new package has its own source identity. Keep finished runs with their snapshots and follow the recipe’s reuse checks before resuming. A path preview checks directory names only. It cannot establish that a cache matches a fit.
+
+### Inspect and migrate an existing Newton project
+
+Upload [newton_workspace.py](newton_workspace.py) alone to `$HOME/multi-modal-fusion/`. From there, run `python3 -B newton_workspace.py plan` for the inventory, visible Slurm jobs and proposed paths in a single pass. Use `audit` for the inventory and dependencies alone. Neither command moves files, changes jobs or creates a report on disk.
+
+The plan checks the fungal gate copy against its source by SHA-256. For other existing copies, `verify` compares file contents and checks supported package manifests. It returns a nonzero status if the comparison is incomplete. The optional `--hash-caches` flag reads potentially large groups of cache files with matching names and sizes. Leave it off for the initial inventory. Matching files alone cannot establish compatibility with a fitted model.
+
+Review proposed paths before moving anything. The utility knows selected workspace names, launcher defaults and visible job paths. It cannot see every job environment or external reader. A queue error or unresolved personal job defers all proposals. Keep existing workspaces in place until the dependencies and historical source records have been checked.
+
+The first pass is limited to `coupled-mamba-newton`, `selective-correction` and the already copied `fusion-mechanisms-fungal-gates`. Pause new submissions and transfers involving these three workspaces during the pass. Other workspaces, shared caches and Slurm jobs stay in place. Use the activated Newton environment with `python -B newton_workspace.py` followed by one of these commands.
+
+| Command | Effect |
+| --- | --- |
+| `check` | Read-only check of scope, source manifests, file hashes, destinations and visible jobs. |
+| `apply --first-pass` | Record the inventory in `archive/migrations/first-pass.json`, then rename each of the first two packages’ `outputs/` and code directories into `results/` and `execution/`. Coupled Mamba uses `coupled-mamba` in both. |
+| `resume --first-pass` | Continue an interrupted move from the saved inventory. Unexpected files or changes stop recovery. |
+| `verify-pass` | Check the migrated trees against that inventory. This compares the migration snapshot, so perform it before adding new results. |
+| `cleanup --first-pass` | After both moves verify, remove only matching legacy fungal files, their empty directories and the known verification ZIP. Repeat this command to finish interrupted cleanup. |
+
+The retained launchers document historical runs. Review paths and prepare current code separately before submitting new jobs. The utility never calls a training script or edits a submitted package in place.
 
 ## Prepare on your computer
 

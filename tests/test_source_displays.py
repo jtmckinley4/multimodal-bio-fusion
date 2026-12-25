@@ -17,7 +17,7 @@ sys.path.insert(0, str(CODE))
 # Preserve the notebook environment's NumPy-before-PyTorch import order on Windows.
 import numpy as np  # noqa: F401, E402
 from shared_code import embeddings, encoders, sequences  # noqa: E402
-from shared_code.notebook import show_source  # noqa: E402
+from shared_code.notebook import show_code, show_source  # noqa: E402
 
 
 def _outside_package():
@@ -74,6 +74,20 @@ class SourceDisplayTests(unittest.TestCase):
 
     def test_full_source_is_the_default(self):
         self.assertEqual(self.capture(*self.targets), self.expected_full())
+
+    def test_folded_excerpt_links_to_first_included_line(self):
+        with patch("IPython.display.display") as display:
+            show_code("A < B", (show_source, "if full:", "if full:"))
+        html = display.call_args.args[0].data
+        line = (CODE / "shared_code/notebook.py").read_text(encoding="utf-8").splitlines().index("    if full:") + 1
+        self.assertIn("<details><summary>A &lt; B</summary>", html)
+        self.assertIn(f'../../Code/shared_code/notebook.py#L{line}"', html)
+        self.assertIn("<code>if full:</code>", html)
+
+    def test_full_view_shows_repeated_definition_once(self):
+        with patch("IPython.display.display") as display:
+            show_code("Full", *self.targets, self.targets[0], full=True)
+        self.assertEqual(display.call_args.args[0].data, self.expected_full())
 
     def test_explicit_full_source(self):
         self.assertEqual(self.capture(*self.targets, full=True), self.expected_full())

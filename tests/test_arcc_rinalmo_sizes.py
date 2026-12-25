@@ -20,6 +20,8 @@ RECIPE = ROOT / "execution/arcc/rinalmo_sizes"
 # shared code and reads the packaged CSV rather than this checkout's.
 CPU_DRIVER = """
 import importlib.util, sys
+from pathlib import Path
+sys.path.insert(0, str(Path(sys.argv[1]).parent))
 spec = importlib.util.spec_from_file_location("prepared_launcher", sys.argv[1])
 runtime = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runtime)
@@ -118,14 +120,14 @@ class RinalmoSizeNewtonTests(unittest.TestCase):
         fixture_paths = [
             *prepare.SHARED, *prepare.BENCHMARKS.values(),
             *(prepare.RECIPE + item for item in prepare.RUNTIME),
-            "execution/arcc/requirements.txt",
+            "execution/arcc/requirements.txt", "execution/arcc/newton_layout.py",
             "datasets/Fungal_expression.csv",
         ]
         for relative in fixture_paths:
             file = source / relative
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_text(f"Invented fixture for {relative}", encoding="utf-8")
-        copied = [prepare.RECIPE + name for name in ("run_rinalmo_sizes.py", "batches.tsv")]
+        copied = ["execution/arcc/newton_layout.py"] + [prepare.RECIPE + name for name in ("run_rinalmo_sizes.py", "batches.tsv")]
         if real_sources:
             copied += prepare.SHARED
         for relative in copied:
@@ -138,7 +140,7 @@ class RinalmoSizeNewtonTests(unittest.TestCase):
         prepare.write_package(plan, target)
         destinations = {item["destination"] for item in plan["files"]}
         self.assertEqual(destinations, {*prepare.SHARED, *prepare.BENCHMARKS.values(),
-                                        *prepare.RUNTIME, "requirements.txt"})
+                                        *prepare.RUNTIME, "requirements.txt", "newton_layout.py"})
         # Only the E. coli table travels.
         self.assertFalse((target / "datasets/Fungal_expression.csv").exists())
 

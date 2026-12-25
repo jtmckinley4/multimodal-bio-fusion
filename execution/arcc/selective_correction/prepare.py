@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -15,7 +16,15 @@ def checksum(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
-def prepare(destination, regbn=None, workspace="combined"):
+def prepare(destination, regbn=None, workspace="combined", *, central=False):
+    if central and workspace != "selective-correction":
+        raise ValueError("Only selective-correction has migrated to execution/")
+    if central:
+        sys.path.insert(0, str(HERE.parent))
+        try:
+            from newton_layout import batch_script
+        finally:
+            sys.path.pop(0)
     if workspace not in ("combined", "selective-correction", "regbn"):
         raise ValueError("Unknown workspace")
     if destination.exists():
@@ -32,8 +41,10 @@ def prepare(destination, regbn=None, workspace="combined"):
         folders = ("regbn",) if workspace == "regbn" else (
             "stage0", "selective-attention", "partitioning"
         )
-        for folder in folders:
-            (destination / "outputs" / folder).mkdir(parents=True)
+        if not central:
+            for folder in folders:
+                (destination / "outputs" / folder).mkdir(parents=True)
+    shutil.copyfile(HERE.parent / "newton_layout.py", destination / "newton_layout.py")
     files = list((ROOT / "Code/shared_code").rglob("*.py"))
     files.extend((ROOT / "Code/stage4/data/pairs/rpi2241").glob("*.*"))
     files.extend(
@@ -57,7 +68,8 @@ def prepare(destination, regbn=None, workspace="combined"):
         dst = destination / src.resolve().relative_to(ROOT)
         dst.parent.mkdir(parents=True, exist_ok=True)
         if src.suffix == ".sbatch":
-            dst.write_bytes(src.read_bytes().replace(b"\r\n", b"\n"))
+            content = src.read_bytes().replace(b"\r\n", b"\n")
+            dst.write_bytes(batch_script(content, workspace) if central else content)
         else:
             shutil.copyfile(src, dst)
     if workspace != "selective-correction":
@@ -67,7 +79,8 @@ def prepare(destination, regbn=None, workspace="combined"):
             content = subprocess.check_output(["git", "-C", str(regbn), "show", REV + ":" + file])
             (vendor / file).write_bytes(content)
         (vendor / "revision.txt").write_text(REV + "\n")
-    (destination / "outputs/logs").mkdir(parents=True)
+    if not central:
+        (destination / "outputs/logs").mkdir(parents=True)
     paths = sorted(p for p in destination.rglob("*") if p.is_file())
     (destination / "SHA256SUMS").write_text(
         "".join(f"{checksum(p)}  {p.relative_to(destination).as_posix()}\n" for p in paths),
@@ -83,5 +96,7 @@ if __name__ == "__main__":
     cli.add_argument("--regbn", type=Path)
     cli.add_argument("--workspace", choices=("combined", "selective-correction", "regbn"),
                      default="combined")
+    cli.add_argument("--central", action="store_true",
+                     help="Render selective-correction launchers for execution/selective-correction/")
     args = cli.parse_args()
-    prepare(args.destination, args.regbn, args.workspace)
+    prepare(args.destination, args.regbn, args.workspace, central=args.central)

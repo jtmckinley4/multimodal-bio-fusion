@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 import sys
 import time
 from contextlib import ExitStack
@@ -57,7 +58,10 @@ def fingerprint(value):
 
 
 def source():
-    files = [Path(__file__), *(ROOT / "Code/shared_code").rglob("*.py")]
+    # The upload manifest still checks every file. Only the display helper is
+    # excluded from fit identity so a dropdown edit cannot invalidate weights.
+    shared = ROOT / "Code/shared_code"
+    files = [Path(__file__), *(p for p in shared.rglob("*.py") if p != shared / "notebook.py")]
     return fingerprint(
         {p.relative_to(ROOT).as_posix(): inputs.digest(p) for p in files}
     )
@@ -111,7 +115,26 @@ def run(trial, folder, arm, identity, action, resume=False):
         if arm == "E":
             net.random_rates = ref["training_counts"]
         signature = fingerprint([identity, arm, deps, getattr(net, "random_rates", {})])
+        if arm == "T3":
+            # T3 receives only detached logits. Check both ends of the fit,
+            # independently of the forced-NULL comparison during evaluation.
+            before = {k: v.detach().clone() for k, v in anchor.state_dict().items()}
+            if any(x.requires_grad for x in trial.anchor_cache.values()):
+                raise ValueError("T0 predictions must be detached")
         meta = trial.fit(net, folder / f"{arm}.checkpoint.pt", signature, resume)
+        if arm == "T3":
+            checks = {
+                "T0 frozen without gradients": all(
+                    not p.requires_grad and p.grad is None for p in anchor.parameters()
+                ),
+                "T0 state unchanged": all(
+                    torch.equal(before[k], v) for k, v in anchor.state_dict().items()
+                ),
+                "Separate parameters": set(anchor.parameters()).isdisjoint(net.parameters()),
+            }
+            if not all(checks.values()):
+                raise RuntimeError(f"Frozen T0 verification failed: {checks}")
+            meta["anchor_checks"] = checks
         with weights.open("xb") as f:
             torch.save(net.state_dict(), f)
         meta.update(
@@ -148,9 +171,18 @@ def run(trial, folder, arm, identity, action, resume=False):
 
 def output_root(args, arms):
     """Split Newton uploads by study. Leave the checkout and earlier packages unchanged."""
+    results = Path("outputs")
+    if "ARCC_LAYOUT_ROOT" in os.environ:
+        results = Path(os.environ["ARCC_RESULTS_ROOT"])
+        base = Path(os.environ["ARCC_LAYOUT_ROOT"])
+        if (ROOT != base / "execution" / ROOT.name or results != base / "results" / ROOT.name
+                or results.resolve() != results):
+            raise ValueError("Central layout does not match this workspace")
+        if args.out and not args.out.resolve().is_relative_to(results):
+            raise ValueError("Keep outputs in this experiment's results directory")
     marker = ROOT / "workspace.txt"
     if not marker.exists():
-        return args.out or Path("outputs/selective")
+        return args.out or results / "selective"
     workspace = marker.read_text().strip()
     if workspace == "regbn":
         if (args.case not in {"ecoli-rna", "stability", "rpi-rna", "rpi-protein"}
@@ -171,13 +203,23 @@ def output_root(args, arms):
             study = "selective-attention"
     else:
         raise ValueError("Unknown Newton workspace")
-    return args.out or Path("outputs") / study
+    return args.out or results / study
+
+
+def settings_for(case, seed, *, condition=None, **options):
+    """Resolve the same training defaults for the command and notebook preview."""
+    key, _, anchor, _ = CASES[case]
+    pair = key == "rpi2241"
+    return training.Settings(
+        condition or anchor, seed, 50 if pair else 500,
+        5 if pair else 20, 1e-3 if pair else 3e-5, **options
+    )
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("case", choices=CASES)
-    parser.add_argument("--cache", type=Path, required=True)
+    parser.add_argument("--cache", type=Path, required="ARCC_LAYOUT_ROOT" not in os.environ)
     parser.add_argument("--out", type=Path)
     parser.add_argument(
         "--action",
@@ -210,9 +252,14 @@ def main():
     parser.add_argument("--map-limit-mib", type=int, default=512)
     parser.add_argument("--condition", choices=["D", "R", "P"])
     args = parser.parse_args()
-    key, setting, anchor, allowed = CASES[args.case]
+    key, setting, _, allowed = CASES[args.case]
     pair = key == "rpi2241"
     transcript = key in transcripts.TRANSCRIPTS
+    if args.cache is None:
+        key_name = "ARCC_PAIR_CACHE_ROOT" if pair else "ARCC_CACHE_ROOT"
+        args.cache = Path(os.environ["ARCC_REGION_CACHE_ROOT" if transcript else key_name])
+    if transcript and key != "gtex-pilot" and not args.data and "ARCC_LAYOUT_ROOT" in os.environ:
+        args.data = Path(os.environ["ARCC_REGION_DATA_ROOT"])
     arms = args.arms or []
     args.out = output_root(args, arms)
     if args.action in ("extract", "annotate") and (
@@ -251,12 +298,8 @@ def main():
         or any(not arm.startswith("R") for arm in arms)
     ):
         parser.error("A fixed grid applies only to a RegBN panel")
-    cfg = training.Settings(
-        args.condition or anchor,
-        args.seed,
-        50 if pair else 500,
-        5 if pair else 20,
-        1e-3 if pair else 3e-5,
+    cfg = settings_for(
+        args.case, args.seed, condition=args.condition,
         shuffle=args.shuffle,
         grid=args.grid,
         map_limit=args.map_limit_mib * 1024**2,
@@ -389,4 +432,8 @@ def main():
 
 
 if __name__ == "__main__":
+    if (ROOT / "newton_layout.py").is_file():
+        sys.path.insert(0, str(ROOT))
+        from newton_layout import activate
+        activate(ROOT)
     main()

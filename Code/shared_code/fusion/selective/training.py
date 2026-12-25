@@ -221,7 +221,7 @@ class Trial:
             pred, _ = model(rows)
             self.anchor_cache.update(zip(ids, pred.detach().cpu().unbind()))
 
-    def forward(self, model, ids, split, epoch=0, step=0, force=False):
+    def forward(self, model, ids, split, epoch=0, step=0, force=False, logj_null=None):
         rows, spans = self.load(ids, split, model.arm)
         steps = math.ceil(len(self.data.indices["train"]) / self.cfg.batch)
         if model.arm.startswith("R"):
@@ -237,11 +237,12 @@ class Trial:
             partitions=spans,
             rng=rng,
             force_null=force,
+            logj_null=logj_null,
             tau=temperature(epoch * steps + step, self.cfg.epochs * steps),
         )
 
     @torch.no_grad()
-    def calibrate(self, model, rate=None):
+    def calibrate(self, model, rate=None, *, capture=None, capture_probabilities=None):
         """Estimate how often the training rule would choose NULL on validation.
 
         The offset is stored with the model for inference. Matching this
@@ -264,7 +265,12 @@ class Trial:
         if rate is None:
             probabilities = torch.cat(null_mass).tolist()
             rate = sum(probabilities) / len(probabilities)
+            if capture_probabilities is not None:
+                capture_probabilities.extend(probabilities)
         model.offset.copy_(calibrate(margins, rate))
+        if capture is not None:
+            # Keep row/block order. Only a newly selected epoch needs a CPU copy.
+            capture.extend(margins)
         return rate
 
     @torch.no_grad()
@@ -272,8 +278,9 @@ class Trial:
         model.eval()
         ids = self.data.indices[split]
         predictions, detail = [], []
+        logj_null = [] if model.arm in ("T3", "T4") and not force else None
         for group in batches(ids, self.cfg.batch):
-            pred, stats = self.forward(model, group, split, force=force)
+            pred, stats = self.forward(model, group, split, force=force, logj_null=logj_null)
             predictions.extend(pred.cpu().tolist())
             detail.extend(stats)
         labels = [self.data.labels[i] for i in ids]
@@ -287,6 +294,11 @@ class Trial:
         )
         if not math.isfinite(result["score"]):
             raise ValueError("Undefined score. Inspect constant predictions or labels.")
+        if logj_null is not None:
+            decisions = torch.cat(logj_null)
+            if decisions.numel() != sum(map(len, detail)):
+                raise ValueError("Expected one log(J) decision per evaluated anchor block")
+            result["logj_null_count"] = int(decisions.sum().item())
         if model.arm in ("T2", "T3", "T4", "T5"):
             base = torch.stack([self.anchor_cache[i] for i in ids])
             diff = torch.tensor(predictions) - base
@@ -304,6 +316,11 @@ class Trial:
         optimizer = (torch.optim.AdamW if binding else torch.optim.Adam)(
             model.parameters(), lr=cfg.lr, weight_decay=1e-5
         )
+        if model.arm == "T3":
+            intended = {p for layer in (model.project, model.query, model.key, model.null, model.attn)
+                        for p in layer.parameters() if p.requires_grad}
+            if {p for group in optimizer.param_groups for p in group["params"]} != intended:
+                raise RuntimeError("T3 must optimize exactly the router and correctors")
         scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
             optimizer, mode="max", patience=5
         )
@@ -398,7 +415,12 @@ class Trial:
             )
             # Calibrate these weights before scoring them. The sampled
             # training frequency above is a diagnostic, not the target.
-            target_rate = self.calibrate(model) if model.arm in ROUTED else None
+            captured = [] if model.arm in ("T3", "T4") else None
+            probabilities = [] if captured is not None else None
+            target_rate = (
+                self.calibrate(model, capture=captured, capture_probabilities=probabilities)
+                if model.arm in ROUTED else None
+            )
             start = time.perf_counter()
             result = self.evaluate(model, "val")
             score_val = result["score"]
@@ -426,8 +448,17 @@ class Trial:
                 )
             )
             if score_val > best:
+                if captured is not None:
+                    # History already travels with the best weights through resume.
+                    # Keep the first winning epoch on ties, as for the weights.
+                    if best > -math.inf:
+                        history[selected].pop("validation_margins", None)
+                        history[selected].pop("validation_null_probabilities", None)
+                    history[epoch]["validation_margins"] = torch.cat(captured).float().tolist()
+                    history[epoch]["validation_null_probabilities"] = probabilities
                 best, selected, best_rates = score_val, epoch, rates
                 weights = copy.deepcopy(model.state_dict())
+            del captured, probabilities
             if checkpoint:
                 current = dict(
                     signature=signature,
@@ -464,6 +495,7 @@ class Trial:
         model.eval()
         return dict(
             history=history,
+            **({"optimizer_verified": True} if model.arm == "T3" else {}),
             best_epoch=selected,
             training_counts=best_rates,
             parameters=sum(p.numel() for p in model.parameters() if p.requires_grad),

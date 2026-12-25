@@ -212,7 +212,7 @@ class ExecutionTests(unittest.TestCase):
             for name in ("Code/shared_code/fusion/train.py", "Code/stage3/embeddings/shard.npz",
                          "datasets/large.csv", "Code/stage4/results/old.json",
                          "execution/arcc/encoder_swaps/run_encoder_swaps.py",
-                         "execution/arcc/requirements.txt", "execution/arcc/fusion_studies/README.md",
+                         "execution/arcc/requirements.txt", "execution/arcc/newton_layout.py", "execution/arcc/fusion_studies/README.md",
                          "execution/arcc/fusion_studies/run_fusion_study.py",
                          *(f"tests/{name}" for name in prepare.TESTS)):
                 path = root / name

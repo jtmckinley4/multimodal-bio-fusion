@@ -50,6 +50,7 @@ def _sources():
     pairs = {name: name for name in (*SHARED, PILOT)}
     pairs.update({RECIPE + name: name for name in RUNTIME})
     pairs["execution/arcc/requirements.txt"] = "requirements.txt"
+    pairs["execution/arcc/newton_layout.py"] = "newton_layout.py"
     return pairs
 
 

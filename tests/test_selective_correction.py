@@ -109,6 +109,66 @@ class TestSelective(unittest.TestCase):
                 self.assertEqual(r, s)
                 self.assertTrue(torch.allclose(net(rows[:1], bases=bases[:1])[0], a[:1], atol=1e-6))
 
+    def test_logj_counts_do_not_change_calibrated_predictions(self):
+        trial = training.Trial(fixture(), self.cfg, "cpu")
+        trial.cache_anchor(trial.build("T0"), "val")
+        for arm in ("T3", "T4"):
+            net = trial.build(arm).eval()
+            with torch.no_grad():
+                # Zero partner scores and four candidates. NULL wins a log(4) tie,
+                # while the calibrated offset accepts a partner for every block.
+                net.query.weight.zero_()
+                if net.query.bias is not None:
+                    net.query.bias.zero_()
+                net.null.weight.zero_()
+                net.null.bias.fill_(-np.log(4))
+                net.offset.zero_()
+                expected, routes = trial.forward(net, trial.data.indices["val"], "val")
+                result = trial.evaluate(net, "val")
+                self.assertEqual(result["logj_null_count"], 8)
+                self.assertTrue(all(r[3] for row in routes for r in row))
+                self.assertEqual(result["routes"], routes)
+                self.assertEqual(result["predictions"], expected.tolist())
+                net.null.bias.fill_(-2)
+                self.assertEqual(trial.evaluate(net, "val")["logj_null_count"], 0)
+
+    def test_validation_inspection(self):
+        """Only invented rows and temporary records. No optimizer or training loop."""
+        from dataclasses import asdict
+        from unittest.mock import patch
+        from execution.arcc.selective_correction import inspection
+
+        case = "ecoli-protein"
+        cfg = runner.settings_for(case, 0, target=4, dr=4, da=8)
+        data = fixture()
+        data.texts = lambda i: {"P": "A" * 7, "D": "GCT" * 7, "R": "GCU" * 7}
+        trial = training.Trial(data, cfg, "cpu")
+        identity = dict(case=case, settings=asdict(cfg), task=data.task, outputs=data.outputs,
+                        widths=trial.widths, source=runner.source(), inputs=data.evidence,
+                        cohort=runner.fingerprint([data.indices, data.groups, data.labels]))
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+            inspection.run.inputs, "coding", return_value=data
+        ):
+            def read():
+                return inspection.validation_example(case, cfg, tmp, tmp)
+
+            folder = Path(tmp) / "seed0"
+            self.assertNotIn("base", read())
+            with self.assertRaises(ValueError):
+                inspection.validation_example(case, cfg, tmp, tmp, -1)
+            # Store fixture weights without fitting. Exercise the real reader and runner.
+            with patch.object(trial, "fit", return_value={}):
+                runner.run(trial, folder, "T0", identity, "fit")
+                self.assertNotIn("trace", read())
+                runner.run(trial, folder, "T3", identity, "fit")
+            example = read()
+            self.assertTrue(example["checks"]["T0 state unchanged"])
+            self.assertEqual(example["trace"]["scores"].shape, (2, 4))
+            self.assertEqual(example["row"], data.indices["val"][0])
+            (folder / "T3.pt").write_bytes(b"invalid")
+            with self.assertRaisesRegex(ValueError, "Incompatible"):
+                read()
+
     def test_frozen_predictions_and_diagnostics(self):
         from shared_code.fusion.selective import report
 
@@ -209,6 +269,78 @@ class TestSelective(unittest.TestCase):
         self.assertTrue(torch.isfinite(prediction).all())
         prediction.float().sum().backward()
         self.assertTrue(torch.isfinite(net.query.weight.grad).all())
+
+    def test_independent_validation_cutoff(self):
+        from shared_code.fusion.selective import report
+
+        epoch = dict(validation=0.6, expected_validation_null=0.42,
+                     validation_margins=[2, 1, 2, 3, 0])
+        fit = dict(split="val", arm="T3", best_epoch=1, offset=2,
+                   history=[dict(validation=0.5), epoch, dict(validation=0.6)],
+                   result=dict(routes=[[None] * 3, [None] * 2]))
+        check = report.verify_cutoff(fit)
+        self.assertEqual(check["Rank"], 3)
+        self.assertEqual(check["At or below cutoff"], 4)
+        with self.assertRaisesRegex(ValueError, "Reconstructed cutoff"):
+            report.verify_cutoff(dict(fit, offset=1))
+        with self.assertRaises(ValueError):
+            report.verify_cutoff(dict(fit, split="test"))
+        with self.assertRaises(ValueError):
+            report.verify_cutoff(dict(fit, best_epoch=2))
+        for rate, expected in [(0, -1), (1, 3)]:
+            epoch["expected_validation_null"] = rate
+            check = report.verify_cutoff(dict(fit, offset=expected))
+            self.assertEqual(check["Recomputed"], expected)
+        epoch["validation_margins"].pop()
+        with self.assertRaises(ValueError):
+            report.verify_cutoff(fit)
+        del epoch["validation_margins"]
+        self.assertEqual(report.verify_cutoff(fit)["Status"], "Margins not recorded")
+
+    def test_source_excludes_only_the_notebook_display_helper(self):
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shared = root / "Code/shared_code"
+            shared.mkdir(parents=True)
+            launcher = root / "run.py"
+            launcher.write_text("v1")
+            with patch.object(runner, "ROOT", root), patch.object(runner, "__file__", str(launcher)):
+                baseline = runner.source()
+                (shared / "notebook.py").write_text("display")
+                self.assertEqual(runner.source(), baseline)
+                (shared / "model.py").write_text("model")
+                modified = runner.source()
+                self.assertNotEqual(modified, baseline)
+                launcher.write_text("v2")
+                self.assertNotEqual(runner.source(), modified)
+
+    def test_saved_validation_margins(self):
+        from shared_code.fusion.selective import report
+
+        trial = training.Trial(fixture(), self.cfg, "cpu")
+        for arm in ("T3", "T4"):
+            net = trial.build(arm)
+            captured = []
+            probabilities = []
+            rate = trial.calibrate(net, capture=captured, capture_probabilities=probabilities)
+            margins = torch.cat(captured).tolist()
+            self.assertEqual(len(margins), 8)
+            epoch = dict(validation=0.5, expected_validation_null=rate, validation_margins=margins)
+            fit = dict(split="val", arm=arm, offset=float(net.offset), best_epoch=0,
+                       history=[epoch], result=dict(routes=[[None] * 2 for _ in range(4)]))
+            self.assertEqual(report.verify_cutoff(fit)["Status"], "Cutoff only")
+            epoch["validation_null_probabilities"] = probabilities
+            checked = report.verify_cutoff(fit)
+            self.assertEqual(checked["Status"], "Verified")
+            self.assertAlmostEqual(checked["Recomputed target"], rate)
+            probabilities[0] = 1.0 if probabilities[0] < 0.5 else 0.0
+            with self.assertRaisesRegex(ValueError, "saved target"):
+                report.verify_cutoff(fit)
+            probabilities.pop()
+            with self.assertRaisesRegex(ValueError, "Invalid validation"):
+                report.verify_cutoff(fit)
 
     def test_calibration_and_shuffle(self):
         self.assertEqual(float(training.calibrate([torch.tensor([1.0, 2.0, 3.0, 4.0])], 0.5)), 2)

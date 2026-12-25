@@ -1,5 +1,7 @@
 # Encoder swaps on Newton
 
+For a workspace under `execution/`, use the [migrated package arguments and paths](../README.md#use-shared-inputs-and-separate-results). The standalone examples below use the earlier directory layout.
+
 The encoder-swap notebook compares what changes when we replace one DNA, RNA or protein encoder at a time. It already contains the saved [four-benchmark findings](../../../Code/stage4/encoder_swaps.ipynb#Four-benchmark-encoder-swap-findings) and [E. coli RNA comparison](../../../Code/stage4/encoder_swaps.ipynb#RNA-encoder-swaps-on-E.-coli). For account access, file transfers, Conda and job monitoring, follow the [shared Newton guide](../README.md).
 
 [Prepare the original panel](#prepare-the-original-panel) · [Prepare the E. coli RNA extension](#prepare-the-e-coli-rna-extension) · [Fit the E. coli RNA-only controls](#fit-the-e-coli-rna-only-controls) · [RNA Encoder Swaps on three benchmarks](#rna-encoder-swaps-on-three-benchmarks) · [Update an existing workspace](#update-an-existing-workspace)

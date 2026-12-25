@@ -25,7 +25,7 @@ source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate "$ARCC_CONDA_ENV"
 printf 'Using Python: %s\n' "$(command -v python)"
 python -u run_grouped_stability.py --verify-only --kernel "$ARCC_KERNEL"
-ARCC_OUTPUT_ROOT="${ARCC_OUTPUT_ROOT:-$ARCC_PROJECT_ROOT/outputs}"
+ARCC_OUTPUT_ROOT="${ARCC_OUTPUT_ROOT:-${ARCC_RESULTS_ROOT:-$ARCC_PROJECT_ROOT/outputs}}"
 [[ -d "$ARCC_OUTPUT_ROOT/logs" ]] || {
     echo "Prepare the selected logs directory before submission." >&2; exit 2;
 }

@@ -36,7 +36,7 @@ class PrepareCommandTests(unittest.TestCase):
             from execution.arcc.fusion_studies import package_spec
             paths = [f"Code/stage4/{name}.ipynb" for name in package_spec.NOTEBOOKS]
             paths += [f"tests/{name}" for name in package_spec.TESTS]
-            paths += ["execution/arcc/fusion_studies/README.md", "execution/arcc/requirements.txt",
+            paths += ["execution/arcc/fusion_studies/README.md", "execution/arcc/requirements.txt", "execution/arcc/newton_layout.py",
                       "execution/arcc/encoder_swaps/run_encoder_swaps.py",
                       "execution/arcc/fusion_studies/run_fusion_study.py",
                       "Code/shared_code/fusion/train.py", "Code/stage3/embeddings/sample.npz"]
@@ -70,3 +70,26 @@ class PrepareCommandTests(unittest.TestCase):
             self.assertEqual((package / "Code/shared_code/fusion/train.py").read_bytes(), b"modified helper")
             self.assertEqual(saved.read_bytes(), b"completed fit")
             self.assertEqual(report("--update", package)["delta"]["changed"], [])
+
+            # Prepare the same recipe for the migrated workspace. Local update
+            # previews must remember its target even when --workspace is omitted.
+            script = root / "execution/arcc/fusion_studies/newton_fusion_study.sbatch.example"
+            script.write_bytes((CLI.parent / "fusion_studies" / script.name).read_bytes())
+            central = root.parent / "upload-central"
+            report("--workspace", "fusion-mechanisms", "--destination", central)
+            batch = central / script.name
+            self.assertIn("../../results/fusion-mechanisms/logs/", batch.read_text())
+            self.assertIn("--shell fusion-mechanisms", batch.read_text())
+            self.assertFalse((central / "outputs").exists())
+            self.assertEqual(report("--update", central)["delta"]["changed"], [])
+            script.write_bytes(script.read_bytes() + b"\n# revision\n")
+            self.assertEqual(report("--update", central)["delta"]["changed"], [script.name])
+            updated = report("--update", central, "--apply")
+            self.assertTrue(updated["delta"]["applied"])
+            self.assertIn("--shell fusion-mechanisms", batch.read_text())
+            self.assertTrue(batch.read_text().endswith("# revision\n"))
+            wrong = run_cli("fusion_studies", "--source-root", root, "--workspace",
+                            "fusion-mechanisms", "--update", package, "--apply")
+            self.assertNotEqual(wrong.returncode, 0)
+            self.assertIn("Workspace layout changed", wrong.stderr)
+            self.assertEqual(saved.read_bytes(), b"completed fit")

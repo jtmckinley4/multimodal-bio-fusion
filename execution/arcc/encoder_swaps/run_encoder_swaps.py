@@ -100,10 +100,20 @@ def overlaps(first, second):
     return first.is_relative_to(second) or second.is_relative_to(first)
 
 
+def newton_outputs(workspace):
+    if "ARCC_LAYOUT_ROOT" in os.environ:
+        from newton_layout import workspace_path
+        return workspace_path(Path(workspace).resolve(), "outputs")
+    return Path(workspace) / "outputs"
+
+
 def validate_destinations(workspace, output_root, cache_root, files, purpose):
-    """Keep publication inside its workspace and away from copied inputs/caches."""
+    """Keep results in their assigned directory and away from copied inputs and caches."""
     workspace, output_root = Path(workspace).resolve(), Path(output_root).resolve()
-    if output_root == workspace or not output_root.is_relative_to(workspace):
+    if purpose == "newton" and "ARCC_LAYOUT_ROOT" in os.environ:
+        if not output_root.is_relative_to(newton_outputs(workspace)):
+            raise ValueError("Output root must stay in this experiment's results directory.")
+    elif output_root == workspace or not output_root.is_relative_to(workspace):
         raise ValueError("Output root must be a separate directory inside the prepared workspace.")
     if overlaps(output_root, cache_root):
         raise ValueError("Outputs and embedding caches must not overlap.")
@@ -122,7 +132,11 @@ def validate_extension(workspace, output_root, cache_root, new_cache_root, files
     """An extension may write new RNA caches, never the previously used cache tree."""
     workspace = Path(workspace).resolve()
     output_root, new_cache_root = Path(output_root).resolve(), Path(new_cache_root).resolve()
-    if not new_cache_root.is_relative_to(workspace) or new_cache_root == workspace:
+    if "ARCC_LAYOUT_ROOT" in os.environ and output_root.is_relative_to(newton_outputs(workspace)):
+        from newton_layout import paths
+        if new_cache_root != paths(workspace)["ARCC_NEW_CACHE_ROOT"]:
+            raise ValueError("Use this extension's separate embedding directory.")
+    elif not new_cache_root.is_relative_to(workspace) or new_cache_root == workspace:
         raise ValueError("New RNA caches must live inside the separate prepared workspace.")
     if any(overlaps(new_cache_root, root) for root in (output_root, cache_root)):
         raise ValueError("New RNA caches must be separate from outputs and existing caches.")
@@ -131,10 +145,10 @@ def validate_extension(workspace, output_root, cache_root, new_cache_root, files
         raise ValueError("New RNA caches overlap a protected source directory.")
     if any(overlaps(new_cache_root, package_path(workspace, name)) for name in files):
         raise ValueError("New RNA caches overlap a prepared file.")
-    if output_root in {workspace / "outputs", workspace / "pilot_outputs"}:
+    if output_root in {newton_outputs(workspace), workspace / "pilot_outputs"}:
         raise ValueError("An RNA extension needs its own output subdirectory.")
-    if rna_singles and any(overlaps(output_root, workspace / parent / "ecoli_ernie")
-                           for parent in ("outputs", "pilot_outputs")):
+    if rna_singles and any(overlaps(output_root, parent / "ecoli_ernie")
+                           for parent in (newton_outputs(workspace), workspace / "pilot_outputs")):
         raise ValueError("RNA-only fits require a destination separate from existing fusion results.")
 
 
@@ -528,7 +542,7 @@ def main(argv=None):
     parser.add_argument("--kernel")
     parser.add_argument("--purpose", choices=("newton", "local_pilot"), default="newton")
     parser.add_argument("--device", choices=("cpu", "cuda"))
-    parser.add_argument("--cache-root", type=Path, default=WORKSPACE / "Code/stage3/embeddings")
+    parser.add_argument("--cache-root", type=Path)
     parser.add_argument("--new-cache-root", type=Path,
                         help="New RNA caches inside the extension workspace; existing caches stay read-only")
     parser.add_argument("--reference-root", type=Path,
@@ -567,6 +581,11 @@ def main(argv=None):
         parser.error("RNA extraction is shared across training seeds; omit --seed.")
     if experiment == "ecoli_ernie" and args.mode == "train" and args.seed is None:
         args.seed = 0
+    central = "ARCC_LAYOUT_ROOT" in os.environ and args.purpose == "newton"
+    if args.cache_root is None:
+        args.cache_root = Path(os.environ["ARCC_CACHE_ROOT"]) if central else WORKSPACE / "Code/stage3/embeddings"
+    if central and focused and args.reference_root is None:
+        args.reference_root = Path(os.environ["ARCC_REFERENCE_ROOT"])
     if focused and args.reference_root is None:
         parser.error("The extension requires --reference-root for completed Newton comparison evidence.")
     if not args.mode or not args.benchmark or not args.kernel:
@@ -587,13 +606,16 @@ def main(argv=None):
         if args.seed is not None or args.device == "cuda":
             parser.error("Reporting uses CPU and all three seeds; omit --seed and --device cuda.")
         device = "cpu"
-    default_output = WORKSPACE / ("outputs" if args.purpose == "newton" else "pilot_outputs")
+    default_output = newton_outputs(WORKSPACE) if args.purpose == "newton" else WORKSPACE / "pilot_outputs"
     if focused:
         default_output /= "ecoli_ernie_singles" if args.rna_singles else experiment
     output = (args.output_root or default_output).expanduser().resolve()
     cache = args.cache_root.expanduser().resolve()
     validate_destinations(WORKSPACE, output, cache, files, args.purpose)
-    new_cache = (args.new_cache_root or WORKSPACE / "extension_embeddings").expanduser().resolve()
+    default_cache = WORKSPACE / "extension_embeddings"
+    if args.purpose == "newton" and "ARCC_LAYOUT_ROOT" in os.environ:
+        default_cache = Path(os.environ["ARCC_NEW_CACHE_ROOT"])
+    new_cache = (args.new_cache_root or default_cache).expanduser().resolve()
     if focused:
         validate_extension(WORKSPACE, output, cache, new_cache, files, rna_singles=args.rna_singles)
         reference = args.reference_root.expanduser().resolve()
@@ -682,4 +704,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    if (WORKSPACE / "newton_layout.py").is_file():
+        from newton_layout import activate
+        activate(WORKSPACE)
     main()
