@@ -2,6 +2,8 @@
 
 For a workspace under `execution/`, use the [migrated package arguments and paths](../README.md#use-shared-inputs-and-separate-results). The standalone examples below use the earlier directory layout.
 
+For Step 6 on Newton, the centralized launcher reads `datasets/full-transcripts/` and `embeddings/full-transcripts/` under the project root. Omit the standalone `--region-data-root` and `--region-cache-root` arguments when using these defaults. To verify just the human tables and homology map from `execution/fusion-mechanisms/`, run `python -B verify_inputs.py --scope regions --region-data-root ../../datasets/full-transcripts`. This check does not verify embeddings.
+
 This workspace runs anchor correction (Step 2), the sequence-level gate collapse and position-wise gate experiments (Steps 3–4), and anchor-preserving cross-attention (Step 5). It also runs biological region alignment and position-wise gating (Step 6), starting with human mRNA half-life. The [Stage 4 protocol map](../../../Code/stage4/README.md#organize-the-preparation-notebooks-around-questions) connects Mina’s step names to the notebooks. The same upload folder carries the notebooks and launch scripts for all four studies.
 
 [Prepare a workspace](#prepare-the-workspace) · [Update an existing workspace](#update-an-existing-workspace) · [Run Steps 2–5](#run-correction-gates-or-attention) · [Run Step 6](#run-region-aware-fusion) · [Review results locally](#return-and-review-results)

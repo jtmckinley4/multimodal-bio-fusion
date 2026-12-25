@@ -33,6 +33,7 @@ EXPECTED_GPU = "NVIDIA H100 PCIe"
 DEVICE = "cuda:0"
 CACHES = "inputs/pair_entities"
 OUTPUTS = "outputs/pair-tables-newton"
+FAST_OUTPUTS = "outputs/optimized"
 EXTRACTION_SCHEMA = "pair-tables-newton.extraction.v1"
 
 
@@ -232,7 +233,8 @@ def extract_job(root, snapshot_sha256, gpu, torch, table, expected, config):
             open_caches(root, frame, encoders, expected, config, stack)
             print(f"Both {frame.name} entity caches are already complete.")
             return
-        if workspace_path(root, f"{OUTPUTS}/{frame.name}/run-inputs.json").exists():
+        if any(workspace_path(root, f"{dest}/{frame.name}/run-inputs.json").exists()
+               for dest in (OUTPUTS, FAST_OUTPUTS)):
             raise ValueError("Cache extraction cannot replace the inputs of an existing Newton run.")
 
         models = pinned_models(expected)
@@ -285,8 +287,18 @@ def train_job(root, args, snapshot_sha256, gpu, torch, table, expected, config, 
     if len(keys) != 6:
         raise ValueError("The partner-table recipe requires the six core arms.")
 
-    results = workspace_path(root, OUTPUTS)
-    output = workspace_path(root, f"{OUTPUTS}/{frame.name}")
+    # Historical fits remain bound to their original run record. Keep the
+    # optimized continuation separate and reject even partially overlapping rows.
+    dest = OUTPUTS
+    if args.fast_kiba and os.environ.get("ARCC_LAYOUT_ROOT"):
+        dest = FAST_OUTPUTS
+        original = workspace_path(root, OUTPUTS)
+        for key in keys:
+            path = pair_study.result_path(original, frame, key, config, held_out=args.split)
+            if path.exists():
+                raise ValueError(f"Already fitted in the historical panel: {path}")
+    results = workspace_path(root, dest)
+    output = workspace_path(root, f"{dest}/{frame.name}")
     output.mkdir(parents=True, exist_ok=True)
     producer = run_identity.producer_record(
         device="cuda", repository=root, packages=("numpy", "pandas", "scipy", "scikit-learn", "torch")
@@ -396,6 +408,9 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    if (WORKSPACE / "newton_layout.py").is_file():
+        from newton_layout import activate
+        activate(WORKSPACE)
     try:
         main()
     except (OSError, ValueError, RuntimeError, KeyError) as error:

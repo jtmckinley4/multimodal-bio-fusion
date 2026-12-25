@@ -45,7 +45,7 @@ HISTORY = ".arcc-history"
 
 def create_central_package(recipe, plan, destination, source_roots):
     """Publish a verified upload beside the checkout, with no local result tree."""
-    root = _no_links(destination.absolute())
+    root = _no_links(destination.absolute()).resolve()
     roots = {key: _no_links(Path(value).absolute()).resolve(strict=True)
              for key, value in source_roots.items()}
     if (root.parent != roots["maintained_repository"].parent or root.exists()

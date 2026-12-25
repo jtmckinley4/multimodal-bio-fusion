@@ -27,6 +27,9 @@ arguments=(--experiment ecoli_nucleicbert --mode "$ARCC_OPERATION"
     --output-root "$output_root")
 case "$ARCC_OPERATION" in
     extract)
+        if [[ -n "${ARCC_MODEL_ROOT:-}" ]]; then
+            export NUCLEICBERT_CHECKPOINT="${NUCLEICBERT_CHECKPOINT:-$ARCC_MODEL_ROOT/nucleicbert/pretrained.pt}"
+        fi
         : "${NUCLEICBERT_CHECKPOINT:?Set the staged NucleicBERT checkpoint path}"
         if [[ "$NUCLEICBERT_CHECKPOINT" != /* || ! -e "$NUCLEICBERT_CHECKPOINT" ]]; then
             echo "NUCLEICBERT_CHECKPOINT must be an absolute path to staged weights." >&2

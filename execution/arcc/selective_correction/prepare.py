@@ -10,6 +10,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 HERE = Path(__file__).parent
 REV = "38db2fa7abb8269f64b0001a087a334e05f7de0f"
+VENDOR_FILES = {
+    "RegBN.py": "939c122d431d4b56fa658191e3e1f7f989f5f625fda18f03f09296323790f03f",
+    "RegBN_kwargs.py": "d1b97061d9635d28ecf703c2804adf4a8f73a50455c69e2bd0557f61c9a292c0",
+    "README.md": "76f15110c2519b288808cfcff7107f67325a64405361dbc3359b4d4cf4bba673",
+}
 
 
 def checksum(p):
@@ -17,8 +22,8 @@ def checksum(p):
 
 
 def prepare(destination, regbn=None, workspace="combined", *, central=False):
-    if central and workspace != "selective-correction":
-        raise ValueError("Only selective-correction has migrated to execution/")
+    if central and workspace not in ("selective-correction", "regbn"):
+        raise ValueError("Central packages require separate selective-correction or regbn workspaces")
     if central:
         sys.path.insert(0, str(HERE.parent))
         try:
@@ -29,7 +34,13 @@ def prepare(destination, regbn=None, workspace="combined", *, central=False):
         raise ValueError("Unknown workspace")
     if destination.exists():
         raise FileExistsError("Use an empty new destination")
-    if workspace != "selective-correction" and (
+    offline = workspace == "regbn" and regbn is not None and (regbn / "revision.txt").is_file()
+    if offline:
+        if (regbn / "revision.txt").read_text().strip() != REV or any(
+            checksum(regbn / name) != digest for name, digest in VENDOR_FILES.items()
+        ):
+            raise ValueError("Offline RegBN sources differ from the pinned revision")
+    elif workspace != "selective-correction" and (
         regbn is None or
         subprocess.check_output(["git", "-C", str(regbn), "rev-parse", "HEAD"], text=True).strip()
         != REV
@@ -60,6 +71,8 @@ def prepare(destination, regbn=None, workspace="combined", *, central=False):
             HERE / "pilot.sbatch",
         ]
     )
+    if workspace in ("regbn", "combined"):
+        files.extend([HERE / "benchmark_regbn.py", HERE / "benchmark_regbn.sbatch"])
     if workspace != "combined":
         files.append(HERE / "check_inputs.sbatch")
     for src in files:
@@ -75,8 +88,9 @@ def prepare(destination, regbn=None, workspace="combined", *, central=False):
     if workspace != "selective-correction":
         vendor = destination / "third_party/regbn"
         vendor.mkdir(parents=True)
-        for file in ("RegBN.py", "RegBN_kwargs.py", "README.md"):
-            content = subprocess.check_output(["git", "-C", str(regbn), "show", REV + ":" + file])
+        for file in VENDOR_FILES:
+            content = ((regbn / file).read_bytes() if offline else
+                       subprocess.check_output(["git", "-C", str(regbn), "show", REV + ":" + file]))
             (vendor / file).write_bytes(content)
         (vendor / "revision.txt").write_text(REV + "\n")
     if not central:
@@ -97,6 +111,6 @@ if __name__ == "__main__":
     cli.add_argument("--workspace", choices=("combined", "selective-correction", "regbn"),
                      default="combined")
     cli.add_argument("--central", action="store_true",
-                     help="Render selective-correction launchers for execution/selective-correction/")
+                     help="Render launchers for execution/<workspace>/ and results/<workspace>/")
     args = cli.parse_args()
     prepare(args.destination, args.regbn, args.workspace, central=args.central)

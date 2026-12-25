@@ -16,7 +16,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "Code"))
 
-from shared_code.fusion.selective import inputs, model, redundancy, training  # noqa: E402
+from shared_code.fusion.selective import flat_regbn, inputs, model, redundancy, training  # noqa: E402
 from shared_code.fusion.selective import motifs, transcripts  # noqa: E402
 from shared_code.fusion.selective.blocks import partition  # noqa: E402
 
@@ -247,9 +247,13 @@ def main():
     parser.add_argument(
         "--grid",
         type=json.loads,
-        help="Fixed RegBN token lengths, JSON object. Omit for means.",
+        help="Fixed lengths as JSON. Defaults to case lengths with --mina-regbn, otherwise means.",
     )
+    parser.add_argument("--mina-regbn", action="store_true",
+                        help="Section 9 equations on a fixed grid. Map limit bounds each change tile.")
     parser.add_argument("--map-limit-mib", type=int, default=512)
+    parser.add_argument("--regbn-update", choices=("mina", "github"), default="mina",
+                        help="Optional pinned GitHub update for flattened R2/R3 only.")
     parser.add_argument("--condition", choices=["D", "R", "P"])
     args = parser.parse_args()
     key, setting, _, allowed = CASES[args.case]
@@ -261,6 +265,8 @@ def main():
     if transcript and key != "gtex-pilot" and not args.data and "ARCC_LAYOUT_ROOT" in os.environ:
         args.data = Path(os.environ["ARCC_REGION_DATA_ROOT"])
     arms = args.arms or []
+    if args.regbn_update == "github" and (not args.mina_regbn or not arms or set(arms) - {"R2", "R3"}):
+        parser.error("Use --regbn-update github with --mina-regbn and only R2 and/or R3")
     args.out = output_root(args, arms)
     if args.action in ("extract", "annotate") and (
         arms or args.resume or args.randomized or args.policy != "P1"
@@ -291,6 +297,10 @@ def main():
         parser.error("P2 needs a separate nucleotide-level coding comparison")
     if args.policy == "P3" and (not transcript or args.annotations):
         parser.error("P3 uses transcript region coordinates only")
+    if args.mina_regbn and args.grid is None:
+        args.grid = flat_regbn.default_grid(args.case)
+    if args.mina_regbn and (not args.grid or not arms or args.map_limit_mib < 1):
+        parser.error("--mina-regbn needs R arms, --grid and a positive tile budget")
     if args.grid is not None and (
         not isinstance(args.grid, dict)
         or not args.grid
@@ -301,7 +311,7 @@ def main():
     cfg = settings_for(
         args.case, args.seed, condition=args.condition,
         shuffle=args.shuffle,
-        grid=args.grid,
+        grid=args.grid, mina_regbn=args.mina_regbn, regbn_update=args.regbn_update,
         map_limit=args.map_limit_mib * 1024**2,
         target=args.target,
         policy=args.policy,
@@ -388,13 +398,18 @@ def main():
                 raise ValueError("Shuffling retained all biological boundaries")
         if args.grid is not None:
             print(
-                "RegBN FP32 map bytes",
+                "Equivalent dense FP32 map bytes" if cfg.mina_regbn else "RegBN FP32 map bytes",
                 redundancy.matrix_bytes(trial.widths, cfg.anchor, args.grid),
             )
+            if cfg.mina_regbn:
+                needed = flat_regbn.history_bytes(trial.widths, cfg.grid, len(data.indices["train"]))
+                print("RegBN FP32 basis and coefficients (bytes)", needed, "tile limit", cfg.map_limit)
+                if trial.device.type == "cuda" and needed + cfg.map_limit > torch.cuda.mem_get_info(trial.device)[0]:
+                    raise MemoryError("Insufficient free memory for the RegBN history and tile")
             for i in range(len(data.labels)):
                 if any(len(v) > args.grid[m] for m, v in data.row(i).items()):
                     raise ValueError("RegBN grid would truncate an input")
-        if set(arms) & {"R2", "R3"}:
+        if not args.mina_regbn and set(arms) & {"R2", "R3"}:
             redundancy.estimator(args.regbn)
         identity = dict(
             case=args.case,
@@ -408,12 +423,14 @@ def main():
             annotations=inputs.digest(args.annotations) if args.annotations else None,
             numpy=np.__version__,
             torch=str(torch.__version__),
-            regbn_revision=redundancy.REVISION,
+            regbn_revision="mina-v10-section9" if cfg.mina_regbn else redundancy.REVISION,
         )
+        if cfg.regbn_update == "github":
+            identity["update_revision"] = redundancy.REVISION
         folder = (
             args.out
             / args.case
-            / (args.policy + ("-random" if cfg.randomized else ""))
+            / cfg.result_folder
             / f"seed{args.seed}"
         )
         print(args.case, trial.widths, fingerprint(identity), folder)

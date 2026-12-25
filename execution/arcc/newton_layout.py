@@ -18,8 +18,8 @@ def checked(path):
 # These profiles describe installed experiments. Standalone packages keep their
 # local paths. A central package must be launched from its recorded directory.
 SWAPS = ("encoder-swaps", "rna-encoder-swaps", "ecoli-rna-extension", "ecoli-nucleicbert")
-MIGRATED = SWAPS + ("coupled-mamba", "partner-tasks-rpi2241", "grouped-stability",
-                    "fusion-mechanisms", "fungal-gates", "selective-correction")
+MIGRATED = SWAPS + ("coupled-mamba", "partner-tasks-rpi2241", "pair-tables", "grouped-stability",
+                    "fusion-mechanisms", "fungal-gates", "selective-correction", "regbn")
 
 
 def result_directory(name):
@@ -92,7 +92,19 @@ def paths(workspace):
 
     if name != "partner-tasks-rpi2241":
         use("ARCC_CACHE_ROOT", "encoder-swaps/Code/stage3/embeddings")
-    if name in ("partner-tasks-rpi2241", "selective-correction"):
+    if name == "pair-tables":
+        # RPI2241 can migrate independently. Do not redirect these tables
+        # merely because the common molecular-pairs directory exists.
+        for key, old in (("ARCC_PAIR_DATA_ROOT", "pair-tables-newton/inputs"),
+                         ("ARCC_PAIR_CACHE_ROOT", "pair-tables-newton/inputs/pair_entities")):
+            roots = {_input(base, layout[key] / table, old + "/" + table).parent
+                     for table in ("kiba", "davis", "npinter-matched", "dapseq", "robin-rna", "robin-rna-signal")
+                     if (layout[key] / table).exists() or (base / old / table).exists()}
+            if len(roots) > 1:
+                raise ValueError("Split pair-table roots for " + key)
+            if roots:
+                layout[key] = roots.pop()
+    if name in ("partner-tasks-rpi2241", "selective-correction", "regbn"):
         pair = "partner-tasks-rpi2241-newton/inputs"
         # Other tables can migrate independently of RPI2241.
         for key, old in (("ARCC_PAIR_DATA_ROOT", pair), ("ARCC_PAIR_CACHE_ROOT", pair + "/pair_entities")):

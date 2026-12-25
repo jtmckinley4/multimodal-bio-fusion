@@ -151,6 +151,44 @@ class NewtonLayoutTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             layout.paths(self.root)
 
+    def test_pair_tables_keep_inputs_and_separate_run_records(self):
+        root = self.root.with_name("pair-tables")
+        root.mkdir()
+        (root / "source-snapshot.json").write_text('{"newton_workspace":"pair-tables"}')
+        legacy = self.base / "pair-tables-newton"
+        (self.base / "embeddings/molecular-pairs/rpi2241").mkdir(parents=True)
+        with patch.dict(os.environ):
+            for path in ("inputs/kiba", "inputs/pair_entities/kiba"):
+                (legacy / path).mkdir(parents=True)
+            layout.activate(root)
+            for path in ("inputs/kiba", "inputs/pair_entities/kiba"):
+                self.assertEqual(layout.workspace_path(root, path), legacy / path)
+            for path in ("optimized/kiba", "pair-tables-newton/kiba"):
+                self.assertEqual(layout.workspace_path(root, "outputs/" + path),
+                                 self.base / "results/pair-tables" / path)
+            (self.base / "embeddings/molecular-pairs/kiba").mkdir()
+            with self.assertRaisesRegex(ValueError, "Conflicting"):
+                layout.paths(root)
+
+    def test_transcript_launchers_share_central_inputs_after_migration(self):
+        tables = self.base / "datasets/full-transcripts"
+        caches = self.base / "embeddings/full-transcripts"
+        for path in (tables, caches):
+            path.mkdir(parents=True)
+        for name in ("fusion-mechanisms", "selective-correction"):
+            root = self.root.with_name(name)
+            root.mkdir()
+            paths = layout.paths(root)
+            self.assertEqual(paths["ARCC_REGION_DATA_ROOT"], tables)
+            self.assertEqual(paths["ARCC_REGION_CACHE_ROOT"], caches)
+            self.assertEqual(paths["ARCC_RESULTS_ROOT"], self.base / "results" / name)
+        for legacy in ("inputs/mrnabench", "token_caches"):
+            duplicate = self.base / "fusion-mechanisms" / legacy
+            duplicate.mkdir(parents=True)
+            with self.assertRaisesRegex(ValueError, "Conflicting"):
+                layout.paths(root)
+            duplicate.rmdir()
+
     def test_migrated_paths_and_batch_logs(self):
         coding = self.base / "encoder-swaps/Code/stage3/embeddings"
         pairs = self.base / "partner-tasks-rpi2241-newton/inputs"
@@ -177,7 +215,7 @@ class NewtonLayoutTests(unittest.TestCase):
                     self.assertEqual((root / value).resolve().parent, result / "logs")
                 if name != "partner-tasks-rpi2241":
                     self.assertEqual(Path(os.environ["ARCC_CACHE_ROOT"]), coding)
-                if name in ("partner-tasks-rpi2241", "selective-correction"):
+                if name in ("partner-tasks-rpi2241", "selective-correction", "regbn"):
                     for suffix in ("rpi2241", "pair_entities/rpi2241"):
                         self.assertEqual(layout.workspace_path(root, "inputs/" + suffix), pairs / suffix)
                 if name == "ecoli-nucleicbert":

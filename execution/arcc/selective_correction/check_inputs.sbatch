@@ -47,10 +47,10 @@ case "$(cat workspace.txt)" in
         done ;;
     regbn)
         for name in ecoli-rna stability; do
-            check_inputs "$name" "$coding" R0 R1 R2 R3
+            check_inputs "$name" "$coding" R0 R1 R2 R3 --mina-regbn
         done
         for name in rpi-rna rpi-protein; do
-            check_inputs "$name" "$pairs" R0 R1 R2 R3
+            check_inputs "$name" "$pairs" R0 R1 R2 R3 --mina-regbn
         done ;;
     *) echo "Unknown workspace" >&2; exit 2 ;;
 esac

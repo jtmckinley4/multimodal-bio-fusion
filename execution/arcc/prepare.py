@@ -58,6 +58,7 @@ WORKSPACES = {
     "grouped-stability": ("grouped_stability", "full"),
     "coupled-mamba": ("coupled_mamba", "full"),
     "partner-tasks-rpi2241": ("partner_tasks", "full"),
+    "pair-tables": ("pair_tables", "full"),
 }
 
 

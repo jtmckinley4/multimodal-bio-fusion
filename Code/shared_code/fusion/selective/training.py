@@ -36,8 +36,19 @@ class Settings:
     shuffle: str = "positions"
     grid: dict | None = None
     map_limit: int = 512 * 1024**2
+    mina_regbn: bool = False
+    regbn_update: str = "mina"
+
+    @property
+    def result_folder(self):
+        base = self.policy + ("-random" if self.randomized else "")
+        return base + ("-github-update" if self.regbn_update == "github" else "")
 
     def __post_init__(self):
+        if self.regbn_update not in ("mina", "github") or (self.regbn_update == "github" and not self.mina_regbn):
+            raise ValueError("The GitHub update requires flattened RegBN")
+        if self.mina_regbn and (not self.grid or self.map_limit < 4):
+            raise ValueError("Mina RegBN needs a fixed grid and a positive tile budget")
         if self.shuffle not in ("positions", "examples"):
             raise ValueError("Unknown T4 shuffle")
         if (
@@ -136,6 +147,8 @@ class Trial:
                 c.seed,
                 c.grid,
                 c.map_limit,
+                cohort=self.data if c.mina_regbn else None,
+                regbn_update=c.regbn_update,
             )
         else:
             model = Fusion(
@@ -221,11 +234,11 @@ class Trial:
             pred, _ = model(rows)
             self.anchor_cache.update(zip(ids, pred.detach().cpu().unbind()))
 
-    def forward(self, model, ids, split, epoch=0, step=0, force=False, logj_null=None):
+    def forward(self, model, ids, split, epoch=0, step=0, force=False, logj_null=None, lr=None):
         rows, spans = self.load(ids, split, model.arm)
         steps = math.ceil(len(self.data.indices["train"]) / self.cfg.batch)
         if model.arm.startswith("R"):
-            return model(rows, epoch=epoch, steps=steps)
+            return model(rows, epoch=epoch, steps=steps, ids=ids, lr=lr)
         base = None
         if model.arm in ("T2", "T3", "T4", "T5"):
             base = torch.stack([self.anchor_cache[i] for i in ids]).to(self.device)
@@ -351,6 +364,11 @@ class Trial:
                 torch.cuda.set_rng_state(state["cuda"], self.device)
             for m, values in state["solver"].items():
                 solver = model.filters[m]
+                if cfg.mina_regbn:
+                    solver.penalties = values
+                    if len(values) != solver.updates.item():
+                        raise ValueError("RegBN penalty history differs from the update count")
+                    continue
                 solver.m, solver.v, solver.lambda_set, solver.fallbacks = values
                 for name in ("m", "v"):
                     if torch.is_tensor(getattr(solver, name)):
@@ -367,6 +385,9 @@ class Trial:
                 break
             start = time.perf_counter()
             model.train()
+            if cfg.mina_regbn:
+                for solver in getattr(model, "filters", {}).values():
+                    solver.penalty_checks = []
             counts = defaultdict(Counter)
             losses = []
             budget = 0
@@ -384,7 +405,8 @@ class Trial:
                     micro = len(ids)
                 total_loss = 0.0
                 for group in batches(ids, micro):
-                    p, stats = self.forward(model, group, "train", epoch, step)
+                    p, stats = self.forward(model, group, "train", epoch, step,
+                                            lr=optimizer.param_groups[0]["lr"])
                     y = torch.tensor(
                         [self.data.labels[i] for i in group], device=self.device
                     )
@@ -441,6 +463,9 @@ class Trial:
                         m: getattr(module, "fallbacks", 0)
                         for m, module in getattr(model, "filters", {}).items()
                     },
+                    **({"regbn_penalty_checks": {
+                        m: solver.penalty_checks for m, solver in model.filters.items()
+                    }} if cfg.mina_regbn and getattr(model, "filters", None) else {}),
                     validation_counts=count_routes(result["routes"]),
                     peak_allocated=torch.cuda.max_memory_allocated(self.device)
                     if self.device.type == "cuda"
@@ -457,7 +482,11 @@ class Trial:
                     history[epoch]["validation_margins"] = torch.cat(captured).float().tolist()
                     history[epoch]["validation_null_probabilities"] = probabilities
                 best, selected, best_rates = score_val, epoch, rates
-                weights = copy.deepcopy(model.state_dict())
+                if cfg.mina_regbn:
+                    # Keep the best coefficients off GPU while fitting the next epoch.
+                    weights = {k: v.to("cpu", copy=True) for k, v in model.state_dict().items()}
+                else:
+                    weights = copy.deepcopy(model.state_dict())
             del captured, probabilities
             if checkpoint:
                 current = dict(
@@ -471,7 +500,7 @@ class Trial:
                     if self.device.type == "cuda"
                     else None,
                     solver={
-                        m: (f.m, f.v, f.lambda_set, getattr(f, "fallbacks", 0))
+                        m: f.penalties if cfg.mina_regbn else (f.m, f.v, f.lambda_set, getattr(f, "fallbacks", 0))
                         for m, f in getattr(model, "filters", {}).items()
                     },
                     selected=selected,

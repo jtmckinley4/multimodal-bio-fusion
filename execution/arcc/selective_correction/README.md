@@ -11,16 +11,16 @@ This local implementation follows Mina's December 18 revision of *Selective Resi
 
 ## Local preparation
 
-Prepare two fresh folders from the repository root. Only RegBN needs [the pinned authors' implementation](https://github.com/mogvision/regbn/tree/38db2fa7abb8269f64b0001a087a334e05f7de0f). Its package includes the source and notices for offline use. The adapter checks both Python files.
+Prepare two fresh folders from the repository root. Only RegBN needs [the pinned authors' implementation](https://github.com/mogvision/regbn/tree/38db2fa7abb8269f64b0001a087a334e05f7de0f). Its package includes the source and notices for offline use. The legacy adapter checks both Python files when selected.
 
 ```powershell
 python -B execution/arcc/selective_correction/prepare.py "../ARCC Selective Correction Newton" --workspace selective-correction --central
-python -B execution/arcc/selective_correction/prepare.py "../ARCC RegBN Newton" --workspace regbn --regbn "<RegBN checkout>"
+python -B execution/arcc/selective_correction/prepare.py "../ARCC RegBN Newton" --workspace regbn --regbn "<RegBN checkout>" --central
 ```
 
-Upload in binary mode under `~/multi-modal-fusion/`. Selective correction uses `execution/selective-correction/` and writes to `results/selective-correction/`. RegBN still uses `regbn/` and writes to `regbn/outputs/`. Keep each package's `workspace.txt` and `SHA256SUMS` at its root. Omit `--central` only for a standalone selective correction package.
+Upload in binary mode under `~/multi-modal-fusion/`. Selective correction uses `execution/selective-correction/` and writes to `results/selective-correction/`. RegBN uses `execution/regbn/` and writes to `results/regbn/`. Keep each package's `workspace.txt` and `SHA256SUMS` at its root. Omit `--central` only for standalone packages.
 
-From the selective correction root, preview inputs with `python3 -B newton_layout.py`. From either package root, `sbatch execution/arcc/selective_correction/check_inputs.sbatch` checks the coding and RPI2241 inputs and builds the requested models without fitting. Check `logs/` under the corresponding results directory. The checks cover uniform blocks and sequence means. Transcript regions, motif boundaries and fixed RegBN grids require separate checks.
+For packages prepared with `--central`, preview inputs with `python3 -B newton_layout.py` from the package root. From either package root, `sbatch execution/arcc/selective_correction/check_inputs.sbatch` checks the coding and RPI2241 inputs and builds the requested models without fitting. Check `logs/` under the corresponding results directory. The checks cover uniform blocks and the default flattened RegBN grids. They do not run the solver or measure training memory. Transcript regions, motif boundaries and custom grids require separate checks.
 
 For individual selective correction cases on an allocated GPU, use the existing biofusion-arcc environment. The supplied `pilot.sbatch` takes the same case and arguments as the runner. Its default action checks inputs. It uses the array task ID as the seed, defaulting to 0. Supply only seeds 0, 1 and 2. No array or follow-up starts on its own.
 
@@ -31,6 +31,14 @@ python -B execution/arcc/selective_correction/run.py ecoli-protein \
 ```
 
 Use the parent of the benchmark folders for coding tasks and the parent of the RPI2241 entity folder for pair tasks. The reader verifies ordered inputs and coding shard hashes. It checks the RPI2241 table, split indices, exact partner isolation, encoder metadata and entity ordering, then records file hashes. The input record also reports nearest training sequence Jaccard similarity over RNA 6-mers or protein 3-mers. This screen can flag related inputs but does not establish homology.
+
+## Benchmark flattened RegBN on Newton
+
+For [task 66](../../../docs/planning/Research_Project_Plan_Gantt.xlsx), prepare the RegBN package above. An existing package's verified `third_party/regbn` directory can also supply the pinned files through `--regbn`. From the uploaded RegBN root, the separate [benchmark launcher](benchmark_regbn.sbatch) requests one H100 for up to one hour. It verifies the package and selects the coding cache. Set `ARCC_CACHE_ROOT` explicitly if two distinct caches exist.
+
+The [benchmark](benchmark_regbn.py) uses seed 0 and the first 12 training batches of 32 for R2 and R3 on E. coli and grouped stability. Each comparison starts a fresh process. The first batch builds the conditioning basis. Later batches include loading, both projections, prediction, backpropagation and the Adam update. GPU synchronization brackets each measurement. A separate inference pass uses the last training batch. The final host copy measures the best-weight copy without writing a checkpoint. No validation or test predictions, fit records or weights are saved.
+
+Each process writes `benchmark-<job>-<case>-<arm>.jsonl` under `results/regbn/logs/` on Newton or `outputs/logs/` in a standalone package. Check all four summaries, batch times, active coefficient rows and fallback counts. Peak allocated and reserved memory refer to PyTorch. Available device memory is a snapshot after each phase. The last four batches give a short timing sample. They cannot establish full-epoch runtime, checkpoint I/O cost or the maximum history workload. A failed job can leave partial logs.
 
 ## Fit and evaluate separately
 
@@ -43,7 +51,7 @@ Use `--action test` only after selection. It reloads the saved weights and valid
 | selective-correction | `../../results/selective-correction/stage0/` | T0–T5 |
 | selective-correction | `../../results/selective-correction/selective-attention/` | Coding and partner feature corrections using P1 |
 | selective-correction | `../../results/selective-correction/partitioning/` | Transcript studies and alternative partitions. Pass `--out ../../results/selective-correction/partitioning` for their matched coding or partner P1 control. |
-| regbn | `outputs/regbn/` | R0–R3 |
+| regbn | `../../results/regbn/regbn/` | R0–R3 |
 
 The upload manifest covers every packaged file. Fit compatibility checks cover the runner and shared Python code except the [notebook display helper](../../../Code/shared_code/notebook.py). Keep earlier packages for their own weights and checkpoints because the fingerprint changed.
 
@@ -59,6 +67,15 @@ Before test scoring, fix the primary RPI2241 holdout, meaningful gain, E. coli n
 - **E. coli.** Section 4 calls this regression. Section 1.2, the three-logit assertion in Mina’s Python and the benchmark labels support classification. Keep cross-entropy and accuracy for comparability pending clarification.
 
 ## Full transcripts
+
+For human half-life and translation efficiency on Newton, the existing selective correction package accepts these explicit arguments. They also work with earlier launchers that expect the data under `fusion-mechanisms/`.
+
+```bash
+--data "$HOME/multi-modal-fusion/datasets/full-transcripts" \
+--cache "$HOME/multi-modal-fusion/embeddings/full-transcripts"
+```
+
+Pass `"${transcript_inputs[@]}"` to the launcher for either human transcript case. The cache path is the parent of the dataset folders. Check each dataset separately. The presence of a source table alone does not establish that its embeddings are available.
 
 Use the [feature notebook](../../../Code/stage4/selective_block_attention.ipynb) and the [transcript adapter](../../../Code/shared_code/fusion/selective/transcripts.py). These are proposed extensions of §8. Full RNA and the translated protein have independent positions. Mean and maximum pooling feed one predictor after fusion. No protein is assigned to an untranslated region.
 
@@ -89,6 +106,31 @@ Use `--action annotate` once without arms, with `--annotations <new.json>`, `--m
 Pass the **same annotation file** to P1 and P4 in a separate output directory. P4 moves a uniform cut to the nearest legal token edge if it would split a motif. Unscanned streams retain P1 and coding vectors still span three nucleotides. A comparison that duplicates P1 on training and validation is refused. The annotation file is an input, so retain it alongside the source manifest.
 
 ## RegBN
+
+The [notebook](../../../Code/stage4/regbn.ipynb) and RegBN input check select `--mina-regbn`. This mode implements [Mina’s §9.2](../../../docs/planning/Selective_Residual_Block_Cross_Attention_v10.docx) with [RegBN Equations 2–6](https://arxiv.org/pdf/2310.00641#page=5). Training remains a separate action. The command line without this flag retains the earlier released solver. Keep their output folders separate. The method, source digest, grid and checked cohort identify the fit. A saved projection requires the same frozen training inputs in the same order.
+
+### Flattened features and projection history
+
+The [solver](../../../Code/shared_code/fusion/selective/flat_regbn.py) uses 333 codons for the coding tasks and 1,022 content tokens per RPI2241 stream, unless `--grid` specifies other fixed lengths. Right padding enters LayerNorm. Oversized inputs fail. In row notation, normalized conditioning and target matrices are $G,F$. We solve for $B=(GG^\top+\lambda I)^{-1}F$ in the nonzero eigenspace. The projection is $G^\top B$. As in the adapter, the unnormalized input $X$ supplies the subtraction through $(XG^\top)B$. R3 applies the same signed permutations as the earlier control.
+
+Let $H$ contain normalized frozen conditioning rows for the training set. The stored projection is $H^\top C$. Each batch scales all rows of $C$ by $g_t r_t$ and adds $(1-g_t r_t)B$ to the current rows. This is Equation 5 because those rows of $H$ equal $G$. The code computes the mean absolute difference over **all** projection entries in tiles. It skips only exactly zero coefficient rows. Validation and test use the saved coefficients. Checkpoints retain coefficients, moment estimates, update counts and fallback counts. The verified inputs rebuild $H$.
+
+### Differences and verification limits
+
+- **Penalty.** Following §9.2 and [Equations 7–8](https://arxiv.org/pdf/2310.00641#page=5), L-BFGS starts at 1, 100, 1,000 and the median of earlier batch estimates for that stream, including recorded zeros. Distinct starts use learning rate 1, at most 25 iterations and gradient tolerance $10^{-5}$. The scalar search uses double precision on CPU. The eigenvalue cutoff is the largest eigenvalue times the larger input dimension times double precision machine epsilon. Zero numerical rank stops the run.
+- **Fallback.** The [authors’ solver](https://github.com/mogvision/regbn/blob/38db2fa7abb8269f64b0001a087a334e05f7de0f/RegBN.py#L402-L425) accepts the lowest error among finite candidates with $0<\lambda<10^8$ only when the error is below 0.5. Otherwise we count a zero penalty and use the unregularized minimum-norm solution. The bounds come from the release. We evaluate all starts against the absolute deviation of the projection’s Frobenius norm from one. The release uses a different error expression and can skip later starts. Accepted estimates can therefore differ. The full penalty history travels with the training checkpoint.
+- **History.** The previous map gets the current optimizer learning rate times the moment ratio, with batch-step bias correction, beta values 0.9 and 0.99 and epsilon $10^{-8}$ inside the square root. The paper defines the change as mean absolute error. The released solver instead weights the new estimate with its momentum rule. These methods can produce different results.
+- **Storage.** At 333 positions with mRNA-FM, NT v2 100M and ESM-2 8M, two dense FP32 maps require 439.93 GiB. The basis and coefficients require about 7.89 GiB for 3,010 training examples or 44.38 GiB for 16,940. The best coefficients stay on the host during fitting. `--map-limit-mib` limits one temporary difference tile in this mode. It does not bound total memory. Full checkpoints include both current and best coefficients. The exact absolute difference still visits the entire map each update. GPU peak usage, checkpoint I/O and throughput need measurement before a full run.
+- **Numerical verification.** L-BFGS searches in units of the mean retained eigenvalue of $GG^\top$. We divide each starting penalty by that mean and multiply the estimate by it before selection. Bisection independently checks the selected penalty on the same spectrum without changing it. Verification requires absolute norm error at most $10^{-5}$ and penalty agreement within relative tolerance $10^{-5}$ or absolute tolerance $10^{-8}$. Benchmark batches record `penalty_checks` by stream. Training history records `regbn_penalty_checks` by epoch, stream and batch. A missing reference penalty indicates no positive root within the accepted bounds.
+- **Checks.** [Synthetic tests](../../../tests/test_selective_flat_regbn.py) compare against explicit dense SVD projections for the same equations, including the fallback, repeated rows, R3, prediction gradients, inference and checkpoint recovery. They do not establish equivalence to the authors’ different update or biological performance.
+
+### Optional projection update comparison
+
+With `--mina-regbn`, the default `--regbn-update mina` keeps the §9.2 rule in `P1/`. For the same case and seeds, use `--mina-regbn --regbn-update github --arms R2 R3` to save the comparison in `P1-github-update/`. Use the same flags for test scoring. R0 and R1 have no stored projection.
+
+The [pinned update](https://github.com/mogvision/regbn/blob/38db2fa7abb8269f64b0001a087a334e05f7de0f/RegBN.py#L173-L188) weights the current map using momentum 0.02, uses the epoch for bias correction and adds epsilon after the square root. Both versions keep the same flattened solver. Part 6 compares the two rules within each arm, requiring three seeds and matching source, inputs, settings and evaluation rows.
+
+### Released solver for earlier comparisons
 
 The [adapter](../../../Code/shared_code/fusion/selective/redundancy.py) uses the [released solver](https://github.com/mogvision/regbn/blob/38db2fa7abb8269f64b0001a087a334e05f7de0f/RegBN.py). Set the conditioning encoder once for R0–R3 and keep the same 32 examples per full batch. R0 uses only that stream. R1 joins the unchanged streams. R2 subtracts the component predicted from the conditioning stream separately from each other stream. R3 randomizes both axes of that map with fixed signed permutations, preserving rank and singular values. This choice tests orientation while retaining the learned spectrum. It does not draw an independent map from scratch.
 

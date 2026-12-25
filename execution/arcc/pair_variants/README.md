@@ -50,4 +50,4 @@ Rows 0 to 2 hold the RNA out, rows 3 to 5 the protein and rows 6 to 8 both. A jo
 
 ## What comes back
 
-Each fit is saved at `outputs/pair-variants-newton/npinter-matched/held_out_<split>/<key>__seed<seed>.json`. Download the records into `Code/stage4/results/newton_pair_variants/`. No timing exists for these fits. No reading notebook exists yet; the paired comparison with the saved core arms is written once they return.
+Copy the contents of `outputs/pair-variants-newton/npinter-matched/` into [the NPInter results folder](../../../Code/stage4/results/newton_pair_variants/npinter-matched/). Keep `run-inputs.json` alongside the three `held_out_<split>/` directories. Each fit stays under its holdout as `<key>__seed<seed>.json`. Keep the parent `newton_pair_variants/` directory free of loose fit records and holdout folders.

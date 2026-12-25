@@ -198,6 +198,10 @@ Section 5.3 gives **six** recommendations: comparable experimental conditions, m
 
 ## Interpreting fusion designs and modality dominance
 
+### Ghahremani and Wachinger on RegBN
+
+The [RegBN paper, Equations 2–6](https://arxiv.org/pdf/2310.00641#page=5) and [released solver at 38db2fa](https://github.com/mogvision/regbn/blob/38db2fa7abb8269f64b0001a087a334e05f7de0f/RegBN.py#L173-L187) give different updates for the projection used at inference. We checked the constraint and update equations against the pinned source for [Mina’s §9 study](../execution/arcc/selective_correction/README.md#regbn). Equation 5 weights the previous projection by the learning rate times the moment ratio. The release applies its momentum coefficient to the new projection. Equations 7–8 describe the L-BFGS search and median start. The [acceptance thresholds and zero-penalty fallback](https://github.com/mogvision/regbn/blob/38db2fa7abb8269f64b0001a087a334e05f7de0f/RegBN.py#L402-L425) come from the released code.
+
 ### Tjandrasuwita et al.: Understanding multimodal representation alignment
 
 [Understanding the Emergence of Multimodal Representation Alignment, ICML 2025](https://proceedings.mlr.press/v267/tjandrasuwita25a.html) and the [retained paper](literature/papers/core/Alignment_Theory.pdf).

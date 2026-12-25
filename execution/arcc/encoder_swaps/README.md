@@ -2,6 +2,8 @@
 
 For a workspace under `execution/`, use the [migrated package arguments and paths](../README.md#use-shared-inputs-and-separate-results). The standalone examples below use the earlier directory layout.
 
+On Newton, the three extension launchers read `embeddings/extensions/<experiment>/` under the project root. The experiment names are `rna-encoder-swaps`, `ecoli-rna-extension` and `ecoli-nucleicbert`. NucleicBERT extraction uses `models/pretrained/nucleicbert/pretrained.pt` by default. An explicit `NUCLEICBERT_CHECKPOINT` takes precedence, so clear any old export before using the default.
+
 The encoder-swap notebook compares what changes when we replace one DNA, RNA or protein encoder at a time. It already contains the saved [four-benchmark findings](../../../Code/stage4/encoder_swaps.ipynb#Four-benchmark-encoder-swap-findings) and [E. coli RNA comparison](../../../Code/stage4/encoder_swaps.ipynb#RNA-encoder-swaps-on-E.-coli). For account access, file transfers, Conda and job monitoring, follow the [shared Newton guide](../README.md).
 
 [Prepare the original panel](#prepare-the-original-panel) · [Prepare the E. coli RNA extension](#prepare-the-e-coli-rna-extension) · [Fit the E. coli RNA-only controls](#fit-the-e-coli-rna-only-controls) · [RNA Encoder Swaps on three benchmarks](#rna-encoder-swaps-on-three-benchmarks) · [Update an existing workspace](#update-an-existing-workspace)
@@ -182,7 +184,7 @@ Sync that folder to `~/multi-modal-fusion/ecoli-nucleicbert`. On Newton, activat
 export ARCC_PROJECT_ROOT="$HOME/multi-modal-fusion/ecoli-nucleicbert"
 export ARCC_REFERENCE_ROOT="$HOME/multi-modal-fusion/encoder-swaps"
 export ARCC_CACHE_ROOT="$ARCC_REFERENCE_ROOT/Code/stage3/embeddings"
-export NUCLEICBERT_CHECKPOINT="$HOME/multi-modal-fusion/model-cache/nucleicbert/pretrained.pt"
+export NUCLEICBERT_CHECKPOINT="$HOME/multi-modal-fusion/models/pretrained/nucleicbert/pretrained.pt"
 cd "$ARCC_PROJECT_ROOT"
 python -B run_encoder_swaps.py --verify-only
 ```

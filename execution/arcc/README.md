@@ -26,7 +26,7 @@ Already uploaded the workspace? [Start a new Newton session](#enter-the-uploaded
 
 ## Use shared inputs and separate results
 
-For the ten migrated workspaces, build a fresh upload with the profile below. Run `python -B execution/arcc/prepare.py` from the repository root followed by the listed arguments and `--destination "../NEW_UPLOAD"`. Choose a new sibling folder. Selective correction uses its own preparation script.
+For migrated workspaces, build a fresh upload with the profile below. Run `python -B execution/arcc/prepare.py` from the repository root followed by the listed arguments and `--destination "../NEW_UPLOAD"`. Choose a new sibling folder. Selective correction uses its own preparation script.
 
 | Newton folder under `execution/` | Preparation arguments |
 | --- | --- |
@@ -39,13 +39,15 @@ For the ten migrated workspaces, build a fresh upload with the profile below. Ru
 | `grouped-stability` | `grouped_stability --workspace grouped-stability` |
 | `coupled-mamba` | `coupled_mamba --workspace coupled-mamba` |
 | `partner-tasks-rpi2241` | `partner_tasks --workspace partner-tasks-rpi2241` |
+| `pair-tables` | `pair_tables --workspace pair-tables` |
 | `selective-correction` | [Separate preparation command with `--central`](selective_correction/README.md#local-preparation) |
+| `regbn` | [Separate preparation command with `--workspace regbn --central`](selective_correction/README.md#local-preparation) |
 
 The shared command records the workspace in `source-snapshot.json`. Subsequent `--update` previews inherit it. Keep the same recipe and `--experiment`. A standalone upload cannot be converted by updating it in place. Only use a build reporting the matching Newton target for a migrated folder. Preserve the installed snapshot and launcher files before a replacement. Compare the upload with the installed version separately, since a local preview sees only local changes. Never synchronize the project root.
 
 On Newton, enter `~/multi-modal-fusion/execution/<experiment>/` and preview paths with `python3 -B newton_layout.py`. Run the recipe's source check there. The generated Slurm scripts and direct Python launchers resolve the same directories. Submit from that folder with its result `logs/` directory already present. Slurm opens logs before the script starts. Omit legacy output and input arguments from the recipe examples when the preview supplies them. For fungal gates, set `ARCC_SNAPSHOT_SHA256` to the local preparation digest before `bash fungal_gates.sh check`.
 
-During migration the [layout helper](newton_layout.py) uses the existing coding cache under `encoder-swaps/Code/stage3/embeddings`, the individual extension caches, RPI2241 inputs under `partner-tasks-rpi2241-newton/inputs`, transcript data and caches under `fusion-mechanisms`, and `model-cache`. Fusion studies read benchmark CSVs from `execution/encoder-swaps/datasets` and the grouped split from `results/grouped-stability/study/split.json`. If both old and new input locations exist, resolve the ambiguity before launch. The table below describes the final layout.
+The [layout helper](newton_layout.py) resolves extension caches under `embeddings/extensions/<experiment>/`, model weights under `models/pretrained/`, and full-transcript inputs under `datasets/full-transcripts/` and `embeddings/full-transcripts/`. It also supports installations that still use the earlier locations. During migration, the coding cache remains under `encoder-swaps/Code/stage3/embeddings` and RPI2241 inputs under `partner-tasks-rpi2241-newton/inputs`. Fusion studies read benchmark CSVs from `execution/encoder-swaps/datasets` and the grouped split from `results/grouped-stability/study/split.json`. If both old and new input locations exist, resolve the ambiguity before launch. The table below describes the final layout.
 
 Standalone packages outside `execution/` retain their previous commands. For other recipes using the optional centralized layout, prefix each command with `python3 -B newton_layout.py --` and keep Slurm environment export enabled.
 

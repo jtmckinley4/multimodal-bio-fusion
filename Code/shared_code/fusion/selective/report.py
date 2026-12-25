@@ -137,6 +137,25 @@ def compare(
     return list(rows.values())
 
 
+def matched_updates(mina, github, arm):
+    """Pair two read_panel outputs. Only the projection update may differ."""
+    from .redundancy import REVISION
+
+    if arm not in ("R2", "R3") or len(mina[arm]) != 3 or len(github[arm]) != 3:
+        raise ValueError("Expected two complete R2 or R3 panels")
+    for seed, (a, b) in enumerate(zip(mina[arm], github[arm])):
+        expected = dict(a["identity"])
+        settings = expected["settings"]
+        if (not settings.get("mina_regbn") or settings.get("regbn_update", "mina") != "mina"
+                or settings["seed"] != seed or a["arm"] != b["arm"] or a["arm"] != arm):
+            raise ValueError("Expected matching flattened RegBN arms and seeds")
+        expected.update(settings=dict(settings, regbn_update="github"), update_revision=REVISION)
+        if (expected != b["identity"] or a["split"] != b["split"]
+                or any(a["result"][k] != b["result"][k] for k in ("rows", "groups", "truth"))):
+            raise ValueError("Update comparison differs in source, settings, inputs or evaluation rows")
+    return {"GitHub": github[arm], "Mina": mina[arm]}
+
+
 def verify_cutoff(fit):
     """Reconstruct the selected validation cutoff without invoking the Torch calibrator."""
     if fit["split"] != "val" or fit["arm"] not in ("T3", "T4"):
