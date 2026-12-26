@@ -2127,3 +2127,21 @@ On CPU, two synthetic epochs per seed (0–2) produced identical T0 and T2–T5 
 Chase authorized all 33 supplementary fits for task 61. At 11:10 UTC Newton accepted array `1335117_0–2` with one H100 and four hours per seed, excluding evc26, evc38 and evc46. All three tasks were pending. The installed package added only the comparison runner and refreshed the manifest (102 files, manifest SHA-256 `c8020cac0119844856291ee65fc28b1af9b9883561dea93cc810e637f3ab776a`). The archived launcher digest and all 36 primary files matched on Newton.
 
 Under `results/selective-correction/`, the submitted script and record are `logs/anchor-controls-c8020cac.sbatch` and `logs/anchor-controls-c8020cac.tsv`. Each seed reads its existing T0 and in-sample records from `stage0/ecoli-protein/P1/` and writes under `anchor-controls/seedN/` within that folder. No test scoring or follow-up cases were submitted.
+
+### 2026-12-26 RegBN evaluation decision
+
+For [Gantt and Details task 66](planning/Research_Project_Plan_Gantt.xlsx), Chase selected grouped mRNA stability after submission and before reviewing predictive results. [RegBN Part 6](../Code/stage4/regbn.ipynb) applies the minimum only to R2 minus R1 with mRNA-FM conditioning and Mina’s §9.2 update. The mean Spearman gain across seeds 0–2 must reach +0.010 and the lower endpoint of the paired 95% interval must exceed zero. This uses the proposed grouped-stability threshold from the anchored correction study. Resample sequence groups together for 2,000 draws with seed 42.
+
+R2 versus randomized subtraction (R3) separately checks whether the learned projection helps. E. coli is secondary and RPI2241 is a negative control. This decision leaves training, computational checks and automatic follow-ups unchanged.
+
+#### Supplementary RegBN diagnostics
+
+For task 66, Chase requested three descriptive checks in [Part 7](../Code/stage4/regbn.ipynb). The [local reader](../execution/arcc/selective_correction/regbn_diagnostics.py) uses the validation JSON and selected weights for each R2 or R3 seed. It recovers moving averages of the difference between a batch estimate and the preceding projection. Individual projection changes were not saved. With matching embeddings it also reports the median relative subtraction over valid positions and the change in linear CKA between mean-pooled representations on the same validation rows. These summaries do not alter the Part 6 decision.
+
+At inspection the Newton jobs were pending. The local coding caches had all expected shard filenames and nonempty files. Matching the cache identities to the fits awaits the returned records. [Synthetic checks](../tests/test_regbn_diagnostics.py) compared the recovered features with the full inference path for coding sequences and molecule pairs. No benchmark features were evaluated or jobs changed.
+
+#### Mean-pooled ridge diagnostic
+
+Chase requested paired linear predictability estimates for R2 and R3. [RegBN Part 7](../Code/stage4/regbn.ipynb) uses validation rows only for the RNA-conditioned coding cases. Five grouped outer folds (seed 42) give one prediction per row. Three grouped inner folds (seed 43 plus the zero-based outer fold) choose each target’s penalty from 0.001, 0.1, 10, 1000 and 100000. Scaling and centering use fitting rows only. The grouped stability split yielded 322, 334, 319, 320 and 367 held-out sequence groups, with no group crossing an outer or inner boundary.
+
+The [diagnostic](../execution/arcc/selective_correction/regbn_diagnostics.py) reports pooled out-of-fold R², error relative to original feature variance, changes after subtraction and the R2 minus R3 difference in changes. The 2,000 paired group draws (seed 42) hold probe predictions fixed and average over the three model seeds. These exploratory intervals exclude refitting uncertainty. Synthetic results agreed with independent scikit-learn ridge fits. No biological probe results were computed and the primary decision rule is unchanged.
