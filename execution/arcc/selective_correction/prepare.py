@@ -72,7 +72,8 @@ def prepare(destination, regbn=None, workspace="combined", *, central=False):
         ]
     )
     if workspace in ("regbn", "combined"):
-        files.extend([HERE / "benchmark_regbn.py", HERE / "benchmark_regbn.sbatch"])
+        files.extend([HERE / "benchmark_regbn.py", HERE / "benchmark_regbn.sbatch",
+                      HERE / "regbn_checks.py", HERE / "regbn_fit.sbatch"])
     if workspace != "combined":
         files.append(HERE / "check_inputs.sbatch")
     for src in files:

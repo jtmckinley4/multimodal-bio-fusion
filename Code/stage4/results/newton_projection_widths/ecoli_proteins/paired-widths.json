@@ -1,0 +1,92 @@
+{
+  "contract": {
+    "benchmark": "ecoli_proteins",
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "draws": 2000,
+    "bootstrap_seed": 0,
+    "contrasts": [
+      [
+        "projected_concat_512",
+        "concat"
+      ],
+      [
+        "projected_concat_600",
+        "concat"
+      ],
+      [
+        "projected_concat_600",
+        "projected_concat_512"
+      ]
+    ],
+    "sources": {
+      "run-inputs.json": "1fcfbcb92ae26f372609a5787061fd97562fe25b3daadad3c86d38bec7a636b3",
+      "ecoli_proteins__concat__lambda0.0__ch100__equation__seed0.json": "1ba4d0a9ff591b7e7a25abc4242aa8e0d1bb04fdc49f00c8b33f6b3533e8ab1c",
+      "ecoli_proteins__projected_concat_512__lambda0.0__ch100__equation__seed0.json": "cb1d829be94090fbf1235f9a0e581855d7a3d255b4cdc07b3d811ffe1ef487da",
+      "ecoli_proteins__projected_concat_600__lambda0.0__ch100__equation__seed0.json": "2428aa6ce53229278e33c16707cb399086b1ed0c6f15ec84886c3159aeb896f9",
+      "ecoli_proteins__concat__lambda0.0__ch100__equation__seed1.json": "89ec2737b0146439680a2626ada62dbf221456d975a030af2293643002c54a39",
+      "ecoli_proteins__projected_concat_512__lambda0.0__ch100__equation__seed1.json": "df6a05697360b82f8223836fcb278ac9120845598665721e2142cd9e222c8eb3",
+      "ecoli_proteins__projected_concat_600__lambda0.0__ch100__equation__seed1.json": "f71c8c44c1b0585464db6dbff1d8515389c077e327c7326428e27b5c08b68be1",
+      "ecoli_proteins__concat__lambda0.0__ch100__equation__seed2.json": "43620690b130b42a5092c18ddbdebbb916be3fd33da2c8a6f83234f66b9de8e5",
+      "ecoli_proteins__projected_concat_512__lambda0.0__ch100__equation__seed2.json": "70bc8824a64da4fcc91ed467389d8c423f185d12dece70358970de59544eea47",
+      "ecoli_proteins__projected_concat_600__lambda0.0__ch100__equation__seed2.json": "da43631a000a6389254f23b3e2d62ebed872d54a395bd2383c5eb3e5890514ea",
+      "E.Coli_proteins.csv": "45b5b4456ba88eb48f5c4dada07ede869a65d44e29076e9e66e15550b84d442b"
+    }
+  },
+  "scores": {
+    "concat": [
+      0.5969101123595506,
+      0.5842696629213483,
+      0.5716292134831461
+    ],
+    "projected_concat_512": [
+      0.577247191011236,
+      0.5884831460674157,
+      0.5632022471910112
+    ],
+    "projected_concat_600": [
+      0.5660112359550562,
+      0.5955056179775281,
+      0.5786516853932584
+    ]
+  },
+  "parameters": {
+    "concat": 2490403,
+    "projected_concat_512": 2923403,
+    "projected_concat_600": 3211603,
+    "projected_concat": 1665803,
+    "normalized_concat": 2493523
+  },
+  "intervals": [
+    {
+      "comparison": "projected_concat_512 - concat",
+      "difference": -0.007958801498127333,
+      "ci_low": -0.0252808988764045,
+      "ci_high": 0.009831460674157192,
+      "first_wins": 0.19,
+      "rows": 712,
+      "groups": 712
+    },
+    {
+      "comparison": "projected_concat_600 - concat",
+      "difference": -0.004213483146067398,
+      "ci_low": -0.021067415730337213,
+      "ci_high": 0.01310861423220977,
+      "first_wins": 0.3195,
+      "rows": 712,
+      "groups": 712
+    },
+    {
+      "comparison": "projected_concat_600 - projected_concat_512",
+      "difference": 0.0037453183520599342,
+      "ci_low": -0.010767790262172339,
+      "ci_high": 0.018258426966292096,
+      "first_wins": 0.699,
+      "rows": 712,
+      "groups": 712
+    }
+  ]
+}

@@ -2057,3 +2057,53 @@ All 48 selected positive penalties agreed with independent bisection on the reta
 ### December 25, 2026 — RegBN repeat benchmark submitted
 
 For Gantt and Details task 66, Chase authorized a repeat of job 1332647 with the rescaled solver and per-batch checks. Newton accepted job `1332876` at 06:24 EST under `igaribay` for one H100 PCIe and a one-hour limit. All 103 files in `execution/regbn` verified against manifest SHA-256 `500907478d1517fea2811373031f8006ceb8f1a29955419ae77ea8d91348f26f`. The previous files are in `archive/migrations/regbn/before-rescale-05037a22.tgz`. The [benchmark](../execution/arcc/selective_correction/benchmark_regbn.py) uses the same cases, arms, seed and batch count. Check `results/regbn/logs/benchmark-1332876-*.jsonl` for 96 projection checks, runtime and memory. The job was pending at submission. No full fits were requested.
+
+### December 25, 2026 — Projection widths on E. coli and CoV-Vac
+
+Chase requested this saved-prediction comparison for [Gantt and Details task 59](planning/Research_Project_Plan_Gantt.xlsx). Analysis `20261225T112831Z-widths-ecoli-covvac` used checkout `30d8c00` on Windows CPU. Newton tasks `1329056_0` through `1329056_5` completed. The 12 fit JSON files and two input records matched Newton by SHA-256. All 12 weights matched the recorded sizes and hashes. The source snapshot digest was `d07a03de70cbd834d664a43f67175ccfe4f3d9a39a2630e6146cabba714290e7`. The local sibling workspace `ARCC Stream Projection Widths` retains the snapshot, logs and `outputs/projection-widths-newton/{ecoli_proteins,cov_vac_degradation}`. No models were trained during analysis.
+
+Both widths matched [plain concatenation](../Code/stage4/results/newton_h100_seeds012/outputs/phaseA) on ordered inputs, split and target identities, caches, training settings, loader, seeds 0–2 and TextCNN settings. NT v2 100M, RNA-FM and ESM-2 8M supplied the inputs. TextCNN received 600 features in every comparison. The [paired analysis](../Code/shared_code/fusion/controlled_experiment.py) reproduced the 18 test scores and resampled exact-sequence groups 2,000 times with random seed 0, averaging the three fixed training seeds within each draw.
+
+| Method | E. coli accuracy (%) by seed | Mean (%) | CoV-Vac Spearman by seed | Mean | Trainable parameters, E. coli / CoV-Vac |
+| --- | --- | ---: | --- | ---: | --- |
+| Plain concatenation | 59.69, 58.43, 57.16 | 58.43 | 0.8006, 0.7980, 0.7770 | 0.7919 | 2,490,403 / 2,489,801 |
+| Normalized concatenation | Unavailable locally | 56.9 | Unavailable locally | 0.838 | 2,493,523 / 2,492,921 |
+| Projected to 128 | Unavailable locally | 56.6 | Unavailable locally | 0.781 | 1,665,803 / 1,665,201 |
+| Projected to 512 | 57.72, 58.85, 56.32 | 57.63 | 0.7947, 0.8036, 0.7733 | 0.7905 | 2,923,403 / 2,922,801 |
+| Projected to 600 | 56.60, 59.55, 57.87 | 58.01 | 0.8006, 0.7848, 0.7748 | 0.7867 | 3,211,603 / 3,211,001 |
+
+The 128 and normalized means come from [Table 49](manuscript/overleaf_short_2026-12-09.tex#L1852). Their per-example records were missing from the checkout and Chase’s Newton workspace, so paired intervals against them were not computed. Counts come from the current model definitions, checked against the two wider models’ run records.
+
+| First minus second, 95% paired intervals | E. coli accuracy points (712 groups) | CoV-Vac Spearman (400 groups) |
+| --- | ---: | ---: |
+| 512 minus plain | −0.80 [−2.53, +0.98] | −0.0014 [−0.0077, +0.0046] |
+| 600 minus plain | −0.42 [−2.11, +1.31] | −0.0052 [−0.0134, +0.0026] |
+| 600 minus 512 | +0.37 [−1.08, +1.83] | −0.0038 [−0.0103, +0.0023] |
+
+Both wider means exceeded the reported 128 means. Neither established an advantage over plain concatenation. Width and parameter count changed together. Normalized concatenation retained the highest reported CoV-Vac mean among these five designs. The wider models omitted normalization, so these fits cannot establish whether widening and normalization together help.
+
+### Reproducing the projection comparison from saved predictions
+
+For task 59, Chase requested deterministic notebook tables. Local verification `widths-1329056-replay-01` repeated the preceding analysis on Windows CPU using the same fits, seeds and resampling settings. The [repository results](../Code/stage4/results/newton_projection_widths) contain 12 unchanged fit records, two input manifests and a generated `paired-widths.json` per completed benchmark. Weights remain in the local transfer workspace. The [reader](../Code/shared_code/fusion/projection_results.py) checks the saved report against its inputs and reads the two rounded reference rows directly from the December 9 short report.
+
+In the [notebook](../Code/stage3/coupled_mamba_reference.ipynb), `RECOMPUTE_WIDTHS = True` regenerates the scores, counts and intervals in memory. The default reads the saved reports. Both paths gave identical results on E. coli and CoV-Vac. The checks also confirmed that a missing seed leaves a benchmark pending and a changed fit invalidates its saved report. No training or Newton jobs were launched.
+
+### Stage 0 retries and projection coverage on December 26
+
+For Gantt and Details task 61, Newton assigned all three earlier E. coli protein-anchor attempts (`1332505_0` and `1332664_1–2`) to evc26. They failed the GPU visibility check before fitting. Chase authorized retrying seeds 0–2. After verifying the same package manifest recorded above and checking for existing jobs and seed directories, we submitted `1334776` at 05:58 UTC. Slurm confirmed exclusions for evc26 and evc46. The three tasks were pending, with unchanged T0–T5 settings, inputs and destinations. Logs use `results/selective-correction/logs/selective-1334776_<seed>.{out,err}`.
+
+For task 59, tasks 7–11 of `1329056` also failed the GPU check on evc26. The Newton workspace contained 14 fit files, including both fungal expression widths for seed 0. Julian's `1334763` requested projection widths for indices 2–11. Under the shared batch order these include all ten missing fits. His deployed batch file was inaccessible, so the mapping and compatibility remain unverified. No projection jobs were resubmitted by Chase.
+
+At Chase's request, Newton accepted projection retry `1334803_7–11` on December 26 at 06:17 UTC for task 59. The same 27 packaged files passed verification in `~/multi-modal-fusion/stream-projection-widths`. The snapshot SHA-256 matched the fungal seed 0 input record (`d07a03de70cbd834d664a43f67175ccfe4f3d9a39a2630e6146cabba714290e7`). No fits or weights existed for the requested seeds. Tasks 7–8 cover fungal expression seeds 1–2 and tasks 9–11 cover mRNA stability seeds 0–2, each at widths 512 and 600. Slurm confirmed one H100 PCIe per task, 24 hours per task, at most two concurrent tasks and exclusions for evc26, evc38 and evc46. All five were pending at submission. Logs remain under `outputs/logs/variants-%j.{out,err}` and fits under `outputs/projection-widths-newton/`. Verify any overlapping results from Julian separately before combining records.
+
+### RegBN penalty verification on Newton
+
+For task 66, benchmark `1332876` completed in 10 minutes 54 seconds on an H100 PCIe. The four logs in `results/regbn/logs/benchmark-1332876-*.jsonl` each contained 12 batches of 32 examples at seed 0. Both projections in every batch passed the independent penalty check. The maximum absolute deviation from unit norm was below \(6.71\times10^{-11}\). Zero of 96 updates used the fallback, compared with all 96 in `1332647`.
+
+Peak allocated memory for R2 and R3 was 10.19 and 10.24 GiB on E. coli and 46.69 and 46.74 GiB on grouped mRNA stability. Median times over the last four batches were 4.82 and 4.82 seconds on E. coli and 4.99 and 4.83 seconds on stability. These short measurements do not establish full-history cost or predictive performance.
+
+### Conditional RegBN fits on Newton
+
+For Gantt and Details task 66, Chase authorized both seed 0 fits and computationally conditional repeats. Newton accepted E. coli with the RNA anchor (`1334819_0`, then `1334820_1–2`) and grouped mRNA stability (`1334821_0`, then `1334822_1–2`) on December 26 at 06:26 UTC. Slurm confirmed each follow-up array waits for successful completion of its own parent and runs one seed at a time. Each task requests one H100 PCIe, four CPUs, 96 GiB host RAM and seven days, excluding evc26, evc38 and evc46. All six were pending at verification.
+
+The [checked launcher](../execution/arcc/selective_correction/regbn_fit.sbatch) fits R0–R3 using the same frozen coding caches, 333-codon grid, batch size 32 and Section 9 update as the revised benchmark. The installed manifest SHA-256 is `4327b7238a07929fc17448a6e681ae55a8395a18a9f64f88152077246b2dcd54` (105 files, excluding the unrelated projection reporting module). The previous manifest and changed files are in `archive/migrations/regbn/before-checked-fits-50090747.tgz`. See [checks and recovery](../execution/arcc/selective_correction/README.md#run-the-checked-regbn-panel) for operational thresholds. No predictive improvement is required. The submission log is `results/regbn/logs/submission-20261226T062630Z.tsv`. Validation records, weights and successful checks belong under `results/regbn/regbn/<case>/P1/seed<seed>/`. No test scoring was submitted.

@@ -228,6 +228,8 @@ def main():
     )
     parser.add_argument("--arms", nargs="+")
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--checked-regbn", action="store_true",
+                        help="Fit the coding RegBN panel with a per-case seed 0 prerequisite.")
     parser.add_argument("--seed", type=int, choices=range(3), default=0)
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--regbn", type=Path, default=ROOT / "third_party/regbn")
@@ -265,6 +267,13 @@ def main():
     if transcript and key != "gtex-pilot" and not args.data and "ARCC_LAYOUT_ROOT" in os.environ:
         args.data = Path(os.environ["ARCC_REGION_DATA_ROOT"])
     arms = args.arms or []
+    if args.checked_regbn and (
+        args.case not in ("ecoli-rna", "stability") or args.action != "fit"
+        or arms != ["R0", "R1", "R2", "R3"] or not args.mina_regbn
+        or args.condition or args.grid is not None or args.policy != "P1"
+        or args.device != "cuda" or not args.resume
+    ):
+        parser.error("Use the checked RegBN launcher with its fixed panel and CUDA settings")
     if args.regbn_update == "github" and (not args.mina_regbn or not arms or set(arms) - {"R2", "R3"}):
         parser.error("Use --regbn-update github with --mina-regbn and only R2 and/or R3")
     args.out = output_root(args, arms)
@@ -434,6 +443,11 @@ def main():
             / f"seed{args.seed}"
         )
         print(args.case, trial.widths, fingerprint(identity), folder)
+        if args.checked_regbn:
+            sys.path.insert(0, str(ROOT))
+            from execution.arcc.selective_correction.regbn_checks import fit_panel
+            fit_panel(trial, folder, identity, run)
+            return
         if args.action == "check":
             for arm in arms:
                 trial.build(arm)

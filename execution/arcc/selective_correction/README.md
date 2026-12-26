@@ -40,6 +40,14 @@ The [benchmark](benchmark_regbn.py) uses seed 0 and the first 12 training batche
 
 Each process writes `benchmark-<job>-<case>-<arm>.jsonl` under `results/regbn/logs/` on Newton or `outputs/logs/` in a standalone package. Check all four summaries, batch times, active coefficient rows and fallback counts. Peak allocated and reserved memory refer to PyTorch. Available device memory is a snapshot after each phase. The last four batches give a short timing sample. They cannot establish full-epoch runtime, checkpoint I/O cost or the maximum history workload. A failed job can leave partial logs.
 
+## Run the checked RegBN panel
+
+From the central RegBN package, the [fit launcher](regbn_fit.sbatch) takes one case (`ecoli-rna` or `stability`) and the Slurm array index selects the seed. Submit seed 0 first for each case. Give its own seeds 1–2 an `afterok` dependency on that array and use `--kill-on-invalid-dep=yes`. A failure in one case leaves the other independent. Each seed fits R0–R3 in order using the flattened Section 9 equations and saves validation predictions only.
+
+The [computational checks](regbn_checks.py) require matching inputs, settings, weights and validation rows, finite predictions and losses, a reproducible validation score and a complete training history. Every R2 and R3 batch must have verified DNA and protein penalties with no fallback. The team’s automatic limits are 90% of device memory for peak PyTorch allocation and 151.2 hours for seed 0 (90% of seven days). The time check covers elapsed panel time for the current attempt and accumulated training and validation time across epochs. It cannot predict how many epochs a different seed will need. Predictive improvement is never a condition for continuing.
+
+Each child rechecks the seed 0 files against `checks.json` before training. After interruption, resubmit the same case and seed with the same package. Completed arms are verified and reused. An unfinished arm restores its last complete epoch from `.working-R*/` and repeats any partial epoch. Only after publication are redundant working files removed. If a parent fails, its dependent jobs need new dependencies on a successful retry. Inspect the logs before resubmission.
+
 ## Fit and evaluate separately
 
 After review, `--action fit` trains only the listed arms, selecting weights on validation. Fit T0 first for T2–T5 and D first for E. Each seed reuses its own reference. To resume an interrupted arm, list only that arm and add `--resume` with identical settings. Recovery checks source, inputs, arm, reference hashes and device type. Keep the last checkpoint, logs, JSON, weights and package checksums together. A completed fit cannot be overwritten.
