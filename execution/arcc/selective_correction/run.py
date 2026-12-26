@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "Code"))
 
 from shared_code.fusion.selective import flat_regbn, inputs, model, redundancy, training  # noqa: E402
-from shared_code.fusion.selective import motifs, transcripts  # noqa: E402
+from shared_code.fusion.selective import motifs, report, transcripts  # noqa: E402
 from shared_code.fusion.selective.blocks import partition  # noqa: E402
 
 # Primary settings are provisional until approved. Positive control then the two strong anchors.
@@ -147,7 +147,7 @@ def run(trial, folder, arm, identity, action, resume=False):
         if meta["dependencies"] != deps:
             raise ValueError("Reference weights have changed")
     start = time.perf_counter()
-    result = trial.evaluate(net, split)
+    result = trial.evaluate(net, split, record_norms=True)
     seconds = time.perf_counter() - start
     if arm in model.ROUTED:
         disabled = trial.evaluate(net, split, force=True)
@@ -155,17 +155,14 @@ def run(trial, folder, arm, identity, action, resume=False):
         result["forced_null_score"] = disabled["score"]
         result["all_null"] = all(not t[3] for row in result["routes"] for t in row)
     suffix = "" if action == "fit" else "-test"
-    save(
-        folder / f"{arm}{suffix}.json",
-        dict(
-            meta,
-            arm=arm,
-            identity=identity,
-            split=split,
-            evaluation_seconds=seconds,
-            result=result,
-        ),
-    )
+    record = dict(meta, arm=arm, identity=identity, split=split,
+                  evaluation_seconds=seconds, result=result)
+    if arm == "D" and split == "val":
+        check = report.verify_cutoff(record)
+        if check["Status"] != "Verified":
+            raise ValueError("Missing D calibration evidence")
+        print("D validation cutoff", check, flush=True)
+    save(folder / f"{arm}{suffix}.json", record)
     print(arm, split, result["score"], flush=True)
 
 

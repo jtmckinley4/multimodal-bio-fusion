@@ -71,6 +71,10 @@ def prepare(destination, regbn=None, workspace="combined", *, central=False):
             HERE / "pilot.sbatch",
         ]
     )
+    if workspace != "regbn":
+        files.append(HERE / "anchor_controls.py")
+    if workspace == "selective-correction":
+        files.extend([HERE / "check_attention.py", HERE / "check_attention.sbatch"])
     if workspace in ("regbn", "combined"):
         files.extend([HERE / "benchmark_regbn.py", HERE / "benchmark_regbn.sbatch",
                       HERE / "regbn_checks.py", HERE / "regbn_fit.sbatch"])

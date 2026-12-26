@@ -234,7 +234,8 @@ class Trial:
             pred, _ = model(rows)
             self.anchor_cache.update(zip(ids, pred.detach().cpu().unbind()))
 
-    def forward(self, model, ids, split, epoch=0, step=0, force=False, logj_null=None, lr=None):
+    def forward(self, model, ids, split, epoch=0, step=0, force=False, logj_null=None, lr=None,
+                query_norms=None):
         rows, spans = self.load(ids, split, model.arm)
         steps = math.ceil(len(self.data.indices["train"]) / self.cfg.batch)
         if model.arm.startswith("R"):
@@ -251,6 +252,7 @@ class Trial:
             rng=rng,
             force_null=force,
             logj_null=logj_null,
+            query_norms=query_norms,
             tau=temperature(epoch * steps + step, self.cfg.epochs * steps),
         )
 
@@ -287,13 +289,15 @@ class Trial:
         return rate
 
     @torch.no_grad()
-    def evaluate(self, model, split, force=False):
+    def evaluate(self, model, split, force=False, *, record_norms=False):
         model.eval()
         ids = self.data.indices[split]
         predictions, detail = [], []
+        query_norms = [] if record_norms and not force and model.arm in ("D", "E", "D2", "Dgate") else None
         logj_null = [] if model.arm in ("T3", "T4") and not force else None
         for group in batches(ids, self.cfg.batch):
-            pred, stats = self.forward(model, group, split, force=force, logj_null=logj_null)
+            pred, stats = self.forward(model, group, split, force=force, logj_null=logj_null,
+                                       query_norms=query_norms)
             predictions.extend(pred.cpu().tolist())
             detail.extend(stats)
         labels = [self.data.labels[i] for i in ids]
@@ -305,6 +309,10 @@ class Trial:
             score=score(self.data.task, labels, predictions),
             routes=detail,
         )
+        if query_norms is not None:
+            if list(map(len, query_norms)) != list(map(len, detail)):
+                raise ValueError("Expected one normalized input norm per query block")
+            result["query_norms"] = query_norms
         if not math.isfinite(result["score"]):
             raise ValueError("Undefined score. Inspect constant predictions or labels.")
         if logj_null is not None:
@@ -323,6 +331,13 @@ class Trial:
             )
         return result
 
+    def positive_weight(self):
+        """Project choice for RPI2241: weight positives using training labels only."""
+        labels = np.array(self.data.labels)[self.data.indices["train"]]
+        if set(np.unique(labels)) != {0, 1}:
+            raise ValueError("Expected both classes in training")
+        return torch.tensor(float((labels == 0).sum() / (labels == 1).sum()), device=self.device)
+
     def fit(self, model, checkpoint=None, signature=None, resume=False):
         cfg = self.cfg
         binding = self.data.task == "binding"
@@ -338,12 +353,7 @@ class Trial:
             optimizer, mode="max", patience=5
         )
         if binding:
-            labels = np.array(self.data.labels)[self.data.indices["train"]]
-            if len(np.unique(labels)) != 2:
-                raise ValueError("Expected both classes in training")
-            pos_weight = torch.tensor(
-                float((labels == 0).sum() / (labels == 1).sum()), device=self.device
-            )
+            pos_weight = self.positive_weight()
         best = -math.inf
         history = []
         if self.device.type == "cuda":
@@ -437,7 +447,7 @@ class Trial:
             )
             # Calibrate these weights before scoring them. The sampled
             # training frequency above is a diagnostic, not the target.
-            captured = [] if model.arm in ("T3", "T4") else None
+            captured = [] if model.arm in ("T3", "T4", "D") else None
             probabilities = [] if captured is not None else None
             target_rate = (
                 self.calibrate(model, capture=captured, capture_probabilities=probabilities)

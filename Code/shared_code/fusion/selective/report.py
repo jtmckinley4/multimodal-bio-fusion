@@ -158,8 +158,8 @@ def matched_updates(mina, github, arm):
 
 def verify_cutoff(fit):
     """Reconstruct the selected validation cutoff without invoking the Torch calibrator."""
-    if fit["split"] != "val" or fit["arm"] not in ("T3", "T4"):
-        raise ValueError("Use the T3 or T4 validation record only")
+    if fit["split"] != "val" or fit["arm"] not in ("T3", "T4", "D"):
+        raise ValueError("Use the T3, T4 or D validation record only")
     selected = fit["best_epoch"]
     history = fit["history"]
     if selected != max(range(len(history)), key=lambda i: history[i]["validation"]):
@@ -263,3 +263,100 @@ def partition_panel(folders, split="val"):
             base = match
         panel[label] = fits
     return panel
+
+
+def block_effects(fit):
+    """One entry per query, keyed by observation, stream and block position."""
+    result = fit["result"]
+    norms = result.get("query_norms")
+    widths = fit["identity"]["widths"]
+    effects = {}
+    for i, (row_id, routes) in enumerate(zip(result["rows"], result["routes"], strict=True)):
+        lengths = defaultdict(list)
+        for m, _, length, *_ in routes:
+            lengths[m].append(length)
+        positions = Counter()
+        for k, (m, j, length, selected, cost, norm, _) in enumerate(routes):
+            # E stores selected cost in both budget fields. Recover the dense
+            # reference from valid lengths for every other stream, for D and E alike.
+            partners = {n: sizes for n, sizes in lengths.items() if n != m}
+            layout = tuple(sorted((n, len(sizes)) for n, sizes in partners.items()))
+            dense = length * sum(sum(sizes) for sizes in partners.values())
+            if j != sum(n for _, n in layout) or dense <= 0 or length <= 0:
+                raise ValueError("Incomplete candidate layout")
+            choice = tuple(sorted((n, b) for n, b in selected))
+            if (any(n not in partners or not 0 <= b < len(partners[n]) for n, b in choice)
+                    or cost != length * sum(partners[n][b] for n, b in choice)
+                    or not np.isfinite(norm) or norm < 0 or (not choice and norm != 0)):
+                raise ValueError("Invalid route, attention budget or correction")
+            base = None if norms is None else norms[i][k]
+            if base is not None and (not np.isfinite(base) or base < 0):
+                raise ValueError("Invalid normalized input norm")
+            key = (row_id, m, positions[m])
+            positions[m] += 1
+            if key in effects:
+                raise ValueError("Duplicate query block")
+            effects[key] = dict(
+                layout=layout, length=length, choice=choice, cost=cost, dense=dense,
+                rms=norm / np.sqrt(length * widths[m]), relative=norm / base if base else None,
+            )
+        if norms is not None and len(norms[i]) != len(routes):
+            raise ValueError("Mismatched query norm count")
+    if norms is not None and len(norms) != len(result["rows"]):
+        raise ValueError("Mismatched query rows")
+    return effects
+
+
+def route_summary(fit, effects):
+    """Summarize the selected epoch and the saved evaluation, without recalibrating."""
+    epoch = fit["history"][fit["best_epoch"]]
+    counts = fit["training_counts"]
+    for stream in ["All", *counts]:
+        items = [v for (_, m, _), v in effects.items() if stream in ("All", m)]
+        training = [c for m, c in counts.items() if stream in ("All", m)]
+        total = sum(sum(c.values()) for c in training)
+        null = sum(c.get("NULL", 0) for c in training)
+        active = sum(bool(v["choice"]) for v in items)
+        selected = sum(v["cost"] for v in items)
+        dense = sum(v["dense"] for v in items)
+        ratios = [v["relative"] for v in items if v["relative"] is not None]
+        yield {
+            "Seed": fit["identity"]["settings"]["seed"], "Stream": stream,
+            "Training NULL": null / total if total else None,
+            "Validation target": epoch.get("expected_validation_null") if stream == "All" else None,
+            "Inference NULL": (len(items) - active) / len(items),
+            "Active": active, "Blocks": len(items), "Active rate": active / len(items),
+            "Mean RMS": float(np.mean([v["rms"] for v in items])),
+            "Mean relative norm": float(np.mean(ratios)) if ratios else None,
+            "Defined ratios": len(ratios), "Selected pairs": selected, "Dense pairs": dense,
+            "Reduction (%)": 100 * (1 - selected / dense),
+        }
+
+
+def active_agreement(effects_by_seed):
+    """Compare matched queries. Chance preserves each seed's active choice frequencies."""
+    for (a, left), (b, right) in combinations(effects_by_seed.items(), 2):
+        if left.keys() != right.keys():
+            raise ValueError("Unmatched query blocks across seeds")
+        strata = defaultdict(list)
+        same_activity = 0
+        for key, x in left.items():
+            y = right[key]
+            if (x["layout"], x["length"]) != (y["layout"], y["length"]):
+                raise ValueError("Different block boundaries across seeds")
+            u, v = x["choice"], y["choice"]
+            same_activity += bool(u) == bool(v)
+            if u and v:
+                strata[key[1], x["layout"]].append((u, v))
+        joint = sum(map(len, strata.values()))
+        matches = sum(u == v for pairs in strata.values() for u, v in pairs)
+        expected = 0.0
+        for pairs in strata.values():
+            ca, cb = map(Counter, zip(*pairs))
+            expected += sum(n * cb[k] for k, n in ca.items()) / len(pairs)
+        yield {
+            "Seeds": (a, b), "Queries": len(left), "Activity agreement": same_activity / len(left),
+            "Both active": joint, "Active agreement": matches / joint if joint else None,
+            "Expected by chance": expected / joint if joint else None,
+            "Adjusted agreement": (matches - expected) / (joint - expected) if expected < joint else None,
+        }

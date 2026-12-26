@@ -537,6 +537,14 @@ The [CISBP-RNA catalog](https://cisbp-rna.ccbr.utoronto.ca/), [JASPAR](https://j
 
 ## Evaluating biological predictions
 
+### Two-way resampling for RNA and protein pairs
+
+For [selective block attention, Part 6](../Code/stage4/selective_block_attention.ipynb#Part-6.-Predictive-performance), [Owen’s pigeonhole bootstrap](https://arxiv.org/abs/0712.1111) suggests a sensitivity analysis when RNA and protein sequence groups both recur. Independently resample groups on each axis with replacement. Give each observed pair the product of its groups’ selection counts. Keep the same weights across models and seeds, recompute AUROC with half credit for ties, then average the paired differences over seeds. Never create unobserved pairs.
+
+The [Part 6 sensitivity check](../execution/arcc/selective_correction/sensitivity.py) matches saved rows, labels and held-out sequence groups to the registered split and verifies the input files before recovering both group IDs. It reports both group counts and excludes empty or single-class draws. The interval requires at least 20 groups on each axis and 95% valid draws. The [held-out-group bootstrap](../Code/shared_code/fusion/selective/report.py) remains primary for the minimum-effect check and Holm adjustment.
+
+**Reading scope and limits.** Reviewed Owen’s resampling construction and [Menzel’s discussion of multiway dependence](https://doi.org/10.3982/ECTA15383). The pigeonhole bootstrap can be conservative when clustering is absent. Weak average effects for individual partners can coexist with strong pair interactions and non-normal sampling distributions. Menzel’s results for means do not establish 95% coverage for paired AUROC on sparse observations with sampled negatives. Varying both partner populations leaves the training split unchanged. If the intervals disagree about the direction of improvement, report the sensitivity alongside the primary result.
+
 ### DOME: Biological machine-learning validation
 
 [Walsh et al. (2021), DOME recommendations for supervised machine learning validation in biology](https://www.nature.com/articles/s41592-021-01205-4), with its [author correction](https://www.nature.com/articles/s41592-021-01304-2).

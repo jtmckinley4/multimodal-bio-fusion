@@ -416,7 +416,7 @@ class Fusion(nn.Module):
 
     def forward(
         self, rows, *, bases=None, partitions=None, tau=1.0, rng=None, force_null=False,
-        logj_null=None, trace=None,
+        logj_null=None, trace=None, query_norms=None,
     ):
         if trace is not None and (len(rows) != 1 or torch.is_grad_enabled()):
             raise ValueError("Inspect a single row with gradients disabled")
@@ -430,6 +430,12 @@ class Fusion(nn.Module):
             )
             out, info = self.transform(z, spans, tau, rng, force_null,
                                        logj_null=logj_null, trace=trace)
+            if query_norms is not None:
+                # Same stream and block order as stats. z still holds the normalized
+                # input because transform adds corrections out of place.
+                query_norms.append(torch.stack([
+                    z[m][a:b].detach().norm() for m in self.queries for a, b in spans[m]
+                ]).tolist())
             if self.anchor and self.arm != "T0":
                 if bases is None:
                     raise ValueError("Frozen predictions required")

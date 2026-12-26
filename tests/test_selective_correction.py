@@ -195,6 +195,83 @@ class TestSelective(unittest.TestCase):
         self.assertTrue(diag)
         self.assertTrue(all(0 <= d["null_rate"] <= 1 for d in diag))
 
+    def test_two_way_checks_partner_identity(self):
+        from unittest.mock import patch, Mock
+        import pandas as pd
+        from execution.arcc.selective_correction import sensitivity as s
+
+        frame = Mock()
+        frame.groups.side_effect = {"left": np.array(["a", "b", "a"]),
+                                    "right": np.array(["x", "y", "z"])}.__getitem__
+        frame.pairs = pd.DataFrame({"label": [0, 0, 1]})
+        result = dict(rows=[2, 0], truth=[1, 0], groups=["z", "x"])
+        evidence = dict(held="right", split_seed=42, source={})
+        record = dict(identity=dict(case="rpi-protein", task="binding", inputs=evidence),
+                      split="val", result=result)
+        split = {"indices": {"val": np.array([2, 0])}}
+        with (
+            tempfile.TemporaryDirectory() as table,
+            patch.object(s.pair_sources, "read_pair_dataset", return_value=frame),
+            patch.object(s.pair_tasks, "disjoint_split", return_value=split),
+            patch.object(s.pair_study, "table_record", return_value="table"),
+            patch.object(s.pair_study, "split_record", return_value="split"),
+            patch.object(s.json, "loads", return_value={"table": "table", "recorded_splits": {"right": "split"}}),
+        ):
+            rna, protein = s.partner_groups(record, table)
+            self.assertEqual((rna.tolist(), protein.tolist()), (["a", "a"], ["z", "x"]))
+            for key, wrong in (("rows", [0, 2]), ("truth", [0, 1]), ("groups", ["x", "z"])):
+                with patch.dict(result, {key: wrong}), self.assertRaises(ValueError):
+                    s.partner_groups(record, table)
+            with patch.dict(evidence, source={"groups.json": "changed"}), self.assertRaises(ValueError):
+                s.partner_groups(record, table)
+
+    def test_two_way_auroc_matches_repeated_rows(self):
+        from execution.arcc.selective_correction import sensitivity
+
+        rng = np.random.default_rng(8)
+        rna = np.repeat(np.arange(20), 3)
+        protein = np.arange(60) % 23
+        y = np.arange(60) % 2
+        panel = {
+            arm: [dict(result=dict(truth=y, predictions=rng.integers(5, size=60)))
+                  for _ in range(3)] for arm in ("D", "A1", "E")
+        }
+        pairs = [("D", "A1"), ("D", "E")]
+        rows = sensitivity.two_way(panel, pairs, rna, protein, draws=50, seed=13)
+        # Independent check using literal row replication and the primary rank scorer.
+        rng = np.random.default_rng(13)
+        expected = []
+        for _ in range(50):
+            rr = rng.choice(20, 20)
+            pp = rng.choice(23, 23)
+            ids = [i for r in rr for p in pp
+                   for i in np.flatnonzero((rna == r) & (protein == p))]
+            scores = {
+                a: np.array([training.score("binding", y[ids], f["result"]["predictions"][ids])
+                             for f in fits]) for a, fits in panel.items()
+            }
+            expected.append([(scores[a] - scores[b]).mean() for a, b in pairs])
+        for i, row in enumerate(rows):
+            self.assertEqual((row["RNA groups"], row["Protein groups"]), (20, 23))
+            self.assertEqual(row["Two-way valid draws"], 50)
+            np.testing.assert_allclose(row["Two-way 95%"], np.quantile(expected, [.025, .975], axis=0)[:, i])
+
+    def test_two_way_withholds_unreliable_intervals(self):
+        from execution.arcc.selective_correction import sensitivity
+
+        y = np.arange(40) == 0
+        panel = {arm: [dict(result=dict(truth=y, predictions=y))] * 3 for arm in ("D", "E")}
+        def check(groups):
+            return sensitivity.two_way(panel, [("D", "E")], np.arange(40), groups,
+                                       draws=50, seed=42)[0]
+
+        row = check(np.arange(40))
+        self.assertTrue(0 < row["Two-way valid draws"] < 48)
+        self.assertIsNone(row["Two-way 95%"])
+        self.assertEqual(check(np.arange(40) % 19)["Two-way valid draws"], 0)
+        with self.assertRaises(ValueError):
+            check(np.arange(39))
+
     def test_grouped_comparisons(self):
         import json
 
@@ -315,6 +392,107 @@ class TestSelective(unittest.TestCase):
                 self.assertNotEqual(modified, baseline)
                 launcher.write_text("v2")
                 self.assertNotEqual(runner.source(), modified)
+
+    def test_attention_computational_checks(self):
+        from execution.arcc.selective_correction import check_attention
+
+        data = fixture(True)
+        data.labels[:4] = [1, 0, 0, 0]
+        data.row = dict(enumerate(data.row(i) for i in data.indices["train"])).__getitem__
+        trial = training.Trial(data, self.cfg, "cpu")
+        result = check_attention.check(trial, (1, 2, 4), repeats=1)
+        self.assertEqual(result["positive_weight"], 3)
+        self.assertEqual(sorted(result["training_rows"]), data.indices["train"])
+        self.assertEqual(len(result["measurements"]), 3)
+
+    def test_query_norm_logging_preserves_predictions(self):
+        from shared_code.fusion.selective import report
+
+        trial = training.Trial(fixture(True), self.cfg, "cpu")
+        for arm in ("D", "E"):
+            net = trial.build(arm)
+            if arm == "E":
+                net.random_rates = {"P": {"R": 1}, "R": {"P": 1}}
+            original = trial.evaluate(net, "val")
+            logged = trial.evaluate(net, "val", record_norms=True)
+            norms = logged.pop("query_norms")
+            self.assertEqual(original, logged)
+            rows, spans = trial.load(logged["rows"], "val", arm)
+            for row, cuts, values in zip(rows, spans, norms, strict=True):
+                z = net.normalize(row)
+                expected = [float(z[m][a:b].norm()) for m in net.queries for a, b in cuts[m]]
+                np.testing.assert_allclose(values, expected)
+            self.assertEqual(len(report.block_effects(dict(
+                result=dict(logged, query_norms=norms), identity=dict(widths=trial.widths)
+            ))), 20)
+
+    def test_route_supplements(self):
+        from shared_code.fusion.selective import report
+
+        # E records the selected cost twice. Dense attention would use 2*3*2 pairs.
+        routes = [["R", 1, 2, [["P", 0]], 4, 4., 4], ["R", 1, 1, [], 0, 0., 0],
+                  ["P", 2, 2, [["R", 1]], 2, 2., 2]]
+        result = dict(rows=[9], routes=[routes], query_norms=[[8., 1., 0.]])
+        fit = dict(identity=dict(widths={"R": 2, "P": 2}, settings=dict(seed=0)),
+                   history=[dict(expected_validation_null=0.35)], best_epoch=0,
+                   training_counts={"R": {"NULL": 1, "P": 2}, "P": {"R": 1}}, result=result)
+        effects = report.block_effects(fit)
+        overall, rna, protein = report.route_summary(fit, effects)
+        self.assertEqual(overall["Reduction (%)"], 50)
+        self.assertEqual(overall["Training NULL"], 0.25)
+        self.assertEqual(overall["Validation target"], 0.35)
+        self.assertIsNone(rna["Validation target"])
+        self.assertEqual(overall["Inference NULL"], 1/3)
+        self.assertEqual(rna["Mean RMS"], 1)
+        self.assertEqual(rna["Mean relative norm"], 0.25)
+        self.assertIsNone(protein["Mean relative norm"])
+        del result["query_norms"]
+        old = next(report.route_summary(fit, report.block_effects(fit)))
+        self.assertIsNone(old["Mean relative norm"])
+        self.assertEqual(old["Mean RMS"], overall["Mean RMS"])
+
+    def test_agreement_excludes_null_and_conditions_on_candidates(self):
+        from shared_code.fusion.selective import report
+
+        def routes(choices):
+            return {(i, "R", 0): dict(layout=(("P", 2 if i < 4 else 3),), length=2,
+                                      choice=() if j is None else (("P", j),))
+                    for i, j in enumerate(choices)}
+
+        left = routes([0, 0, 1, 1, 0, None, None])
+        right = routes([0, 1, 0, 1, 0, None, 1])
+        row = next(report.active_agreement({0: left, 1: right}))
+        self.assertEqual(row["Activity agreement"], 6/7)
+        self.assertEqual(row["Both active"], 5)
+        self.assertEqual(row["Active agreement"], 3/5)
+        self.assertEqual(row["Expected by chance"], 3/5)
+        self.assertEqual(row["Adjusted agreement"], 0)
+        for choice in (None, 0):
+            fixed = routes([choice] * 7)
+            self.assertIsNone(next(report.active_agreement({0: fixed, 1: fixed}))["Adjusted agreement"])
+        with self.assertRaises(ValueError):
+            list(report.active_agreement({0: left, 1: routes([1])}))
+
+    def test_d_validation_record(self):
+        import json
+        from shared_code.fusion.selective import report
+
+        trial = training.Trial(fixture(True), self.cfg, "cpu")
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            runner.run(trial, folder, "D", {}, "fit")
+            record = json.loads((folder / "D.json").read_text())
+        checked = report.verify_cutoff(record)
+        self.assertEqual(checked["Status"], "Verified")
+        self.assertEqual(checked["Blocks"], 20)
+        with self.assertRaises(ValueError):
+            report.verify_cutoff(dict(record, split="test"))
+        with self.assertRaisesRegex(ValueError, "Reconstructed cutoff"):
+            report.verify_cutoff(dict(record, offset=record["offset"] + 1))
+        epoch = record["history"][record["best_epoch"]]
+        epoch["validation_null_probabilities"][0] = 1.
+        with self.assertRaisesRegex(ValueError, "disagree"):
+            report.verify_cutoff(record)
 
     def test_saved_validation_margins(self):
         from shared_code.fusion.selective import report

@@ -67,6 +67,16 @@ Return JSON files preserving case, policy and seed folders. Set the notebook res
 
 Before test scoring, fix the primary RPI2241 holdout, meaningful gain, E. coli non-inferiority margin, and RegBN primary case, conditioning encoder and minimum effect. The [report](../../../Code/shared_code/fusion/selective/report.py) takes `minimum` and `margin` in score units. Accuracy uses fractions. The proposed Holm family is D versus A1 and E. Include S if claiming superiority to summary conditioning. The analysis uses paired group draws with fixed seeds and suppresses intervals below the project's provisional 20-group threshold.
 
+## Check selective block attention before training
+
+For [Gantt and Details task 63](../../../docs/planning/Research_Project_Plan_Gantt.xlsx), the input check constructs models. The separate [D check](check_attention.py) runs forward and backward passes on training rows only. In the prepared selective-correction workspace, the optional launcher is `execution/arcc/selective_correction/check_attention.sbatch` with one explicit argument, `rpi-rna` or `rpi-protein`. It writes only to the job logs. No optimizer step, fit, checkpoint, validation or test scoring occurs.
+
+- On two training pairs, forced NULL and all-NULL routing must exactly reproduce the same head on normalized embeddings. A temporary offset forces active routes for repeated inference and a check with three extra masked positions. The offset is restored afterward.
+- Replay seed 0's first shuffled batch of 32 pairs with microbatches of 1, 2, 4 and 8. Each size uses one warm-up and three timed repetitions. Require identical sampled routes, finite nonzero gradient norms for the router, attention and head, and matching logits and gradients relative to size 1 (relative tolerance 0.0001, absolute tolerance 0.00001). The same tolerances apply to padded logits.
+- Inspect `attention-check-<job ID>.out` for the final `PASS D`, median forward/backward time including data access, pairs per second and peak allocated and reserved GPU bytes. A failed size stops the check. These measurements cover one batch, not an epoch or a recovered fit. Production D keeps microbatch 1.
+
+Mina’s §4 specifies binary cross-entropy with logits. The project weights positive RPI2241 labels by the training count of negatives divided by positives for all arms. D retains the selected epoch’s validation margins and NULL probabilities. The runner independently reconstructs the expected NULL rate and cutoff before saving the validation JSON. Older records without those arrays cannot establish full verification.
+
 ## Choices to check before training
 
 - **Coding inputs.** NT v2 100M tokens contribute by nucleotide overlap. RNA-FM averages three bases per codon. mRNA-FM already supplies a codon vector. ESM-2 8M provides one residue vector. Non-affine LayerNorm precedes the matched normalized comparisons. The earlier Table 49 head also projected DNA and used a final learned map, so its scores cannot substitute for T1 or A1.
