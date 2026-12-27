@@ -207,9 +207,12 @@ def settings_for(case, seed, *, condition=None, **options):
     """Resolve the same training defaults for the command and notebook preview."""
     key, _, anchor, _ = CASES[case]
     pair = key == "rpi2241"
-    return training.Settings(
+    settings = (training.EcoliRegBNSettings if case == "ecoli-rna" and options.get("mina_regbn")
+                else training.Settings)
+    return settings(
         condition or anchor, seed, 50 if pair else 500,
-        5 if pair else 20, 1e-3 if pair else 3e-5, **options
+        5 if pair else 20, 1e-3 if pair else 3e-5,
+        **options
     )
 
 

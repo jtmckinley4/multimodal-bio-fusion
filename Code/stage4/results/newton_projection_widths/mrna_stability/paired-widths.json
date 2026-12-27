@@ -1,0 +1,92 @@
+{
+  "contract": {
+    "benchmark": "mrna_stability",
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "draws": 2000,
+    "bootstrap_seed": 0,
+    "contrasts": [
+      [
+        "projected_concat_512",
+        "concat"
+      ],
+      [
+        "projected_concat_600",
+        "concat"
+      ],
+      [
+        "projected_concat_600",
+        "projected_concat_512"
+      ]
+    ],
+    "sources": {
+      "run-inputs.json": "73273a7f63153944669db7aea75158cfcdc8b4522e57fe1cb4d5bd57309b1c22",
+      "mrna_stability__concat__lambda0.0__ch100__equation__seed0.json": "4e05cd0cb46951ca6338f2e7b325772cf273134b5a50da9fcd74038bd03b3f13",
+      "mrna_stability__projected_concat_512__lambda0.0__ch100__equation__seed0.json": "245419f9daf79e01bdf956a5d1381d01496dbfd9006606da5b0a417414556262",
+      "mrna_stability__projected_concat_600__lambda0.0__ch100__equation__seed0.json": "d0cca1e6c1bdbd53d4324727540607fa8a0cd64e9b28ff69321ca7fd1fa80be1",
+      "mrna_stability__concat__lambda0.0__ch100__equation__seed1.json": "6919bd959743439ebc9007a35d840a13c582a2397fa3efc6439ba684e67a4bd1",
+      "mrna_stability__projected_concat_512__lambda0.0__ch100__equation__seed1.json": "085bb846f1a833cd63b50cf48925f8a96a6dc3e929c2e728cb512ef86fa3cf94",
+      "mrna_stability__projected_concat_600__lambda0.0__ch100__equation__seed1.json": "addd30c9b97f7b3a6cb0cf9a583de2ab38f0d43336dafc9f22ba9c59effb458a",
+      "mrna_stability__concat__lambda0.0__ch100__equation__seed2.json": "db8975755cbc05e8aa63b4af149e6e2c74909330bfee97692d48a89e2358c293",
+      "mrna_stability__projected_concat_512__lambda0.0__ch100__equation__seed2.json": "770bae56e832ad1458272496c6e655e8956145003e8d6b1c478b8875dfcabba9",
+      "mrna_stability__projected_concat_600__lambda0.0__ch100__equation__seed2.json": "a4780c3c56740cc38d82a0448322053ec03227e3aad9e7adb61b232e7250dc81",
+      "mRNA_Stability.csv": "d922e7d4b07516949d316856373031136b38e9b92a06e81bb4afbafd0c00d608"
+    }
+  },
+  "scores": {
+    "concat": [
+      0.5601397135997109,
+      0.5583690357832508,
+      0.5608929782859944
+    ],
+    "projected_concat_512": [
+      0.5571113429293633,
+      0.5521145091918421,
+      0.5516629525415829
+    ],
+    "projected_concat_600": [
+      0.5516214218532004,
+      0.5515299722521606,
+      0.5494043617738453
+    ]
+  },
+  "parameters": {
+    "concat": 2489801,
+    "projected_concat_512": 2922801,
+    "projected_concat_600": 3211001,
+    "projected_concat": 1665201,
+    "normalized_concat": 2492921
+  },
+  "intervals": [
+    {
+      "comparison": "projected_concat_512 - concat",
+      "difference": -0.006170974335389268,
+      "ci_low": -0.011297879614237524,
+      "ci_high": -0.0012203995696682378,
+      "first_wins": 0.009,
+      "rows": 3579,
+      "groups": 3021
+    },
+    {
+      "comparison": "projected_concat_600 - concat",
+      "difference": -0.008948657263249893,
+      "ci_low": -0.014547531680305986,
+      "ci_high": -0.003121856017897402,
+      "first_wins": 0.0015,
+      "rows": 3579,
+      "groups": 3021
+    },
+    {
+      "comparison": "projected_concat_600 - projected_concat_512",
+      "difference": -0.002777682927860625,
+      "ci_low": -0.007814497229685524,
+      "ci_high": 0.002396992063170065,
+      "first_wins": 0.163,
+      "rows": 3579,
+      "groups": 3021
+    }
+  ]
+}

@@ -53,7 +53,7 @@ def check_training_source():
     folder = Path(training.__file__).parent
     digests = {name: hashlib.sha256((folder / name).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
                for name in ("training.py", "model.py", "blocks.py", "inputs.py")}
-    if run.fingerprint(digests) != "6b201c56733f71e40ae6b71b391d0f513e20112fc81dcd08257c951a9f319209":
+    if run.fingerprint(digests) != "c5ea69262d033643914df654854b6a88fa6dbebc6931a14558227c37b1882c07":
         raise ValueError("Stage 0 source changed. Recheck compatibility before reusing 1334776.")
 
 

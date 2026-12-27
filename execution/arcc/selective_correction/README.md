@@ -144,7 +144,9 @@ Let $H$ contain normalized frozen conditioning rows for the training set. The st
 
 ### Optional projection update comparison
 
-With `--mina-regbn`, the default `--regbn-update mina` keeps the §9.2 rule in `P1/`. For the same case and seeds, use `--mina-regbn --regbn-update github --arms R2 R3` to save the comparison in `P1-github-update/`. Use the same flags for test scoring. R0 and R1 have no stored projection.
+For E. coli with `--mina-regbn`, all four arms keep the shuffled order and split the final 34 training rows into 17+17. The result folders are `P1-17-17/` and `P1-17-17-github-update/`. Earlier 32+2 fits and checkpoints remain separate. Revised E. coli runs and checked coding panels reject an unverified projection before the optimizer step.
+
+For other cases with `--mina-regbn`, the default `--regbn-update mina` keeps the §9.2 rule in `P1/`. For the same case and seeds, use `--mina-regbn --regbn-update github --arms R2 R3` to save the comparison in `P1-github-update/`. Use the same flags for test scoring. R0 and R1 have no stored projection.
 
 The [pinned update](https://github.com/mogvision/regbn/blob/38db2fa7abb8269f64b0001a087a334e05f7de0f/RegBN.py#L173-L188) weights the current map using momentum 0.02, uses the epoch for bias correction and adds epsilon after the square root. Both versions keep the same flattened solver. Part 6 compares the two rules within each arm, requiring three seeds and matching source, inputs, settings and evaluation rows.
 

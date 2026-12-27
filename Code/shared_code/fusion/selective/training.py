@@ -38,10 +38,13 @@ class Settings:
     map_limit: int = 512 * 1024**2
     mina_regbn: bool = False
     regbn_update: str = "mina"
+    redistribute_tail = False
 
     @property
     def result_folder(self):
         base = self.policy + ("-random" if self.randomized else "")
+        if self.redistribute_tail:
+            base += "-17-17"
         return base + ("-github-update" if self.regbn_update == "github" else "")
 
     def __post_init__(self):
@@ -66,6 +69,12 @@ class Settings:
             raise ValueError("Positive settings required")
 
 
+@dataclass(frozen=True)
+class EcoliRegBNSettings(Settings):
+    """Record the changed training protocol only in the affected fit identities."""
+    redistribute_tail: bool = True
+
+
 def score(task, y, p):
     if task == "classification":
         return float(np.mean(np.asarray(y) == np.asarray(p).argmax(1)))
@@ -79,12 +88,51 @@ def score(task, y, p):
     return float(spearmanr(y, p).statistic)
 
 
-def batches(ids, size, seed=None):
+def batches(ids, size, seed=None, *, redistribute_tail=False):
     order = list(ids)
     if seed is not None:
         random.Random(seed).shuffle(order)
+    if redistribute_tail:
+        if size != 32 or len(order) < 34 or len(order) % size != 2:
+            raise ValueError("Expected a final 32+2 for E. coli RegBN")
+        # Preserve the shuffled order, coverage and number of optimizer steps.
+        for i in range(0, len(order) - 34, size):
+            yield order[i : i + size]
+        yield order[-34:-17]
+        yield order[-17:]
+        return
     for i in range(0, len(order), size):
         yield order[i : i + size]
+
+
+def verify_projection(record, context):
+    """Require agreement with the independent unit-norm solution."""
+    penalty = record.get("penalty")
+    reference = record.get("reference_penalty")
+    norm = record.get("projection_norm")
+    if not (record.get("status") == "verified"
+            and all(isinstance(x, (int, float)) and math.isfinite(x)
+                    for x in (penalty, reference, norm))
+            and penalty > 0 and reference > 0 and abs(norm - 1) <= 1e-5
+            and math.isclose(penalty, reference, rel_tol=1e-5, abs_tol=1e-8)):
+        raise ValueError(f"{context}: status={record.get('status')} penalty={penalty} "
+                         f"reference={reference} norm={norm}")
+
+
+def verify_epoch(arm, epoch, row, steps, anchor="R"):
+    """Check completed or recovered epochs before accepting their state."""
+    streams = set("DRP") - {anchor} if arm in ("R2", "R3") else set()
+    context = f"{arm} epoch {epoch + 1}"
+    checks = row.get("regbn_penalty_checks", {})
+    if set(checks) != streams:
+        raise ValueError(f"{context}: missing or unexpected projection streams")
+    for stream, records in checks.items():
+        if len(records) != steps:
+            raise ValueError(f"{context} {stream}: expected {steps} projection checks")
+        for step, record in enumerate(records, 1):
+            verify_projection(record, f"{context} batch {step} {stream}")
+    if row.get("regbn_fallbacks") != dict.fromkeys(streams, 0):
+        raise ValueError(f"{context}: unexpected fallback counts {row.get('regbn_fallbacks')}")
 
 
 def donors(ids, seed):
@@ -125,6 +173,7 @@ def calibrate(margins, rate):
 class Trial:
     def __init__(self, data, cfg, device, annotations=None, regbn=None):
         self.data, self.cfg, self.device = data, cfg, torch.device(device)
+        self.checked_regbn = cfg.redistribute_tail
         self.annotations, self.regbn = annotations or {}, regbn
         self.widths = {
             m: x.size(1) for m, x in data.row(data.indices["train"][0]).items()
@@ -390,6 +439,10 @@ class Trial:
             )
             best, weights = history[selected]["validation"], state["best"]
             del state
+        steps = math.ceil(len(self.data.indices["train"]) / cfg.batch)
+        if self.checked_regbn:
+            for i, row in enumerate(history):
+                verify_epoch(model.arm, i, row, steps, cfg.anchor)
         for epoch in range(len(history), cfg.epochs):
             if history and epoch - 1 - selected >= cfg.patience:
                 break
@@ -402,7 +455,8 @@ class Trial:
             losses = []
             budget = 0
             for step, ids in enumerate(
-                batches(self.data.indices["train"], cfg.batch, cfg.seed + epoch)
+                batches(self.data.indices["train"], cfg.batch, cfg.seed + epoch,
+                        redistribute_tail=cfg.redistribute_tail and model.arm in ("R0", "R1", "R2", "R3"))
             ):
                 optimizer.zero_grad(set_to_none=True)
                 # RegBN estimates depend on the full batch. Slice only independent examples.
@@ -417,6 +471,15 @@ class Trial:
                 for group in batches(ids, micro):
                     p, stats = self.forward(model, group, "train", epoch, step,
                                             lr=optimizer.param_groups[0]["lr"])
+                    # Reject an invalid projection before backpropagation or checkpointing.
+                    if self.checked_regbn and model.arm in ("R2", "R3"):
+                        context = f"{model.arm} epoch {epoch + 1} batch {step + 1} size {len(ids)}"
+                        if set(model.filters) != set("DRP") - {cfg.anchor}:
+                            raise ValueError(f"{context}: unexpected projection streams")
+                        for stream, solver in model.filters.items():
+                            if len(solver.penalty_checks) != step + 1:
+                                raise ValueError(f"{context} {stream}: missing or duplicate update")
+                            verify_projection(solver.penalty_checks[-1], f"{context} {stream}")
                     y = torch.tensor(
                         [self.data.labels[i] for i in group], device=self.device
                     )
@@ -482,6 +545,8 @@ class Trial:
                     else None,
                 )
             )
+            if self.checked_regbn:
+                verify_epoch(model.arm, epoch, history[-1], steps, cfg.anchor)
             if score_val > best:
                 if captured is not None:
                     # History already travels with the best weights through resume.

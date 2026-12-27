@@ -45,7 +45,6 @@ def verify(meta, arm, identity, data, capacity):
             and math.isclose(score, history[best]["validation"], abs_tol=1e-6),
             "Validation score disagrees with saved predictions or selected epoch")
     batches = math.ceil(len(data.indices["train"]) / cfg["batch"])
-    streams = {"D", "P"} if arm in ("R2", "R3") else set()
     seconds = 0.
     for i, row in enumerate(history):
         require(row["epoch"] == i and math.isfinite(row["loss"]) and math.isfinite(row["validation"]),
@@ -54,16 +53,7 @@ def verify(meta, arm, identity, data, capacity):
         for field in ("training_seconds", "validation_seconds"):
             require(math.isfinite(row[field]) and row[field] >= 0, "Invalid timing")
             seconds += row[field]
-        checks = row.get("regbn_penalty_checks", {})
-        require(set(checks) == streams and row["regbn_fallbacks"] == dict.fromkeys(streams, 0),
-                "Missing projections or penalty fallback")
-        for records in checks.values():
-            require(len(records) == batches, "Missing per-batch penalty checks")
-            for c in records:
-                require(c["status"] == "verified" and math.isfinite(c["penalty"])
-                        and c["penalty"] > 0 and abs(c["projection_norm"] - 1) <= 1e-5
-                        and math.isclose(c["penalty"], c["reference_penalty"],
-                                         rel_tol=1e-5, abs_tol=1e-8), "Unverified projection")
+        training.verify_epoch(arm, i, row, batches)
     require(seconds > 0, "Missing training time")
     return seconds
 
@@ -92,6 +82,7 @@ def permit_children(receipt, evidence, seconds):
 def fit_panel(trial, folder, identity, run):
     import fcntl
 
+    trial.checked_regbn = True
     start = time.monotonic()
     capacity = torch.cuda.get_device_properties(trial.device).total_memory
     seed = trial.cfg.seed
