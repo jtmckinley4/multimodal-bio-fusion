@@ -1,0 +1,143 @@
+{
+  "job": "1334821_0",
+  "split": "val",
+  "seed": 0,
+  "versions": [
+    "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+    "2.10.0+cu126",
+    "2.3.5",
+    "2.3.3",
+    "1.7.2"
+  ],
+  "cohort": "70242a751961f3715bc5df221fbbae4d75b3acc74c68a24443483460d3f9ea6e",
+  "selected_epochs": {
+    "R0": 9,
+    "R1": 6,
+    "R2": 6
+  },
+  "spearman": {
+    "R0": 0.3921732505813447,
+    "R1": 0.39192478104211814,
+    "R2": 0.391204810125447
+  },
+  "changes": [
+    {
+      "Model": "R2",
+      "Seed": 0,
+      "Stream": "D",
+      "Selected epoch (1-based)": 6,
+      "Updates": 3180,
+      "Recent mean change": 2.088835404394659e-06,
+      "Recent RMS change": 2.0907978111050856e-06,
+      "previous_weight": 6.26513698069902e-07,
+      "final_batch_size": 12,
+      "nonzero_rows": 204,
+      "outside_final_batch_relative_coeff_norm": 5.735870712455322e-07
+    },
+    {
+      "Model": "R2",
+      "Seed": 0,
+      "Stream": "P",
+      "Selected epoch (1-based)": 6,
+      "Updates": 3180,
+      "Recent mean change": 2.6344996779002587e-06,
+      "Recent RMS change": 2.6463588035955924e-06,
+      "previous_weight": 7.900732991338592e-07,
+      "final_batch_size": 12,
+      "nonzero_rows": 204,
+      "outside_final_batch_relative_coeff_norm": 7.24965219660528e-07
+    }
+  ],
+  "features": [
+    {
+      "Model": "R2",
+      "Seed": 0,
+      "Stream": "D",
+      "Rows": 3493,
+      "Zero input norms": 0,
+      "Median relative change": 0.3120606773800334,
+      "CKA before": 0.08285967449698303,
+      "CKA after": 0.717813822805776,
+      "CKA change": 0.6349541483087929
+    },
+    {
+      "Model": "R2",
+      "Seed": 0,
+      "Stream": "P",
+      "Rows": 3493,
+      "Zero input norms": 0,
+      "Median relative change": 0.5125876899792569,
+      "CKA before": 0.06847519634008907,
+      "CKA after": 0.6290833770605352,
+      "CKA change": 0.5606081807204462
+    }
+  ],
+  "fold_seed": 42,
+  "alphas": [
+    0.001,
+    0.1,
+    10.0,
+    1000.0,
+    100000.0
+  ],
+  "draws": 2000,
+  "bootstrap_seed": 42,
+  "ridge": {
+    "D": {
+      "before": 0.4648710063126791,
+      "after": 0.6599363095907331,
+      "delta": 0.19506530327805405,
+      "interval": [
+        0.18187286514606377,
+        0.20846912424723235
+      ],
+      "before_error_over_original_variance": 0.5351289936873209,
+      "after_error_over_original_variance": 0.5652665755725947,
+      "variance_ratio": 1.662237373511698,
+      "penalties": {
+        "before": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ],
+        "after": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ]
+      }
+    },
+    "P": {
+      "before": 0.6150703311284571,
+      "after": 0.7279342643106509,
+      "delta": 0.11286393318219379,
+      "interval": [
+        0.09979381942452276,
+        0.1270017526458913
+      ],
+      "before_error_over_original_variance": 0.38492966887154295,
+      "after_error_over_original_variance": 0.41575829437537287,
+      "variance_ratio": 1.52815382400853,
+      "penalties": {
+        "before": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ],
+        "after": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ]
+      }
+    }
+  }
+}
