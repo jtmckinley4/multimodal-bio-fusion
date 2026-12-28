@@ -1,0 +1,155 @@
+{
+  "schema": "mamba-matched-test-v1",
+  "base": "72cc203",
+  "time": "2026-12-28T05:00:00.746155+00:00",
+  "python": "3.13.9",
+  "numpy": "2.3.5",
+  "scipy": "1.16.3",
+  "sklearn": "1.7.2",
+  "metric": "Spearman",
+  "unit": "recorded human half-life groups",
+  "analysis": "Paired test groups with replacement; percentile 95%, unadjusted; mean of per-seed scores within each draw. Conditional on available fitted seeds.",
+  "draws": 2000,
+  "bootstrap_seed": 0,
+  "sources": {
+    "Code/stage4/results/region_aware_half_life_matched/rnahl-human/preparation.json": "49fa59c1c17271b89d3e19f7a1f6c16735179a847111af351a47fe8c44059d9e",
+    "Code/stage4/results/region_mamba_newton/rnafm__codon_pool__coupled_mamba__true/seed0.json": "556ff7477fe372e2c966f4f2ce0d25b22fa4411e13a72a7e6622268197d3e63e",
+    "Code/stage4/results/region_mamba_newton/rnafm__codon_pool__uncoupled_mamba__true/seed0.json": "b9dbe0f93420176056ed30e1f695e114326e60daba0748f8508deda8f030aef8",
+    "Code/stage4/results/region_mamba_newton/rnafm__codon_pool__mamba_bottleneck__true/seed0.json": "a5d6ad9a0ad45ee51429c712a505da83d3f98b6c7a775bf1439801a2d2d69b44",
+    "Code/stage4/results/region_mamba_newton/rnafm__codon_pool__coupled_mamba__permuted/seed0.json": "21bb2a5ae74d4f8cbe42e3cedf46afe7663422ce326918c7546676b7d334ab66"
+  },
+  "comparisons": [
+    {
+      "comparison": "shared minus separate",
+      "difference": -0.0007896020880727717,
+      "ci_low": -0.007053829519420099,
+      "ci_high": 0.005336762958233527,
+      "first_wins": 0.4195,
+      "rows": 1933,
+      "groups": 1369,
+      "valid_draws": 2000,
+      "seeds": [
+        0
+      ],
+      "first_scores": [
+        0.5968483714251948
+      ],
+      "reference_scores": [
+        0.5976379735132675
+      ],
+      "seed_differences": [
+        -0.0007896020880727717
+      ]
+    },
+    {
+      "comparison": "shared minus none",
+      "difference": 0.0027572845506574906,
+      "ci_low": -0.010734452620119548,
+      "ci_high": 0.01618113758171469,
+      "first_wins": 0.6555,
+      "rows": 1933,
+      "groups": 1369,
+      "valid_draws": 2000,
+      "seeds": [
+        0
+      ],
+      "first_scores": [
+        0.5968483714251948
+      ],
+      "reference_scores": [
+        0.5940910868745373
+      ],
+      "seed_differences": [
+        0.0027572845506574906
+      ]
+    },
+    {
+      "comparison": "shared minus permuted",
+      "difference": 0.020025261381960036,
+      "ci_low": 0.0023842669876614347,
+      "ci_high": 0.03737789194138615,
+      "first_wins": 0.9865,
+      "rows": 1933,
+      "groups": 1369,
+      "valid_draws": 2000,
+      "seeds": [
+        0
+      ],
+      "first_scores": [
+        0.5968483714251948
+      ],
+      "reference_scores": [
+        0.5768231100432347
+      ],
+      "seed_differences": [
+        0.020025261381960036
+      ]
+    },
+    {
+      "comparison": "separate minus none",
+      "difference": 0.0035468866387302622,
+      "ci_low": -0.010007084859251492,
+      "ci_high": 0.016502571160668424,
+      "first_wins": 0.6855,
+      "rows": 1933,
+      "groups": 1369,
+      "valid_draws": 2000,
+      "seeds": [
+        0
+      ],
+      "first_scores": [
+        0.5976379735132675
+      ],
+      "reference_scores": [
+        0.5940910868745373
+      ],
+      "seed_differences": [
+        0.0035468866387302622
+      ]
+    },
+    {
+      "comparison": "separate minus permuted",
+      "difference": 0.020814863470032807,
+      "ci_low": 0.0028871937415147876,
+      "ci_high": 0.037962715425428575,
+      "first_wins": 0.9895,
+      "rows": 1933,
+      "groups": 1369,
+      "valid_draws": 2000,
+      "seeds": [
+        0
+      ],
+      "first_scores": [
+        0.5976379735132675
+      ],
+      "reference_scores": [
+        0.5768231100432347
+      ],
+      "seed_differences": [
+        0.020814863470032807
+      ]
+    },
+    {
+      "comparison": "none minus permuted",
+      "difference": 0.017267976831302545,
+      "ci_low": -0.0009570193248687464,
+      "ci_high": 0.035143923857657834,
+      "first_wins": 0.9655,
+      "rows": 1933,
+      "groups": 1369,
+      "valid_draws": 2000,
+      "seeds": [
+        0
+      ],
+      "first_scores": [
+        0.5940910868745373
+      ],
+      "reference_scores": [
+        0.5768231100432347
+      ],
+      "seed_differences": [
+        0.017267976831302545
+      ]
+    }
+  ]
+}

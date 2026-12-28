@@ -1,0 +1,398 @@
+{
+  "schema": "mamba-matched-test-v1",
+  "base": "72cc203",
+  "time": "2026-12-28T05:01:10.633289+00:00",
+  "python": "3.13.9",
+  "numpy": "2.3.5",
+  "scipy": "1.16.3",
+  "sklearn": "1.7.2",
+  "metric": "AUROC",
+  "unit": "held-out partner groups separately",
+  "analysis": "Paired test groups with replacement; percentile 95%, unadjusted; mean of per-seed scores within each draw. Conditional on available fitted seeds.",
+  "draws": 2000,
+  "bootstrap_seed": 0,
+  "sources": {
+    "Code/stage4/data/pairs/npinter-matched/dataset.json": "1b7701cce6c750706613eb5c93a57ad9a265f443d748e78b1c0e3a21c70d9f6d",
+    "Code/stage4/data/pairs/npinter-matched/groups.json": "591818ec37568e6c1975fa325e1437031fb23224cb578388c5725a5719561960",
+    "Code/stage4/data/pairs/npinter-matched/pairs.csv": "3d5cb1e3136af0f86f1dc45b5033922e4cf2ee13c447513eda0182638c085dd3",
+    "Code/stage4/data/pairs/npinter-matched/protein.fasta": "9fe6b96fe15e046872e45961ef0aa3b53ce4c79b32242684231878c158211eb3",
+    "Code/stage4/data/pairs/npinter-matched/rna.fasta": "036fc369293d4569c32d1f769c417a782fb593d403072388e7d6c25c215d7c22",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_left/interleaved_mamba__attended__seed0.json": "9d95a9e78aef46d974bbc7453b0e27d99fae43400f498ff648ddee5c9df1b0be",
+    "Code/stage4/results/newton_pair_tables/npinter-matched/held_out_left/interleaved_mamba__seed0.json": "4a307b7667fca632b5001cb48f41d9a2d35c4b0a9686527761519b4fd50d3a8e",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_left/interleaved_mamba__attended__seed1.json": "fb723baf9351f9f3de7ce8ecdc9242ee984d6e19e6e1856aeab9f167bf3776fb",
+    "Code/stage4/results/newton_pair_tables/npinter-matched/held_out_left/interleaved_mamba__seed1.json": "ae3bd975bd0cdc8f5c9f2f663e8a1f94313c505d1b839e728c5214825ee9ee0d",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_left/interleaved_mamba__attended__seed2.json": "15a1ecc6f1f207173a6e70db5365d8214f75dc125dfae0f7d1316be67d327bc8",
+    "Code/stage4/results/newton_pair_tables/npinter-matched/held_out_left/interleaved_mamba__seed2.json": "7cfb914a013ac4e3ea7486c95571e6cb288930207ea26460007ce00cf529ea55",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_left/interleaved_mamba__layers3__seed0.json": "904044130245e4da4abedc7efc747015627c1be0bbb944ab7570f0541f2f9a89",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_left/interleaved_mamba__layers3__seed1.json": "a63ef7334ad0ef262b18cb4678d040d4464b4aa021020b584c1da307f1290aab",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_left/interleaved_mamba__layers3__seed2.json": "8f1df38f31870c7041063a58f66dd7239b9fcecd90ca7370d660bec975176fdd",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_left/interleaved_mamba__right_left__seed0.json": "fa4151ff676b8ffa0a2b1ab9963c82049c1b31f1a91d50dd59ddec44f3186402",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_left/interleaved_mamba__right_left__seed1.json": "fc4a10fb04a447cc42fcb1b10f99850c418b94f642daff87a4eb86f378d01f54",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_left/interleaved_mamba__right_left__seed2.json": "7d8d8c29b558dc7bc5be89d2882d7e92406afc1b1fc421217cde28f6490d8c7b",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_left/interleaved_mamba__state64__seed0.json": "0bd41a0e3ec560d265bedae19122682bc9b3287122ea4549f7771d3ae56aa7b4",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_left/interleaved_mamba__state64__seed1.json": "7f57b1faf586d6fc55674ae45380ba246a662868b2c4aa5874fc2fd44720076b",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_left/interleaved_mamba__state64__seed2.json": "d103e32a9add53c8738526f1c1b15e3a609e3f890712645dbc335da44131ff4c",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_right/interleaved_mamba__attended__seed0.json": "81b198dcb07915546de23704006d2af197c5c2d906066c4f68a53e68db55832d",
+    "Code/stage4/results/newton_pair_tables/npinter-matched/held_out_right/interleaved_mamba__seed0.json": "ba63a06879440ab839d822336f1e070683fde3fe1bda8139a92a41883bd6c72b",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_right/interleaved_mamba__attended__seed1.json": "75f1c0104e2b5a05231be671de771771e4854a8d3564039c1325816f623c749d",
+    "Code/stage4/results/newton_pair_tables/npinter-matched/held_out_right/interleaved_mamba__seed1.json": "4850a2c4b547f65847a5b6dbbeb53cd52a7203ef5144804ebeac36faed7ba870",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_right/interleaved_mamba__layers3__seed0.json": "ca9ec819b98ab1118171a3f2401a2e981c3bdbdc9ac3c34df996b934f08114ff",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_right/interleaved_mamba__layers3__seed1.json": "2770717c4e49dbe40b81d0376f3b139d7c542690fa25fa95dae72e44d310b51d",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_right/interleaved_mamba__right_left__seed0.json": "1c00afaa750aa52a463343577b90fcb448fc41f67cc019ec5ec4bfdae75d97fd",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_right/interleaved_mamba__right_left__seed1.json": "22ebe0807ed7335bc55ce661310b454200bcc2eed5b7e36d5b7b807fd6725292",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_right/interleaved_mamba__right_left__seed2.json": "acd684796158fe2038d2c18f91e9ee2d6ba954642c047271cfd43c7517cf1867",
+    "Code/stage4/results/newton_pair_tables/npinter-matched/held_out_right/interleaved_mamba__seed2.json": "da9c09a465838dec57f20b61bc733cba6914ccd2aada602ae45a796a59277349",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_right/interleaved_mamba__state64__seed0.json": "9e55c7e738355f4f11932250de22afc351c518c0685d725daea80b691d34a414",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_right/interleaved_mamba__state64__seed1.json": "c95a29f4cb5d016661e905c9c39e80a25211cf0ad47ef6abe52f62b0b18f0ee8",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_right/interleaved_mamba__state64__seed2.json": "d66cb742e5f0cce8015a7cb8c7433959d64a6793982e6022c879aac09c52184b",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_both/interleaved_mamba__right_left__seed0.json": "0acf87168f406fd7e0e0a40ed4832649c78c4117c34badb31df157aeb25306b4",
+    "Code/stage4/results/newton_pair_tables/npinter-matched/held_out_both/interleaved_mamba__seed0.json": "74e665513c08150700816475051664cf8cffcc35d9c48088e81940ece902a5f9",
+    "Code/stage4/results/newton_pair_variants/npinter-matched/held_out_both/interleaved_mamba__state64__seed0.json": "6f003e17cb6417b5fae0b7cf0726917afe0ee4ead3a8382d772275b054dd0b91"
+  },
+  "comparisons": [
+    {
+      "comparison": "attended minus default",
+      "difference": -0.01729809830481155,
+      "ci_low": -0.02805788946908287,
+      "ci_high": -0.006585781526500926,
+      "first_wins": 0.0,
+      "rows": 3434,
+      "groups": 922,
+      "valid_draws": 2000,
+      "held_out": "RNA",
+      "grouped_by": "rna",
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "first_scores": [
+        0.793185009000746,
+        0.7800585396166805,
+        0.7871258296476124
+      ],
+      "reference_scores": [
+        0.798544413007884,
+        0.8060937101966732,
+        0.807625549974916
+      ],
+      "seed_differences": [
+        -0.00535940400713808,
+        -0.026035170579992717,
+        -0.020499720327303628
+      ]
+    },
+    {
+      "comparison": "layers3 minus default",
+      "difference": -0.0008503813826518103,
+      "ci_low": -0.008997183441260251,
+      "ci_high": 0.0067899827536197135,
+      "first_wins": 0.4385,
+      "rows": 3434,
+      "groups": 922,
+      "valid_draws": 2000,
+      "held_out": "RNA",
+      "grouped_by": "rna",
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "first_scores": [
+        0.8069183121676449,
+        0.8050194549757487,
+        0.7977747618881248
+      ],
+      "reference_scores": [
+        0.798544413007884,
+        0.8060937101966732,
+        0.807625549974916
+      ],
+      "seed_differences": [
+        0.008373899159760834,
+        -0.0010742552209245249,
+        -0.009850788086791185
+      ]
+    },
+    {
+      "comparison": "right_left minus default",
+      "difference": -0.0036559276195529122,
+      "ci_low": -0.012991699694551804,
+      "ci_high": 0.004771720679925458,
+      "first_wins": 0.214,
+      "rows": 3434,
+      "groups": 922,
+      "valid_draws": 2000,
+      "held_out": "RNA",
+      "grouped_by": "rna",
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "first_scores": [
+        0.7974925451707869,
+        0.8018021165575395,
+        0.8020012285924882
+      ],
+      "reference_scores": [
+        0.798544413007884,
+        0.8060937101966732,
+        0.807625549974916
+      ],
+      "seed_differences": [
+        -0.001051867837097098,
+        -0.004291593639133673,
+        -0.005624321382427744
+      ]
+    },
+    {
+      "comparison": "state64 minus default",
+      "difference": 0.0005199978698064989,
+      "ci_low": -0.008637884302857382,
+      "ci_high": 0.009826249294868333,
+      "first_wins": 0.556,
+      "rows": 3434,
+      "groups": 922,
+      "valid_draws": 2000,
+      "held_out": "RNA",
+      "grouped_by": "rna",
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "first_scores": [
+        0.8051483520341483,
+        0.8067056320212856,
+        0.8019696827334588
+      ],
+      "reference_scores": [
+        0.798544413007884,
+        0.8060937101966732,
+        0.807625549974916
+      ],
+      "seed_differences": [
+        0.006603939026264216,
+        0.0006119218246124492,
+        -0.005655867241457169
+      ]
+    },
+    {
+      "comparison": "attended minus default",
+      "difference": -0.017344311993275352,
+      "ci_low": -0.14785633011733534,
+      "ci_high": 0.05678839658537007,
+      "first_wins": 0.368,
+      "rows": 6295,
+      "groups": 49,
+      "valid_draws": 2000,
+      "held_out": "protein",
+      "grouped_by": "protein",
+      "seeds": [
+        0,
+        1
+      ],
+      "first_scores": [
+        0.4912561632802068,
+        0.5217119396056591
+      ],
+      "reference_scores": [
+        0.5113788100071136,
+        0.536277916865303
+      ],
+      "seed_differences": [
+        -0.02012264672690678,
+        -0.014565977259643925
+      ]
+    },
+    {
+      "comparison": "layers3 minus default",
+      "difference": -0.05146822312775501,
+      "ci_low": -0.15140419370840036,
+      "ci_high": 0.027542339528831093,
+      "first_wins": 0.094,
+      "rows": 6295,
+      "groups": 49,
+      "valid_draws": 2000,
+      "held_out": "protein",
+      "grouped_by": "protein",
+      "seeds": [
+        0,
+        1
+      ],
+      "first_scores": [
+        0.5060156280129882,
+        0.4387046526039184
+      ],
+      "reference_scores": [
+        0.5113788100071136,
+        0.536277916865303
+      ],
+      "seed_differences": [
+        -0.005363181994125443,
+        -0.09757326426138463
+      ]
+    },
+    {
+      "comparison": "right_left minus default",
+      "difference": -0.00687051318215226,
+      "ci_low": -0.08267402280430367,
+      "ci_high": 0.0495898195593693,
+      "first_wins": 0.4305,
+      "rows": 6295,
+      "groups": 49,
+      "valid_draws": 2000,
+      "held_out": "protein",
+      "grouped_by": "protein",
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "first_scores": [
+        0.5108815376100677,
+        0.5388531730431213,
+        0.4823605350572244
+      ],
+      "reference_scores": [
+        0.5113788100071136,
+        0.536277916865303,
+        0.5050500583844538
+      ],
+      "seed_differences": [
+        -0.0004972723970458892,
+        0.002575256177818286,
+        -0.0226895233272294
+      ]
+    },
+    {
+      "comparison": "state64 minus default",
+      "difference": -0.004102694986542366,
+      "ci_low": -0.012454033751652572,
+      "ci_high": 0.011870990243037343,
+      "first_wins": 0.2565,
+      "rows": 6295,
+      "groups": 49,
+      "valid_draws": 2000,
+      "held_out": "protein",
+      "grouped_by": "protein",
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "first_scores": [
+        0.4842558844320979,
+        0.5537305071340493,
+        0.5024123087310958
+      ],
+      "reference_scores": [
+        0.5113788100071136,
+        0.536277916865303,
+        0.5050500583844538
+      ],
+      "seed_differences": [
+        -0.02712292557501572,
+        0.017452590268746238,
+        -0.002637749653358057
+      ]
+    },
+    {
+      "comparison": "right_left minus default",
+      "difference": -0.07038961038961034,
+      "ci_low": -0.2995666666666667,
+      "ci_high": 0.009358057806839877,
+      "first_wins": 0.0905,
+      "rows": 351,
+      "groups": 17,
+      "valid_draws": 2000,
+      "held_out": "both",
+      "grouped_by": "protein",
+      "seeds": [
+        0
+      ],
+      "first_scores": [
+        0.6580194805194806
+      ],
+      "reference_scores": [
+        0.7284090909090909
+      ],
+      "seed_differences": [
+        -0.07038961038961034
+      ]
+    },
+    {
+      "comparison": "state64 minus default",
+      "difference": 0.003084415584415634,
+      "ci_low": -0.04560418039734586,
+      "ci_high": 0.09390950424729576,
+      "first_wins": 0.5755,
+      "rows": 351,
+      "groups": 17,
+      "valid_draws": 2000,
+      "held_out": "both",
+      "grouped_by": "protein",
+      "seeds": [
+        0
+      ],
+      "first_scores": [
+        0.7314935064935065
+      ],
+      "reference_scores": [
+        0.7284090909090909
+      ],
+      "seed_differences": [
+        0.003084415584415634
+      ]
+    },
+    {
+      "comparison": "right_left minus default",
+      "difference": -0.07038961038961034,
+      "ci_low": -0.13784026348859033,
+      "ci_high": -0.008677174260166088,
+      "first_wins": 0.0145,
+      "rows": 351,
+      "groups": 272,
+      "valid_draws": 2000,
+      "held_out": "both",
+      "grouped_by": "rna",
+      "seeds": [
+        0
+      ],
+      "first_scores": [
+        0.6580194805194806
+      ],
+      "reference_scores": [
+        0.7284090909090909
+      ],
+      "seed_differences": [
+        -0.07038961038961034
+      ]
+    },
+    {
+      "comparison": "state64 minus default",
+      "difference": 0.003084415584415634,
+      "ci_low": -0.04467416719099203,
+      "ci_high": 0.047874250719517224,
+      "first_wins": 0.5495,
+      "rows": 351,
+      "groups": 272,
+      "valid_draws": 2000,
+      "held_out": "both",
+      "grouped_by": "rna",
+      "seeds": [
+        0
+      ],
+      "first_scores": [
+        0.7314935064935065
+      ],
+      "reference_scores": [
+        0.7284090909090909
+      ],
+      "seed_differences": [
+        0.003084415584415634
+      ]
+    }
+  ]
+}
