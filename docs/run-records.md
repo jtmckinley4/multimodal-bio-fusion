@@ -2188,7 +2188,9 @@ Keep protein, T0 scores and model weights fixed. Recompute routing for 12 valida
 | Correct sequences in order | 55.49% | Reference |
 | Positions shuffled | 55.51% | −0.02 (−0.49 to 0.44) |
 | Different sequences, same block count | 53.18% | 2.31 (1.39 to 3.23) |
-| Different sequences, unrestricted | 53.24% | 2.26 (1.31 to 3.18) |
+| Different sequences, unrestricted | 53.24% | 2.26 (1.30 to 3.18) |
+
+Part 7 of [anchored selective correction](../Code/stage4/anchored_selective_correction.ipynb) now reads these archived classes and routing summaries directly. Rechecking the paired intervals from the saved classes gave 1.30485 percentage points for the unrestricted lower bound, correcting the earlier 1.31 rounding. No new model evaluation.
 
 T0 scored 53.62%. The two replacements remove the observed advantage. Position shuffling retains contextual information from encoding. These checks do not identify a biological site or isolate which auxiliary stream is necessary.
 

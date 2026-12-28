@@ -8,6 +8,26 @@ import pytest
 import torch
 
 from execution.arcc.selective_correction import anchor_controls as ac
+from execution.arcc.selective_correction import validation_replay as vr
+
+
+def test_replay_counts_declined_rna_and_ties():
+    scores = np.array([[1, 2, 2], [2, 2, 1], [1, 3, 2]])
+    item = dict(seed=1, epoch_index=0, replay=dict(margins=vr.summarize(scores), max_logit_error=0))
+    routes = [[["P", 0, 32, choice] for choice in ([], [["D", 0]], [["R", 0]])]]
+    counts = vr.route_counts(item, routes)
+    assert counts["declined_rna"] == counts["null_wins"] == 1
+    assert counts["rna_difference"] == counts["dna_difference"] == 0
+    with pytest.raises(ValueError, match="routes"):
+        vr.route_counts(item, [])
+
+
+def test_replay_pairs_before_resampling():
+    intact = np.array([[1, 0], [0, 1]], dtype=float)
+    correct = dict(replay=intact, positions=1 - intact, matched=intact / 2, donor=np.ones_like(intact))
+    intervals = dict(vr.paired_drops(correct, 100, 42))
+    for key, expected in (("positions", 0), ("matched", .25), ("donor", -.5)):
+        np.testing.assert_allclose(intervals[key], [expected, expected])
 
 
 def cohort():
