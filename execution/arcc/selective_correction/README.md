@@ -6,7 +6,7 @@ This local implementation follows Mina's December 18 revision of *Selective Resi
 | --- | --- | --- |
 | [Stage 0](../../../Code/stage4/anchored_selective_correction.ipynb) | `ecoli-protein`, then `stability`, then `ecoli-rna` | T0 through T5 |
 | [Feature corrections](../../../Code/stage4/selective_block_attention.ipynb) | `rpi-rna` or `rpi-protein`, then the other holdout and `ecoli-rna` | A1, A2, B before D, E, S. A0 is the raw baseline and C requires aligned coding blocks. |
-| [Partitions](../../../Code/shared_code/fusion/selective/blocks.py) | D on human half-life, translation efficiency or GTEx for P3. P4 also supports RPI2241 and E. coli. | P1 versus one distinct policy, then randomized boundaries |
+| [Partitions](../../../Code/shared_code/fusion/selective/blocks.py) | D on human half-life, translation efficiency or GTEx for P2 or P3. P4 also supports RPI2241 and E. coli. | P1 versus one distinct policy, then randomized boundaries |
 | [RegBN](../../../Code/stage4/regbn.ipynb) | `stability` and `ecoli-rna`, then RPI2241 | R0 through R3 independently of routing |
 
 ## Local preparation
@@ -107,7 +107,7 @@ For mRNABench point `--data` at the directory with `<case>.parquet` and `homolog
 
 Use `--cache` for the parent of the region token directories. Read mode verifies RNA-FM and ESM-2 8M chunks of up to 1,022 bases or residues. Adjacent chunks restore positions, with encoder context limited to each chunk. Pooled arrays and cropped six-base GTEx inputs cannot supply nucleotide boundaries. Missing token caches require a separate, explicitly authorized `--action extract` without arms. Only GTEx source data ships with this package among the new transcript cases.
 
-For Gantt task 65 hold D fixed. P1 uses uniform blocks. P3 splits RNA at CDS start and end before subdividing long regions. Protein keeps P1. P2 duplicates P1 on the existing coding grid. Use one alternative first. Check the validation block counts, lengths, candidate cost and selected token pairs before interpreting a difference. The reader requires the same target length and training settings across policies. When warranted, add `--randomized` to the biological policy to shuffle lengths within each sequence. A shuffle that changes no training or validation boundaries is rejected. Unequal attention costs remain a limitation.
+For Gantt task 65 hold D fixed. P1 uses uniform blocks. On full RNA-FM transcripts, P2 and P3 split RNA at the annotated CDS start and end before subdividing long regions. P2 also restricts internal CDS cuts to complete codons measured from the annotated start. An annotation inside a token is reported as unresolved and the token stays intact. Protein keeps P1. P2 duplicates P1 on the existing coding grid. Use one alternative first. Check the validation block counts, lengths, candidate cost and selected token pairs before interpreting a difference. The reader requires the same target length and training settings across policies. When warranted, add `--randomized` to the biological policy to shuffle lengths within each sequence. A shuffle that changes no training or validation boundaries is rejected. Unequal attention costs remain a limitation.
 
 ## Motif scanning
 

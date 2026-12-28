@@ -302,10 +302,8 @@ def main():
         parser.error("Annotation comparisons require a fixed model")
     if args.randomized and args.policy == "P1":
         parser.error("Shuffle a biological partition")
-    if args.policy == "P2":
-        parser.error("P2 needs a separate nucleotide-level coding comparison")
-    if args.policy == "P3" and (not transcript or args.annotations):
-        parser.error("P3 uses transcript region coordinates only")
+    if args.policy in ("P2", "P3") and (not transcript or args.annotations):
+        parser.error(f"{args.policy} uses full transcript coordinates only")
     if args.mina_regbn and args.grid is None:
         args.grid = flat_regbn.default_grid(args.case)
     if args.mina_regbn and (not args.grid or not arms or args.map_limit_mib < 1):
@@ -377,7 +375,7 @@ def main():
                     "Use the same annotation-eligible cohort for all comparisons"
                 )
         trial = training.Trial(data, cfg, args.device, annotations, args.regbn)
-        if args.policy in ("P3", "P4"):
+        if args.policy in ("P2", "P3", "P4"):
             changed = False
             randomized_changed = False
             if cfg.randomized:

@@ -43,6 +43,19 @@ def fixture():
 
 
 class TestBoundaries(unittest.TestCase):
+    def test_codon_cuts_on_nucleotide_transcripts_only(self):
+        data = fixture()
+        cfg = training.Settings("R", 0, 1, 1, 0.001, target=4, policy="P2")
+        trial = training.Trial(data, cfg, "cpu")
+        _, spans = trial.load([0], "train", "D")
+        self.assertEqual(spans[0], {"R": [(0, 1), (1, 4), (4, 7), (7, 11)], "P": [(0, 2)]})
+        data.texts = lambda i: {"R": "AAA"}
+        with self.assertRaisesRegex(ValueError, "one RNA vector per nucleotide"):
+            trial.load([0], "train", "D")
+        data.regions = None
+        with self.assertRaisesRegex(ValueError, "requires transcript coordinates"):
+            trial.load([0], "train", "D")
+
     def test_regions(self):
         data = fixture()
         cfg = training.Settings("R", 0, 1, 1, 0.001, target=4, policy="P3")

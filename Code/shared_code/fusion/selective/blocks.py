@@ -4,6 +4,7 @@ from bisect import bisect_left, bisect_right
 from itertools import accumulate
 from operator import index
 from random import Random
+from warnings import warn
 
 from ..selective_routing_reference.section4_fusion import uniform
 
@@ -17,6 +18,7 @@ def partition(
     cds=None,
     motifs=None,
     shuffle_seed=None,
+    unresolved=None,
 ):
     """Choose half-open token spans [start, end) for one encoder stream.
 
@@ -24,6 +26,7 @@ def partition(
     separate from the untranslated regions. P2 also forbids cuts inside
     codons. P4 protects annotated motif intervals. Source coordinates count
     nucleotides or amino acids, while returned indices count embedding rows.
+    Append unrepresentable source boundaries to unresolved, or warn if omitted.
     """
     length, target = index(length), index(target)
     if min(length, target) < 1 or policy not in ("P1", "P2", "P3", "P4"):
@@ -39,13 +42,27 @@ def partition(
             if index(a) != edges[-1] or index(b) <= a:
                 raise ValueError("Token spans must cover the sequence in order")
             edges.append(b)
+
+        def locate(name, coordinate):
+            cut = bisect_left(edges, coordinate)
+            if edges[cut] == coordinate:
+                return cut
+            # A token crossing the annotation stays intact. Never shift the CDS frame.
+            span = (edges[cut - 1], edges[cut])
+            if unresolved is None:
+                warn(f"{policy} unresolved {name} at {coordinate} inside token {cut - 1} {span}",
+                     stacklevel=3)
+            else:
+                unresolved.append(dict(boundary=name, coordinate=coordinate, token=cut - 1, span=span))
+            return None
+
         if policy in ("P2", "P3"):
-            if not cds or any(index(x) not in edges for x in cds):
-                raise ValueError("CDS boundaries must coincide with token boundaries")
-            a, b = cds
-            if a >= b or (b - a) % 3:
+            if cds is None or len(cds) != 2:
+                raise ValueError("Expected CDS start and end")
+            a, b = map(index, cds)
+            if not 0 <= a < b <= edges[-1] or (b - a) % 3:
                 raise ValueError("Expected complete codons")
-            fixed.update([edges.index(a), edges.index(b)])
+            fixed.update({locate("CDS start", a), locate("CDS end", b)} - {None})
             if policy == "P2":
                 banned.update(
                     i for i, x in enumerate(edges) if a < x < b and (x - a) % 3
@@ -56,6 +73,8 @@ def partition(
             for a, b in motifs:
                 if not 0 <= index(a) < index(b) <= edges[-1]:
                     raise ValueError("Motif outside the sequence")
+                locate("motif start", a)
+                locate("motif end", b)
                 banned.update(range(bisect_right(edges, a), bisect_left(edges, b)))
     bounds = [0]
     for end in sorted((fixed | {length}) - {0}):

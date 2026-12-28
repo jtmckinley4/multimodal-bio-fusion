@@ -2251,3 +2251,25 @@ A2 led in each seed. Its advantage over B persisted under both analyses. The adv
 After reviewing A1, A2 and B, Chase authorized D, E and S for this exploratory holdout only. At 17:46 EST, all 102 files under Newton `execution/selective-correction` matched the pilot package manifest above. The launcher passed shell syntax and layout checks, both embedding indexes were present, the pilot [result checksums](../Code/stage4/results/selective/rpi-protein/P1/SHA256SUMS) matched, and no conflicting jobs or outputs were found.
 
 Newton accepted GPU input check `1339290_0` (one hour) and array `1339291_0–2` (24 hours per seed, two concurrent) with `afterok:1339290` and cancellation on invalid dependency. Both use the [pilot launcher](../execution/arcc/selective_correction/pilot.sbatch) with `rpi-protein --arms D E S --policy P1 --target 32`, one H100 PCIe per task and exclusions evc26, evc38 and evc46. The check uses `--action check` and the array uses `--action fit`. E uses D's training counts from the same seed. Validation records belong alongside the pilot in `results/selective-correction/selective-attention/rpi-protein/P1/seed{0,1,2}/`. Submission is pending verification on the compute node. Test scoring and task 64 replication remain deferred.
+
+#### 2026-12-27 RPI2241 validation decision for tasks 63 and 64
+
+Chase approved **+0.030 absolute validation AUROC** for the [protein-held-out comparison in Part 6](../Code/stage4/selective_block_attention.ipynb). We set it after reviewing A1, A2 and B and submitting D, E and S. At 19:08:21 EST, Slurm still listed check 1339290 and array 1339291 as pending. No D, E or S results were accessed. The project chose the lower end of the historical and pilot paired interval widths following Mina’s §6 guidance. This is a practical threshold, not a statistical detection limit.
+
+For task 63, D versus A1 and D versus E are primary. Holm adjustment at 0.05 applies to confirmatory claims, including D versus S in the family if claiming superiority over S. B is secondary. Task 64 requires a mean gain of at least 0.030 across matched seeds 0–2 and a lower paired 95% bound above zero for each of A1, E, A2 and S. Use 2,000 paired protein-group draws with seed 42. Report seed variation and two-way sensitivity separately. Missing evidence leaves advancement pending. Test scores are excluded. No training or evaluation on research data occurred during this change.
+
+#### Task 65 partition boundaries before execution
+
+Chase authorized the [Part 3 comparison](../Code/stage4/biological_partitioning.ipynb) and §8.1 boundary corrections. P2 and P3 keep the annotated CDS separate from untranslated regions on full RNA-FM transcripts. P2 additionally restricts internal CDS cuts to complete codons. The shared partitioner reports unresolved edges without splitting embeddings. P1 remains the reference. The local M6PR check used only gene, sequence and CDS from `.data-cache/mrnabench/rnahl-human.parquet`. It checks coordinates and coverage only.
+
+Against 8d3006f, 1,800 uniform length and target combinations and synthetic T0–T5 input rows and spans matched. The Stage 0 source guard was refreshed after those checks. The local suite passed 77 tests. Task 65 remains conditional on task 64. No fitting, scoring or submission took place.
+
+#### Task 65 human half-life decision before P3 versus P1 fits
+
+Chase approved a minimum mean validation gain of +0.010 absolute Spearman for region-aware versus uniform blocks in Model D on human half-life. [Part 6](../Code/stage4/biological_partitioning.ipynb) records the historical test contrasts that informed this choice (+0.0032 and +0.0147 on the same benchmark). The lower paired 95% bound must exceed zero. Review seed variation and computational comparability before the randomized control required for biological attribution. This threshold does not govern that control, other tasks or test scoring. No partition fits were available locally for this comparison. No experiments were run.
+
+#### Task 65 supplementary partition diagnostics
+
+Chase requested the nine [Part 7 diagnostics](../Code/stage4/biological_partitioning.ipynb) before fitting. The [Stage 4 reporting helper](../Code/stage4/partition_diagnostics.py) uses saved Model D routes, predictions and training histories. RNA region rates weight each covered nucleotide, splitting counts across any crossed boundary. The randomized comparison uses one row-specific shuffle shared across seeds. Valid token-pair savings do not measure GPU speedup. Part 6 criteria and model code are unchanged.
+
+The M6PR input check matched the local human half-life parquet to the saved preparation digest. Row 0 with target 32 and shuffle seed 42 moved 72 of 86 internal cuts and displaced both CDS edges. This verifies one training example only. Synthetic checks covered route summaries, regional attribution, annotation mismatches and forced NULL. Fitted diagnostics remain pending. No research models were trained or evaluated and no jobs were submitted.

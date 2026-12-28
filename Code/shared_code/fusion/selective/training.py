@@ -230,10 +230,12 @@ class Trial:
             for m, v in x.items():
                 ann = self.annotations.get(str(i), {}).get(m)
                 policy = self.cfg.policy
-                if policy == "P3":
+                if policy in ("P2", "P3"):
                     if self.data.regions is None:
-                        raise ValueError("P3 requires transcript coordinates")
+                        raise ValueError(f"{policy} requires transcript coordinates")
                     if m == "R":
+                        if len(self.data.texts(i)["R"]) != len(v):
+                            raise ValueError(f"{policy} requires one RNA vector per nucleotide")
                         ann = {
                             "tokens": [(j, j + 1) for j in range(len(v))],
                             "cds": self.data.regions[i],

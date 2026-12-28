@@ -77,10 +77,22 @@ class TestSelective(unittest.TestCase):
                 )
             ),
         )
-        with self.assertRaises(ValueError):
-            blocks.partition(
-                12, policy="P3", tokens=[(i * 2, i * 2 + 2) for i in range(12)], cds=(1, 10)
-            )
+
+    def test_unresolved_boundaries_preserve_tokens_and_frame(self):
+        tokens = [(2 * i, 2 * i + 2) for i in range(12)]
+        for rule in ("P2", "P3"):
+            issues = []
+            parts = blocks.partition(12, 3, policy=rule, tokens=tokens, cds=(1, 10), unresolved=issues)
+            self.assertEqual(issues, [dict(boundary="CDS start", coordinate=1, token=0, span=(0, 2))])
+            self.assertIn(5, [end for _, end in parts])
+            self.assertEqual(parts[0], (0, 2 if rule == "P2" else 3))
+            self.assertEqual([i for a, b in parts for i in range(a, b)], list(range(12)))
+            for invalid in ((-2, 10), (1, 26), (1, 9)):
+                with self.assertRaises(ValueError):
+                    blocks.partition(12, policy=rule, tokens=tokens, cds=invalid)
+        with self.assertWarnsRegex(UserWarning, "unresolved motif start"):
+            parts = blocks.partition(12, 3, policy="P4", tokens=tokens, motifs=[(1, 10)])
+        self.assertEqual(parts[0], (0, 5))
 
     def test_router_and_anchor(self):
         """Check that gradients reach the router and declining every update is exact."""
