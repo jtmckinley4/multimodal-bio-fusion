@@ -1,5 +1,12 @@
 {
-  "created_utc": "2026-12-06T15:22:02.791063+00:00",
+  "composition_audit": {
+    "source": "composition-audit-20261228",
+    "sha256": {
+      "composition.csv": "c18c1df88a4379d8d163d6aa95f03513f9f40bc3ced96d39099db14b41577924",
+      "pairs.csv": "814432506b43eccb3e2a142aab8b05ad19cd6c8f2f645a6768cb72207a381444"
+    }
+  },
+  "created_utc": "2026-12-28T09:45:06.356268+00:00",
   "dataset": "mrna_stability",
   "execution_basis": "saved completed result snapshot; plotting only",
   "counts": {
@@ -135,7 +142,7 @@
         "42aec048",
         "732df182"
       ],
-      "notes": "Whole-embedding fractions at three-decimal retained precision; pinned probe scores; no correlation calculation."
+      "notes": "Whole-embedding composition shares and pinned probe scores. No correlation calculation."
     }
   },
   "limits": [
@@ -150,7 +157,7 @@
   "snapshot_sha256": "54241667101bfa84059ae766be5a69924000e7285fef43b19dbbc14df0e386a6",
   "snapshot_file": "results.json",
   "source_notebook": "Code/stage1/Stage1_stability.ipynb",
-  "comparison_limit": "Earlier saved controls and some PCA values differ; numerical cause unresolved.",
+  "comparison_limit": "Composition is fitted on all rows before retrieval.",
   "plot_notebook": "Code/stage1/Stage1_stability.ipynb",
   "plot_cell_ids": [
     "fig3-settings",
@@ -170,33 +177,34 @@
     "fig3-geometry-gains",
     "fig4-composition-vs-stability"
   ],
-  "plot_source_sha256": "8c883a6b03feb077cb08384a5c23a40070b577c9e5159ae69af4c3de883d5166",
+  "plot_source_sha256": "4730eee3f85861fd6721cc96079c8a5e4fabd3816251f0a3add0431e37ddf70c",
   "artifact_sha256": {
-    "01_raw_selected_pairs.csv": "ada5099f56fc7f5d793e189b54ad1c539ed31d1851055611ee39eb6388b616a4",
+    "01_raw_selected_pairs.csv": "921d83eb81e487eb5a3811c1a57845a2fc1a32256c4dc88fd92963557386b5a6",
     "01_raw_selected_pairs.png": "6ade34ef1de213ea3cbd8ecda5d3e8fdfc447c8170f6a4d1c2a88f0386452b4d",
     "01_raw_selected_pairs.svg": "d2080a3447d1fdf6847aeab85436688017336ce38c11f466546a210aa77f4235",
-    "02_codon_pair_comparison.csv": "cd36865a1ddb7fa29ce09a0b150f7ba82c8b609aa1ed9df6d4daef74708bf321",
-    "02_codon_pair_comparison.png": "bc7aac3fe3074bdfa29748759fda3afb68a4a072f4c9308c8d90e6019a799900",
-    "02_codon_pair_comparison.svg": "4e90b09f3d2ccb2c1c02f4d10a6e28198735f53944c2460af55123866dfc18fd",
-    "03_pca_variance_composition_probe.csv": "5f46b98a93724b3e986d67a77c44b9232d8a02a4ec45cbe7faac145191fa81a4",
-    "03_pca_variance_composition_probe.png": "e72dee870f6d19960a17ef7f1080616861813bd6e0cd1330448078aa11d861d0",
-    "03_pca_variance_composition_probe.svg": "026da2445cede081a15a950678489d606387d03272d5c01efbe6b8a895fce422",
+    "02_codon_pair_comparison.csv": "9cbc4ba0edaac75c81984a07a187319d093550129ca9a8d97abcedf57e06740e",
+    "02_codon_pair_comparison.png": "9d1b9d54c388aae1aa821cb50d5d40ef21de561de04c34a7192b9e0e98384384",
+    "02_codon_pair_comparison.svg": "efc80582bf70f59a52d9f7ae084b046477d077d9b9299b71dad1af41e865bda8",
+    "03_pca_variance_composition_probe.csv": "a9bfb6172ea72ca4f457a667cdddcca9b176ad58d97bc586ec046258de01ae88",
+    "03_pca_variance_composition_probe.png": "6cc7c8c2360405bd6e2cede614d0fb76dab1883a94db8c6014be5ee441010358",
+    "03_pca_variance_composition_probe.svg": "5da179cc038bd3249b192353b02736a106f83ac5722944a958aea8f4a91bc1dd",
     "04_layerwise_codon_heatmaps.csv": "9074ff36c3a7028ae20420edb7f237994ff576f873a0d1034e6dce31cbfdff3d",
     "04_layerwise_codon_heatmaps.png": "bd9a21b4729ede27f80d83a600b306416135fa471d92c6f1e01967e9e7d1229e",
     "04_layerwise_codon_heatmaps.svg": "aa4bda9248f17a642212e4fdbb6210efe4ae7b3a11ca4d0e56f29f1410ac9fa2",
     "05_all_encoder_probes.csv": "844c08ac2afbdb0bb5de170066a9d0e6da84c74e69c32339ee65a32a009be2eb",
     "05_all_encoder_probes.png": "ad5131c4be1373ded21aee613fa60bf4e459f51e569e6bc53f4834fa58dca244",
     "05_all_encoder_probes.svg": "5d625e356f58820ff22d924a6dec0db2441b8da0d030755992d11dd89afdaa67",
-    "06_all_pairs_composition_control.csv": "5028dca795bdd3c84019ce7ecedff809da74ad7283cda4cfa9a408383654e8c9",
-    "06_all_pairs_composition_control.png": "25e073c3ce530f37d7090aa38166c49d01a492e9ece25415d4cadf04436c2fdd",
-    "06_all_pairs_composition_control.svg": "70be9350928e6f71bb42ce2b73e628bce3df3465423e0eb34f7d49baa3d3e660",
-    "07_geometry_and_concatenation_gain.csv": "da9ad61b552c833fbf1c7546b683ebe8106e4e2d5eb77993cfb1728d8b9c2b06",
+    "06_all_pairs_composition_control.csv": "6711d51dc14f01bc7b8e3703f816a2588c5876472e9b2917c1d844947a5e6a1a",
+    "06_all_pairs_composition_control.png": "c0de24f13e0abd6d0002f8c0ab2cce8752d5d4545e4f569c0abfbd6ed5789070",
+    "06_all_pairs_composition_control.svg": "6c78c39d54228188ae22258396b57322fb1a87c36c7d16477312423c088f0446",
+    "07_geometry_and_concatenation_gain.csv": "1d98a4298fe7512fcae3a4f53e0da6cb81f0a07dc4ad92aa56706e94513d2da8",
     "07_geometry_and_concatenation_gain.png": "34152e229b155d7d35dba53aaf2133b6aae40c457605a3fd9b4fdcde00548b51",
     "07_geometry_and_concatenation_gain.svg": "30483ccb938dd92c5c2f54469e31e4b90ca6c816519083aa5be1c7f87ca5e40a",
-    "08_whole_composition_vs_stability.csv": "062a8f0966481e1c0909f69a86f66c35eb2ff164c2bc65ba293479c84958cda4",
-    "08_whole_composition_vs_stability.png": "5d3ad4db3263fed8c9a163f9f4471dd5498be58211314269c2986d1bda43177a",
-    "08_whole_composition_vs_stability.svg": "69417a09a17c6aced1b9af2129dbecca3fcac0fc590fec71c965e3a9d9d48c99",
+    "08_whole_composition_vs_stability.csv": "270eb96f3624919455ef6f4fc8018a78202527aa3b4ca5bbb5bbbf97a5191434",
+    "08_whole_composition_vs_stability.png": "4a2338773acb34c18585316b077bd5b74d32388fc590adbe9513c62dca0ef9cc",
+    "08_whole_composition_vs_stability.svg": "6244ab4bf934ca8f1271c07b25122b8b382809da6f021e7926f5e8176e5bfbd8",
     "assignment_gains_all.csv": "76253113912a5faf9ac1305e1a81e45c4f1a0153cbf59a9b8925dadad344c6d6",
-    "pair_metrics_all.csv": "5028dca795bdd3c84019ce7ecedff809da74ad7283cda4cfa9a408383654e8c9"
+    "earlier-saved-vs-local.csv": "bd888f196ca49c6512ae83f6727df98c52b23abfe01538bd1d5d15a678e4b25d",
+    "pair_metrics_all.csv": "6711d51dc14f01bc7b8e3703f816a2588c5876472e9b2917c1d844947a5e6a1a"
   }
 }

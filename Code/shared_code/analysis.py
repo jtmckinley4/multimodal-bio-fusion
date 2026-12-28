@@ -380,11 +380,34 @@ def pairwise_matrix(names, function):
 # ---------------------------------------------------------------------------
 
 def residualize(X, F):
-    """Remove the least-squares fit on standardized F, with an intercept, from every column of X."""
-    F_s = StandardScaler().fit_transform(F)
-    design = np.column_stack([np.ones(len(F_s)), F_s])
-    coef, *_ = np.linalg.lstsq(design, X, rcond=None)
-    return X - design @ coef
+    """Remove the in-sample least-squares fit on standardized features and an intercept.
+
+    Rows are matched examples. X may be a vector or an embedding matrix.
+    The retained left singular vectors span the numerical column space of the
+    design, even when composition frequencies are linearly dependent.
+    """
+    X = np.asarray(X, dtype=np.float64)
+    F = np.asarray(F, dtype=np.float64)
+    if X.ndim not in (1, 2) or F.ndim != 2 or len(X) != len(F) or not X.size:
+        raise ValueError("Expected nonempty targets and a feature matrix with matching rows")
+    if not np.isfinite(X).all() or not np.isfinite(F).all():
+        raise ValueError("Targets and composition features must be finite")
+
+    design = np.column_stack([np.ones(len(F)), StandardScaler().fit_transform(F)])
+    # Match the intended lstsq(rcond=None) cutoff. Form the fitted values
+    # directly to avoid unstable coefficients for redundant predictors.
+    u, singular, _ = np.linalg.svd(design, full_matrices=False)
+    cutoff = np.finfo(design.dtype).eps * max(design.shape) * singular[0]
+    basis = u[:, singular > cutoff]
+    residual = X - basis @ (basis.T @ X)
+
+    # Every target must be orthogonal to the retained directions. Scale by
+    # input size because an exactly fitted column can have zero residual.
+    error = np.linalg.norm(basis.T @ residual, axis=0)
+    tolerance = 32 * np.finfo(design.dtype).eps * max(design.shape) * np.linalg.norm(X, axis=0)
+    if not np.isfinite(residual).all() or not np.all(error <= tolerance):
+        raise FloatingPointError("Composition residuals failed the orthogonality check")
+    return residual
 
 
 def centroid_spread(Z):

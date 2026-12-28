@@ -307,7 +307,9 @@ In this notation:
 - $\hat B$ is the least-squares coefficient matrix, with one column per embedding coordinate.
 - $X^{\perp}$ is the residual embedding, with the same shape as $X$. Its columns are orthogonal to the fitted design columns on these rows, up to numerical precision.
 
-In the helper, the mathematical $F_s$ is named `design`; the code variable `F_s` holds the 87 standardized features before the intercept is added.
+The [shared helper](../shared_code/analysis.py) calls this matrix `design`. Some frequencies are redundant. A singular value decomposition gives an orthonormal basis $U_r$ for the independent directions of $F_s$. The fitted values are $U_r(U_r^\top X)$, so the helper subtracts them directly without estimating redundant coefficients. It retains singular values above the largest singular value times the larger matrix dimension times double-precision machine epsilon. The helper checks that every residual column is orthogonal to the retained directions relative to the size of the corresponding input column.
+
+The [Stage 1 audit](../../docs/run-records.md#stage-1-composition-audit) verified 84 independent directions for stability and 68 for GTEx. The [regenerated figures](../../docs/figures/README.md) use the corrected values. Embedded October outputs retain the earlier estimates.
 
 The share of embedding variance that composition explains is
 

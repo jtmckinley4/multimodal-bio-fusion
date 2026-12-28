@@ -4,8 +4,10 @@ These are shared figure bundles from captured completed results. Open the PNG or
 
 | Bundle | Contents | Recorded result state |
 | --- | --- | --- |
-| [Stability](stability/) | Eight panels: raw agreement, codon-pair comparison, PCA bands, layerwise CKA, probes, composition controls, concatenation gains, and whole-embedding composition versus stability. | Local completed run captured October 7, 2026. Some controls and PCA values differ from earlier saved results; their cause remains unresolved. |
-| [GTEx](gtex/) | Four panels: encoder probes, length/composition/group baselines, raw versus controlled agreement, and concatenation gains. | Local completed run captured October 7, 2026; 999 training-half transcripts and 996 separate test-half transcripts. Each panel labels which evaluation it uses. |
+| [Stability](stability/) | Eight panels: raw agreement, codon-pair comparison, PCA bands, layerwise CKA, probes, composition controls, concatenation gains, and whole-embedding composition versus stability. | December 28 correction to panels 02, 03, 06 and 08 of the October 7 capture. |
+| [GTEx](gtex/) | Four panels: encoder probes, length/composition/group baselines, raw versus controlled agreement, and concatenation gains. | December 28 correction to panel 03 of the October 7 capture. The analysis uses 999 training-half transcripts and 996 separate test-half transcripts. Each panel labels which evaluation it uses. |
+
+Use the [corrected pair results](composition-audit-20261228/pairs.csv) and [composition shares](composition-audit-20261228/composition.csv) for both datasets, including GTEx panel 03. The [audit record](../run-records.md#stage-1-composition-audit) explains the numerical issue. For the two bundled snapshots, the exporter checks the snapshot and audit hashes, then applies the corrections in memory. The October JSON files and embedded notebook outputs remain historical. Custom snapshot paths use their own values.
 
 ## Regenerate without rerunning models
 

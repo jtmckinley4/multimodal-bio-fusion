@@ -1,5 +1,12 @@
 {
-  "created_utc": "2026-10-07T14:46:00.135192+00:00",
+  "composition_audit": {
+    "source": "composition-audit-20261228",
+    "sha256": {
+      "composition.csv": "c18c1df88a4379d8d163d6aa95f03513f9f40bc3ced96d39099db14b41577924",
+      "pairs.csv": "814432506b43eccb3e2a142aab8b05ad19cd6c8f2f645a6768cb72207a381444"
+    }
+  },
+  "created_utc": "2026-12-28T09:45:26.498424+00:00",
   "dataset": "gtex_pilot",
   "snapshot_file": "results.json",
   "snapshot_sha256": "098af46ce3c81651c3846c560bb764cd20b257c71769e937c3eb0d2f311c19b9",
@@ -120,14 +127,14 @@
     "02_pinned_baselines_and_encoders.csv": "ffd5db04716e4892d8d2825855d289914c475cc5ddbb7ee2aa2c8bdc1cd0aa1e",
     "02_pinned_baselines_and_encoders.png": "b804054de95a68ca9448e3cc0fcd331e4a65f6904af065d226008fb711cdbdad",
     "02_pinned_baselines_and_encoders.svg": "9804786c2040639655d4c1e3447d06fc651cd2ebeda1e2e435c429d6a415f567",
-    "03_all_pairs_composition_control.csv": "f77ea258c4e09e788e5f6c2709ba57ed124f452903f83a8e3aad20e7e865a2cb",
-    "03_all_pairs_composition_control.png": "993dd2bb9f28c1d28062728aaf4917013c89a9eb5bde715208582833e73c1291",
-    "03_all_pairs_composition_control.svg": "0c1d3e308a6634682cd42b03323c29163e8f336486afa813137df82b896290f6",
-    "04_geometry_and_concatenation_gain.csv": "9b83ed5edff92917509d81fcf7baaa77a15d1e391a8863c740fa13a25bd5f909",
+    "03_all_pairs_composition_control.csv": "fc0f793ae99202835805f02d8cfceae3418ca14f33d52b205fed430ce16c5c10",
+    "03_all_pairs_composition_control.png": "40cd241b22ca1b6bbf71b15e1918acf6f9cfe7f2f607a1871707b51ea3ac150a",
+    "03_all_pairs_composition_control.svg": "437a3eacab63fb76a66737d61bc5613013c929defb3b70ae814b1275b2fb7496",
+    "04_geometry_and_concatenation_gain.csv": "8c6e8db5f0f165c1aa03c1e2ff3eaf697d5965d57743365411ff78e37485201f",
     "04_geometry_and_concatenation_gain.png": "a0c3538fa8ba92158fca3384e437562b58ffc7ed4821ddfc64393b74b139bba2",
     "04_geometry_and_concatenation_gain.svg": "9b40e1df29959a322705b0e3503dad5360a1f8912359fe862c79685c6779493a",
     "assignment_gains_all.csv": "39900cb7dca009cc397900c71d73826ae3c0b2eb2dace4cd63d9a6173079eb25",
-    "pair_metrics_all.csv": "f77ea258c4e09e788e5f6c2709ba57ed124f452903f83a8e3aad20e7e865a2cb"
+    "pair_metrics_all.csv": "fc0f793ae99202835805f02d8cfceae3418ca14f33d52b205fed430ce16c5c10"
   },
   "complete_pair_tables": [
     "pair_metrics_all.csv",
@@ -145,11 +152,21 @@
   "plot_notebook": "Code/stage1/Stage1_gtex.ipynb",
   "plot_cell_ids": [
     "gfig4-settings",
+    "gtex-figure-snapshot-checks",
+    "gtex-figure-frame-helper",
+    "gtex-figure-pair-tables",
+    "gtex-figure-manifest",
+    "gtex-figure-writer",
+    "gtex-figure-legend-helper",
     "gfig4-export-tools",
+    "gtex-expression-figure-helper",
     "gfig4-expression-probes",
+    "gtex-baseline-figure-helper",
     "gfig4-baseline-comparison",
+    "gtex-control-figure-helper",
     "gfig4-all-controls",
+    "gtex-gain-figure-helper",
     "gfig4-geometry-gain"
   ],
-  "plot_source_sha256": "1ad132d34277d7565ba2e5ac6489f80efd65b95c32b464cc32c15ffd38a4f4dc"
+  "plot_source_sha256": "3d903718202067ea3bd03492b31293d4588899cf1782049baea29c0b3ce4cd8b"
 }
