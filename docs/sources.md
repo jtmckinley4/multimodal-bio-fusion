@@ -52,7 +52,7 @@ The ARCC guide uses these ideas to carry the local upload folder into the WinSCP
 
 [Pautasso (2013), Ten Simple Rules for Writing a Literature Review](https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1003149), especially Rule 6, and [Purdue OWL, Writing a Literature Review](https://owl.purdue.edu/owl/research_and_citation/conducting_research/writing_a_literature_review.html).
 
-**Why retain them:** They help move from explaining individual papers to comparing findings, methods, disagreements, and unanswered questions. Use them when developing the [continuing literature review](README.md#find-literature-and-meeting-material).
+**Why retain them:** They help move from explaining individual papers to comparing findings, methods, disagreements, and unanswered questions. Use them when developing the [comparative literature review](README.md#find-literature-and-meeting-material).
 
 **Reading scope and limits:** Pautasso's Rules 4–7 and Purdue's main guidance were checked during the October 5, 2026 review. Their use informs writing; it does not establish an adopted systematic-review protocol or replace evaluation of each scientific source.
 
@@ -68,7 +68,7 @@ The ARCC guide uses these ideas to carry the local upload folder into the WinSCP
 
 [MLA, Beyond Citation: Describing AI Use in Your Work](https://style.mla.org/describing-ai-use/).
 
-**Why retain it:** It informed the distinction between citing underlying evidence and explaining an assistant's role in the [literature review](<literature/annotated-Literature Review - Biological Foundation Models-2.pdf>), under Preparation and AI Assistance.
+**Why retain it:** It informed the distinction between citing underlying evidence and explaining an assistant's role in the [literature review](<literature/coursework/comparative-literature-review/literature-review-v5.pdf>), under AI Disclosure.
 
 **Reading scope and limits:** The editorial guidance was checked on October 5, 2026. It is writing guidance, not biological evidence or a statement of the professor's policy. Its relevance belongs beside the disclosure, separate from the scientific Works Cited.
 
@@ -112,7 +112,7 @@ Eight papers came in by email on October 9 and 10 (three from Chase, five from M
 
 ### Rheude, Eils and Wild: Fusion or Confusion
 
-[arXiv 2512.22991v3](https://arxiv.org/abs/2512.22991v3), [retained PDF](literature/papers/supporting/Fusion_or_Confusion_arxiv_v3.pdf), and the [simple baseline repository](https://github.com/TillmannRheude/simple_mml_baseline).
+[arXiv 2512.22991v3](https://arxiv.org/abs/2512.22991v3), [retained PDF](literature/papers/mina-recommended/Fusion_or_Confusion_arxiv_v3.pdf), and the [simple baseline repository](https://github.com/TillmannRheude/simple_mml_baseline).
 
 **Why retain it:** Nineteen multimodal methods are compared across nine datasets under controlled evaluation. SimBaMM projects modality embeddings, joins their tokens, applies a Transformer self-attention head and produces a task prediction; SimBaMM-CLS uses one token per modality. It is not plain concatenation or a projection-only baseline. The study motivates strong unimodal and fusion baselines without establishing a universal advantage for either. Its clinical and multi-omics datasets also differ from our sequence-derived DNA–RNA–protein inputs.
 
@@ -126,7 +126,7 @@ Section 5.3 gives **six** recommendations: comparable experimental conditions, m
 
 ### mRNABench
 
-[bioRxiv 2025.07.05.662870v1](https://www.biorxiv.org/content/10.1101/2025.07.05.662870v1), [retained PDF](literature/papers/supporting/mRNABench_biorxiv_v1.pdf), and the [repository](https://github.com/morrislab/mRNABench).
+[bioRxiv 2025.07.05.662870v1](https://www.biorxiv.org/content/10.1101/2025.07.05.662870v1), [retained PDF](literature/papers/experimental-foundations/mRNABench_biorxiv_v1.pdf), and the [repository](https://github.com/morrislab/mRNABench).
 
 **Why retain it:** Ten mature-mRNA datasets and 59 subtasks with homology-aware splits, and evidence that random splits overestimate generalization. Supplies the half-life and translation-efficiency tasks (research plan items 3 and 4) and the grouped evaluation in the common rules.
 
@@ -138,7 +138,7 @@ Section 5.3 gives **six** recommendations: comparable experimental conditions, m
 
 ### Krzakala et al.: MSAlign
 
-[MSAlign: Aligning Molecule and Mass Spectra representations for Metabolite Identification, arXiv 2605.19752v2](https://arxiv.org/abs/2605.19752v2), [retained PDF](literature/papers/supporting/MSAlign_arxiv_v2.pdf), and the [repository](https://github.com/KrzakalaPaul/MSAlign-NeurIPS2026).
+[MSAlign: Aligning Molecule and Mass Spectra representations for Metabolite Identification, arXiv 2605.19752v2](https://arxiv.org/abs/2605.19752v2), [retained PDF](literature/papers/related-research/MSAlign_arxiv_v2.pdf), and the [repository](https://github.com/KrzakalaPaul/MSAlign-NeurIPS2026).
 
 **Why retain it:** MSAlign addresses metabolite identification by retrieving molecular structures from tandem mass spectra, aligning representations from frozen DreaMS and MolDeBERTa encoders through learned projections. Its relevance here is methodological: retrieval-based evaluation and the trade-off between leakage prevention and distribution shift when constructing splits. It does not directly validate DNA–RNA–protein alignment. Adapting these ideas to Stage 2 remains a proposed application; this source record does not establish implementation.
 
@@ -150,7 +150,7 @@ Section 5.3 gives **six** recommendations: comparable experimental conditions, m
 
 ### Golkar et al.: MIMIC
 
-[MIMIC: A Generative Multimodal Foundation Model for Biomolecules, arXiv 2604.24506v1](https://arxiv.org/abs/2604.24506v1), [retained PDF](literature/papers/supporting/MIMIC_arxiv_v1.pdf), [repository](https://github.com/PolymathicAI/MIMIC), and [model](https://huggingface.co/polymathic-ai/MIMIC).
+[MIMIC: A Generative Multimodal Foundation Model for Biomolecules, arXiv 2604.24506v1](https://arxiv.org/abs/2604.24506v1), [retained PDF](literature/papers/mina-recommended/MIMIC_arxiv_v1.pdf), [repository](https://github.com/PolymathicAI/MIMIC), and [model](https://huggingface.co/polymathic-ai/MIMIC).
 
 **Why retain it:** A generative multimodal model conditioned across biomolecules, evaluated on mRNABench tasks. Motivates the full-transcript tasks; it is not evidence that fusing separately pretrained encoders helps.
 
@@ -180,7 +180,7 @@ Section 5.3 gives **six** recommendations: comparable experimental conditions, m
 
 ### Chen et al.: Structure-Aligned Protein Language Model
 
-[arXiv 2505.16896v2](https://arxiv.org/abs/2505.16896v2) and [retained PDF](literature/papers/supporting/Structure_Aligned_Protein_Language_Model_arxiv_v2.pdf).
+[arXiv 2505.16896v2](https://arxiv.org/abs/2505.16896v2) and [retained PDF](literature/papers/mina-recommended/Structure_Aligned_Protein_Language_Model_arxiv_v2.pdf).
 
 **Why retain it:** Contrastive alignment of a protein language model's residue states to a structure encoder; a different sense of alignment (sequence to structure within one molecule), named in the Overleaf so it is not confused with alignment across molecules; a candidate structure feature for research plan item 6.
 
@@ -198,6 +198,14 @@ Section 5.3 gives **six** recommendations: comparable experimental conditions, m
 
 ## Interpreting fusion designs and modality dominance
 
+### Adaptive fusion and expert selection
+
+Abstracts reviewed December 28, 2026 for the [architecture discussion](manuscript/icml2027/EVIDENCE.md#proposed-architecture-for-discussion). These are precedents for design choices. Their performance on our biological benchmarks has not been established.
+
+- [Pérez-Rúa et al., MFAS](https://arxiv.org/abs/1903.06496) searches for a fusion architecture for a dataset. Compare with choosing one fixed method per task.
+- [Zong et al., MoVA](https://proceedings.neurips.cc/paper_files/paper/2024/hash/bb0fea29f7aa6ede17e906ac6a225f34-Abstract-Conference.html) selects vision experts using context. Distinguish choosing encoders from choosing how to interact.
+- [Xin et al., I²MoE](https://proceedings.mlr.press/v267/xin25c.html) combines interaction experts with learned weights. Read this before claiming novelty for adaptive interaction selection.
+
 ### Ghahremani and Wachinger on RegBN
 
 The [RegBN paper, Equations 2–6](https://arxiv.org/pdf/2310.00641#page=5) and [released solver at 38db2fa](https://github.com/mogvision/regbn/blob/38db2fa7abb8269f64b0001a087a334e05f7de0f/RegBN.py#L173-L187) give different updates for the projection used at inference. We checked the constraint and update equations against the pinned source for [Mina’s §9 study](../execution/arcc/selective_correction/README.md#regbn). Equation 5 weights the previous projection by the learning rate times the moment ratio. The release applies its momentum coefficient to the new projection. Equations 7–8 describe the L-BFGS search and median start. The [acceptance thresholds and zero-penalty fallback](https://github.com/mogvision/regbn/blob/38db2fa7abb8269f64b0001a087a334e05f7de0f/RegBN.py#L402-L425) come from the released code.
@@ -206,7 +214,7 @@ For incomplete batches, [Algorithm 1 in the published paper](https://proceedings
 
 ### Tjandrasuwita et al.: Understanding multimodal representation alignment
 
-[Understanding the Emergence of Multimodal Representation Alignment, ICML 2025](https://proceedings.mlr.press/v267/tjandrasuwita25a.html) and the [retained paper](literature/papers/core/Alignment_Theory.pdf).
+[Understanding the Emergence of Multimodal Representation Alignment, ICML 2025](https://proceedings.mlr.press/v267/tjandrasuwita25a.html) and the [retained paper](literature/papers/experimental-foundations/Alignment_Theory.pdf).
 
 **Why retain it:** The paper examines how task-relevant redundancy, uniqueness and modality heterogeneity affect the relationship between representation alignment and performance. This helps interpret why greater agreement need not be better. It does not make high CKA proof of redundancy, low agreement proof of useful uniqueness, or our alignment/error diagnostic equivalent to the paper's across-model analysis.
 
@@ -266,7 +274,7 @@ For incomplete batches, [Algorithm 1 in the published paper](https://proceedings
 
 ### IsoFormer dataset and model cards
 
-**Source figures in the reproduction notebook.** [Fuller reproduction is deferred](../Code/stage4/RUNBOOK.md#isoformer-reproduction-specification); its preparation notebook and detailed specification are private material, not supplied with this checkout. Their mentions below record earlier decisions and source influence. During preparation, the notebook used the authors' [Figure 2](https://proceedings.neurips.cc/paper_files/paper/2024/file/8f6b3692297e49e5d5c91ba00281379c-Paper-Conference.pdf#page=5) (p. 5) to connect isoform biology to expression prediction and [Figure 1](https://proceedings.neurips.cc/paper_files/paper/2024/file/8f6b3692297e49e5d5c91ba00281379c-Paper-Conference.pdf#page=2) (p. 2) to explain the aggregation module. Both were visually checked and cropped directly from the [retained final paper](literature/papers/core/Multi-Modal-Transfer-Learning.pdf), also available from [NeurIPS](https://proceedings.neurips.cc/paper_files/paper/2024/file/8f6b3692297e49e5d5c91ba00281379c-Paper-Conference.pdf). The artwork and labels were not redrawn; each PNG records the source URL, PDF SHA-256, page, crop bounds and rendering scale in its metadata. The notebook distinguishes the paper's general three-stream diagram from the released configuration's DNA-only update/pooling path. These images explain the source architecture, not an executed reproduction.
+**Source figures in the reproduction notebook.** [Fuller reproduction is deferred](../Code/stage4/RUNBOOK.md#isoformer-reproduction-specification); its preparation notebook and detailed specification are private material, not supplied with this checkout. Their mentions below record earlier decisions and source influence. During preparation, the notebook used the authors' [Figure 2](https://proceedings.neurips.cc/paper_files/paper/2024/file/8f6b3692297e49e5d5c91ba00281379c-Paper-Conference.pdf#page=5) (p. 5) to connect isoform biology to expression prediction and [Figure 1](https://proceedings.neurips.cc/paper_files/paper/2024/file/8f6b3692297e49e5d5c91ba00281379c-Paper-Conference.pdf#page=2) (p. 2) to explain the aggregation module. Both were visually checked and cropped directly from the [retained final paper](literature/papers/mina-recommended/Multi-Modal-Transfer-Learning.pdf), also available from [NeurIPS](https://proceedings.neurips.cc/paper_files/paper/2024/file/8f6b3692297e49e5d5c91ba00281379c-Paper-Conference.pdf). The artwork and labels were not redrawn; each PNG records the source URL, PDF SHA-256, page, crop bounds and rendering scale in its metadata. The notebook distinguishes the paper's general three-stream diagram from the released configuration's DNA-only update/pooling path. These images explain the source architecture, not an executed reproduction.
 
 **Matched fusion comparison, November 20, 2026.** Read BioLangFusion's fusion methods, IsoFormer's aggregation description and the released forward pass. BLF concatenation joins features at each aligned codon. Its joint attention lets each modality read a shared context. IsoFormer's released model updates DNA from RNA, then uses that updated DNA to read protein before pooling. The paper's general formulation can concatenate representations after attention. This distinction informs the Stage 3 adapter, which keeps the released update order and uses the BLF grid and TextCNN. A planned Stage 4 comparison would test this head with matched frozen embeddings. [BLF §2.2](https://arxiv.org/html/2506.08936v1#S2.SS2) · [IsoFormer §§4.1–4.2](https://proceedings.neurips.cc/paper_files/paper/2024/file/8f6b3692297e49e5d5c91ba00281379c-Paper-Conference.pdf#page=4) · [Released model code](https://huggingface.co/InstaDeepAI/isoformer/blob/afac2a386c8f2241faf8fad3c5971a9307c13775/modeling_isoformer.py) · [Stage 3 reference notebook](../Code/stage3/isoformer_reference.ipynb)
 

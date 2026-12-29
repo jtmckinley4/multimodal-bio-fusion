@@ -11,7 +11,7 @@ Use this page to find the explanation, evidence or instructions you need. The [p
 | What did we discuss with Mina? | [Meeting notes](meetings/Mina_Meeting_Notes.md) and [decks by meeting date](meetings/). |
 | What did we plan to run? | [Gantt workbook](planning/Research_Project_Plan_Gantt.xlsx), [Mina’s fusion protocol](planning/Biological_Fusion_Plan.docx), and [prediction-head plan](<planning/Prediction_Head_Research_Plan (v4).docx>). |
 | Where are Mina’s December 18 proposal and code? | [Selective Residual Block Cross-Attention v10](planning/Selective_Residual_Block_Cross_Attention_v10.docx), [Stage 0 archive](planning/stage0_anchored.rar), [Section 4 archive](<planning/section4_fusion (1).rar>) and [reference code provenance](../Code/shared_code/fusion/selective_routing_reference/PROVENANCE.md). |
-| Where can I read a source paper or our interpretation? | [Paper catalog](literature/papers/README.md), [Julian’s reviews](literature/reviews/Julian/), and [team literature review](<literature/Literature Review - Biological Foundation Models - Comparative Draft v5.pdf>). |
+| Where can I read a source paper or our interpretation? | [Literature guide](literature/README.md), [Julian’s reviews](literature/README.md#julian-mckinleys-reviews), and [team literature review](<literature/coursework/comparative-literature-review/literature-review-v5.pdf>). |
 | Where can I find a figure? | [Saved Stage 1 notebook figures and data](figures/README.md) for stability and GTEx; [manuscript and progress-deck figures](manuscript/figures_overleaf/) for the versions used in the paper and slides. |
 | How do the stages connect? | [Research progression](../README.md#research-progression), including Stage 2's alignment definition. |
 | Where are reference models established? | [Stage 3](../Code/stage3/README.md): dataset checks, token caches, method implementations, predictive validation and repeats. |
@@ -73,9 +73,8 @@ The [Gantt presentation](planning/Research_Project_Plan_Gantt.pptx) is an earlie
 
 | Material | Location and role |
 | --- | --- |
-| Bibliography and retained papers | [Team bibliography](literature/Annotated_Bibliography.docx), [paper catalog](literature/papers/README.md) and [selected sources](sources.md), which record reading scope and relevance. |
-| Comparative literature review | [Draft v5 PDF](<literature/Literature Review - Biological Foundation Models - Comparative Draft v5.pdf>) and [Word source](<literature/Literature Review - Biological Foundation Models - Comparative Draft v5.docx>), October 14, 2026, by Chase Di Maria Breisinger and Julian McKinley. Unresolved draft notes remain. |
-| Earlier annotated review | [October 12 PDF](<literature/annotated-Literature Review - Biological Foundation Models-2.pdf>), preserved with its annotations. |
+| Bibliography and retained papers | [Team bibliography](literature/coursework/annotated-bibliography.docx), [paper catalog](literature/papers/README.md) and [selected sources](sources.md), which record reading scope and relevance. |
+| Comparative literature review | [Draft v5 PDF](<literature/coursework/comparative-literature-review/literature-review-v5.pdf>) and [Word source](<literature/coursework/comparative-literature-review/literature-review-v5.docx>), October 14, 2026, by Chase Di Maria Breisinger and Julian McKinley. Unresolved draft notes remain. |
 | Review-writing guidance | [Synthesis, critical comparison and open questions](sources.md#pautasso-and-purdue-owl-writing-a-literature-review). |
 | Meeting material | [Slides](meetings/) and the [progress-deck slide guide](meetings/Mina_Progress_Slides_2026-10-22_Guide.md). Historical presentations are not live result inventories. |
-| Contributor interpretations | [Individual reviews](literature/reviews/), including Julian's [BioLangFusion](literature/reviews/Julian/BioLangFusion.md) and [alignment-paper](literature/reviews/Julian/Alignment_Theory_Paper_Review.md) reviews. Read attributed interpretations alongside their source papers. |
+| Contributor interpretations | [Individual reviews](literature/README.md#julian-mckinleys-reviews), including Julian's [BioLangFusion](literature/reviews/Julian/BioLangFusion.md) and [alignment-paper](literature/reviews/Julian/Alignment_Theory.md) reviews. Read attributed interpretations alongside their source papers. |

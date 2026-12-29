@@ -1,5 +1,7 @@
 # Evidence for the ICML 2027 manuscript
 
+The [cross-experiment evidence table](EVIDENCE.md) separates the benefit of adding encoders from the benefit of a particular fusion operation. It includes the proposed architecture and its controls.
+
 Use these questions to plan Results. Keep only comparisons the authors can support with saved results. Record the dataset, split, named reference, metric, seeds, paired interval and resampling unit alongside each draft sentence. The [figure plan](FIGURES.md) identifies candidate displays.
 
 **Evidence reviewed December 27, 2026.** Questions 1–5 cover test comparisons. Questions 6–7 cover validation only. Keep the latter separate when selecting claims for the abstract. See [Gantt and Details](../../planning/Research_Project_Plan_Gantt.xlsx), task 39, and the [run records](../../run-records.md). Paths to saved panels below start in [Stage 4 results](../../../Code/stage4/results/).
