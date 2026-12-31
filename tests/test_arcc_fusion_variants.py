@@ -50,6 +50,22 @@ def source_only_import(name, *args, **kwargs):
 
 
 class FusionVariantsNewtonTests(unittest.TestCase):
+    def test_residual_workspace_rejects_legacy_batches(self):
+        runtime = load_module(RECIPE / "run_fusion_variants.py")
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"SLURM_JOB_ID": "fixture"}, clear=True):
+            base = Path(tmp).resolve()
+            root = base / "execution" / "residual-feature-gates"
+            root.mkdir(parents=True)
+            (root / "source-snapshot.json").write_text(json.dumps({"newton_workspace": root.name}))
+            errors = StringIO()
+            with patch.object(runtime, "WORKSPACE", root), patch.object(runtime, "verify_package"), redirect_stderr(errors):
+                with self.assertRaises(SystemExit):
+                    runtime.main(["--batch", "0", "--cache-root", "."])
+            self.assertIn("requires an explicit --residual-gate", errors.getvalue())
+            self.assertEqual(runtime.workspace_path(root, "outputs/ecoli_proteins"),
+                             base / "results" / root.name / "ecoli_proteins")
+            self.assertFalse((base / "results").exists())
+
     def test_schedule_declares_every_benchmark_and_seed_once(self):
         runtime = load_module(RECIPE / "run_fusion_variants.py")
         with (RECIPE / "batches.tsv").open(encoding="utf-8", newline="") as handle:
@@ -286,6 +302,23 @@ class FusionVariantsNewtonTests(unittest.TestCase):
         foreign = self.launch(target, *job)
         self.assertNotEqual(foreign.returncode, 0)
         self.assertIn("outside this Newton run", foreign.stderr)
+
+    def test_centered_router_uses_separate_manifest(self):
+        target, cache_root = self.staged_fixture()
+        args = ("--benchmark", "ecoli_proteins", "--seed", "1",
+                "--cache-root", str(cache_root), "--residual-gate")
+        output = target / "outputs/residual-feature-gates/ecoli_proteins"
+        output.mkdir(parents=True, exist_ok=True)
+        original = output / "run-inputs.json"
+        original.write_bytes(b"historical manifest")
+        launched = self.launch(target, *args, "mean_centered_context_mgelu")
+        self.assertEqual(launched.returncode, 0, launched.stderr)
+        followup = output / "router-centering"
+        design = "residual_v1_mean_centered_context_mgelu_k3_w5"
+        self.assertEqual(json.loads((followup / "run-inputs.json").read_bytes())["designs"], [design])
+        record, = followup.glob("*__seed1.json")
+        self.assertEqual(json.loads(record.read_bytes())["variant"], design)
+        self.assertEqual(original.read_bytes(), b"historical manifest")
 
     def test_projection_panel_is_separate_and_resumes_both_widths(self):
         target, cache_root = self.staged_fixture()

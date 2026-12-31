@@ -18,7 +18,7 @@ def checked(path):
 # These profiles describe installed experiments. Standalone packages keep their
 # local paths. A central package must be launched from its recorded directory.
 SWAPS = ("encoder-swaps", "rna-encoder-swaps", "ecoli-rna-extension", "ecoli-nucleicbert")
-MIGRATED = SWAPS + ("coupled-mamba", "partner-tasks-rpi2241", "pair-tables", "grouped-stability",
+MIGRATED = SWAPS + ("ernie-cross", "residual-feature-gates", "coupled-mamba", "partner-tasks-rpi2241", "pair-tables", "grouped-stability",
                     "fusion-mechanisms", "fungal-gates", "selective-correction", "regbn")
 
 

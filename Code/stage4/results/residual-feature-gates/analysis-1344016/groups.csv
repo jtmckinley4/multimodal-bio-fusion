@@ -1,0 +1,9 @@
+benchmark,split,rows,sequences,shared_with_train,unseen_rows,unseen_sequences
+ecoli_proteins,val,728,728,0,728,728
+ecoli_proteins,test,712,712,0,712,712
+cov_vac_degradation,val,400,400,0,400,400
+cov_vac_degradation,test,400,400,0,400,400
+fungal_expression,val,555,554,0,555,554
+fungal_expression,test,430,430,0,430,430
+mrna_stability,val,3608,3110,1915,1248,1195
+mrna_stability,test,3579,3021,1938,1018,985

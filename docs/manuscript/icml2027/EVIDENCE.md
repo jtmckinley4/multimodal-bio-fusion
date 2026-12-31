@@ -147,7 +147,31 @@ Partner tables show **test AUROC differences** for seeds 0–2. Each comparison 
 | [RPI2241 protein held out](../../run-records.md#2026-12-27-exploratory-rpi2241-validation-results-with-protein-held-out-task-63), 712 validation pairs, three seeds | Separate residual networks scored 0.9034 AUROC, normalized pooled concatenation 0.8816 and dense attention 0.8699. Dense minus separate was −0.0335 [−0.0521, −0.0151]. | No decision on learned routing from these three arms. The earlier test comparison and this validation pilot use different examples and models. |
 | [RegBN](../../../Code/stage4/results/regbn_diagnostics/1334821_0/seed0-validation.json), 1,662 groups, seed 0 | Subtracting RNA-predicted components from DNA and protein versus unchanged concatenation gave −0.00072 Spearman [−0.00770, +0.00624]. | Below the +0.010 target on this seed. Check other seeds, random subtraction and projection update sensitivity before generalizing. |
 
+## Can we tell which sequences benefit from fusion?
+
+[Task 39 analysis](../../run-records.md#sequence-opportunity-20261229) · [Per-seed results](sequence-opportunity.json) · [Reproduce from saved predictions](../../../Code/stage4/sequence_opportunity.py)
+
+**Disagreement identifies where concatenation tends to help more. It has yet to show a reliable advantage over choosing one model for the task.** These are exploratory test-set diagnostics. The eight substitutions per task reuse the same rows.
+
+Counts below average seeds 0–2 and round to whole test rows. A win means correcting a classification error or moving closer to the observed rank. A loss means the reverse. Ties count neither way. The final column compares both fusion models with the same individual reference.
+
+| Individual reference | Rows | Concatenation wins / losses vs individual | Attention wins / losses vs concatenation | Both improve / only concatenation / only attention |
+| --- | ---: | ---: | ---: | ---: |
+| E. coli, mRNA-FM | 712 | 90 / 74 | 49 / 88 | 62 / 28 / 32 |
+| CoV-Vac, RiNALMo Mega | 400 | 188 / 202 | 209 / 181 | 138 / 50 / 71 |
+| Fungal expression, mRNA-FM | 430 | 198 / 221 | 209 / 207 | 138 / 59 / 61 |
+| Grouped stability, mRNA-FM | 3,496 | 1,742 / 1,746 | 1,735 / 1,756 | 1,073 / 668 / 638 |
+| Human half-life, RNA-FM | 1,933 | 1,015 / 914 | 973 / 954 | 815 / 200 / 217 |
+
+On E. coli, NT v2 100M or ESM-2 8M correctly classified 149 of the roughly 297 mRNA-FM errors per seed. On 62 rows this happened at every seed. On human half-life, ESM-2 8M alone ranked 739 transcripts closer than RNA-FM at every seed. With the coding-region indicator included in concatenation, attention beat both individual models and concatenation on 138 transcripts at every seed. Concatenation uniquely won on 98. These counts use the answers to identify winners.
+
+**What was observable?** Disagreement meant different predicted classes or an above-median spread between individual predictions ranked within the test cohort. On human half-life, plain concatenation reduced mean absolute rank error by 3.69 percentile points at high disagreement and increased it by 0.45 at low disagreement. The difference was 4.14 points (conditional 95% group interval 2.80–5.55). Attention over concatenation showed no clear analogous pattern (−1.12 to +0.41). Across the 32 substitutions, concatenation helped more at high disagreement in 30. Length and GC content showed mixed directions. CoV-Vac had no above-median length group.
+
+**Could we use that information?** Switching from the individual reference to concatenation at high disagreement beat the highest mean test score of the three fixed options in 7/32 configurations. Only E. coli with ProtBERT (+0.66 accuracy points) and supplied-split stability with mRNA-FM (+0.0014 Spearman) improved at all three seeds. Switching from concatenation to attention instead won in 0/32. On half-life the first rule reached 0.5838 Spearman versus 0.5890 for plain concatenation. These comparisons switch raw outputs, so differences in prediction scale can affect rankings. The best fixed test score is a hindsight benchmark. Neither rule is a trained router.
+
 ## Proposed architecture for discussion
+
+The [human mRNA half-life design](../../planning/half-life-routing.md) tests the selection principle first with existing prediction models. It compares expected improvement, winner classification and continuous weighting before introducing a new block mechanism.
 
 **Can a model learn when to retain a strong prediction, when to add whole-sequence information and when a region-specific correction earns its cost?** This is a proposed extension to [Mina’s Sections 1 and 8](../../planning/Selective_Residual_Block_Cross_Attention_v10.docx). No performance or novelty claim follows from this table.
 

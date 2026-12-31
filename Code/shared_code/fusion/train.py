@@ -745,12 +745,19 @@ def fit(model, streams, config, device, log=print, checkpoint=None, checkpoint_e
     schedule = torch.optim.lr_scheduler.ReduceLROnPlateau(
         optimiser, mode="max", patience=config.plateau_patience)
 
+    retain_validation = getattr(getattr(model, "fusion", None), "retain_validation", False)
+    track_gpu = retain_validation and torch.device(device).type == "cuda"
+    if track_gpu:
+        torch.cuda.reset_peak_memory_stats(device)
     model.to(device)
     if strict and saved is not None:
         _validate_adam_state(saved["optimiser"], identity["config"], checkpoint,
                              parameter_groups=optimiser.param_groups)
     best = {"score": -float("inf"), "epoch": -1, "state": None}
     history, started, first_epoch, before = [], time.perf_counter(), 0, 0.0
+    center = getattr(getattr(model, "fusion", None), "router_center", None)
+    if center is not None and saved is None:
+        center.prepare(streams, model.grid, config.batch_size)
     if checkpoint and any(getattr(batches, "persistent_workers", False)
                           for batches in splits.values()):
         warnings.warn("persistent DataLoader worker RNG is not checkpointed; resumed "
@@ -827,6 +834,18 @@ def fit(model, streams, config, device, log=print, checkpoint=None, checkpoint_e
                              splits=splits, identity=identity, device=device, producer=producer)
 
     model.load_state_dict(best["state"])
+    if retain_validation:
+        # Keep the selected epoch's validation predictions separate from final test reporting.
+        peak = torch.cuda.max_memory_allocated(device) if track_gpu else None
+        replay_start = time.perf_counter()
+        y, p, _ = predict(model, splits["val"], device, task, batch_slice_size=batch_slice_size)
+        replay_seconds = time.perf_counter() - replay_start
+        if not np.isfinite(best["score"]) or not np.isclose(score(task, y, p), best["score"]):
+            raise ValueError("Restored validation score differs from the selected epoch")
+        validation = {"truth": y.tolist(), "prediction": (p.argmax(1) if task == "classification"
+                                                           else p).tolist(),
+                      "seconds": replay_seconds, "peak_fit_gpu_bytes_this_session": peak,
+                      "parameters": sum(t.numel() for t in model.parameters() if t.requires_grad)}
     truth, predicted, alpha = predict(model, splits["test"], device, task, batch_slice_size=batch_slice_size)
     result = Result(
         variant=identity["variant"],
@@ -842,6 +861,8 @@ def fit(model, streams, config, device, log=print, checkpoint=None, checkpoint_e
         test_truth=np.asarray(truth).tolist(),
         test_prediction=([int(v) for v in predicted.argmax(axis=1)]
                          if task == "classification" else np.asarray(predicted).tolist()))
+    if retain_validation:
+        result.extra_fields["validation"] = validation
     result.extra_fields["identity"] = identity
     if producer is not None:
         result.extra_fields["producer"] = producer

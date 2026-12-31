@@ -204,17 +204,25 @@ class BioLangFusion(nn.Module):
     def __init__(self, widths, fusion, n_outputs, channels=DEFAULT_CHANNELS,
                  out_width=SHARED_WIDTH, tconv="appendix", resolutions=None, **fusion_kwargs):
         super().__init__()
-        if fusion not in FUSIONS:
-            raise ValueError(f"fusion must be one of {sorted(FUSIONS)}, not {fusion!r}")
+        factories = FUSIONS
+        if fusion.startswith("residual_v1_"):
+            from .residual_gates.panel import RESIDUAL_HEADS
+            factories = RESIDUAL_HEADS
+        if fusion not in factories:
+            raise ValueError(f"fusion must be one of {sorted(factories)}, not {fusion!r}")
         self.fusion_name = fusion
         self.grid = CodonGrid(widths["dna"], tconv=tconv, resolutions=resolutions)
-        self.fusion = FUSIONS[fusion](widths, out_width=out_width, **fusion_kwargs)
+        self.fusion = factories[fusion](widths, out_width=out_width, **fusion_kwargs)
         self.head = TextCNN(self.fusion.out_width, n_outputs, channels=channels)
 
     def forward(self, batch):
         grid, mask = self.grid(batch.streams["dna"], batch.streams["rna"],
                                batch.streams["prot"], batch.codons, batch.tokens["dna"])
-        fused, aux = self.fusion(grid, mask)
+        center = getattr(self.fusion, "router_center", None)
+        if center is None:
+            fused, aux = self.fusion(grid, mask)
+        else:
+            fused, aux = self.fusion(grid, mask, router_mean=center(self.grid))
         return self.head(fused, mask), aux
 
 

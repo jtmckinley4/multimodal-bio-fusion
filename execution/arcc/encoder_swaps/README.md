@@ -1,5 +1,13 @@
 # Encoder swaps on Newton
 
+## ERNIE-RNA cross-attention
+
+The [cross-attention launcher](ernie_cross.py) reuses the four ERNIE-RNA concatenation input identities and the original RNA-FM cross-attention settings. Prepare it from the repository root with `python execution/arcc/encoder_swaps/ernie_cross.py --prepare <new-directory>`. The package contains the four CSVs, reference identities, shared code and a checksum manifest. Place its contents in `execution/ernie-cross/` on Newton. Keep logs in `results/ernie-cross/logs/`.
+
+The [Slurm wrapper](ernie_cross.sbatch) takes the printed SHA-256 of `SHA256SUMS` and either `check` or `train`. The H100 check validates all four sets of shards and builds the heads without fitting. Training requires a successful check dependency. Array indices 0–2, 3–5, 6–8 and 9–11 cover E. coli, CoV-Vac, fungal expression and mRNA stability respectively, in seed order 0–2. The supplied stability split retains sequence overlap. The [paired analysis](../../../Code/stage4/ernie_intervals.py) uses the earlier individual, MIL and concatenation predictions only.
+
+## Existing swap workspaces
+
 For a workspace under `execution/`, use the [migrated package arguments and paths](../README.md#use-shared-inputs-and-separate-results). The standalone examples below use the earlier directory layout.
 
 On Newton, the three extension launchers read `embeddings/extensions/<experiment>/` under the project root. The experiment names are `rna-encoder-swaps`, `ecoli-rna-extension` and `ecoli-nucleicbert`. NucleicBERT extraction uses `models/pretrained/nucleicbert/pretrained.pt` by default. An explicit `NUCLEICBERT_CHECKPOINT` takes precedence, so clear any old export before using the default.

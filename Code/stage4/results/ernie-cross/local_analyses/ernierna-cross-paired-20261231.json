@@ -1,0 +1,223 @@
+{
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "draws": 2000,
+  "bootstrap_seed": 0,
+  "interval": "paired 95% percentile by sequence",
+  "producer": {
+    "host": "cDesktopLab",
+    "started_utc": "2026-12-31T05:42:18.314116+00:00",
+    "python": "3.13.9",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "device": null,
+    "packages": {
+      "numpy": "2.3.5",
+      "torch": "2.10.0+cu126"
+    },
+    "git": {
+      "commit": "d94c82e19bda160ddca69d4c75af3246119aa77a",
+      "dirty": true
+    },
+    "source_sha256": {
+      "Code/shared_code/fusion/train.py": "a53d859f4d9882c82e9b67bd18e2095b21690344fcdc32315614c5b4d35a588a",
+      "Code/shared_code/fusion/blf.py": "0217d8bc89a1ce320b6ab2034008084d0746205147187ef9917973295df2af89",
+      "Code/shared_code/fusion/isoformer.py": "44e566273bb5449cafc7cabac730e19097b18a54e61c733daeebf332efa955e0",
+      "Code/shared_code/fusion/heads.py": "1ebc464f3df3b2a6227fdee2230d50e90a7fc4b990659e67899075dae77d7c53",
+      "Code/shared_code/fusion/codon_grid.py": "53ac6facbcd06a60516eb1aa43dde781d0bc62674aa40a82fe2c287c2cfeddb0",
+      "Code/shared_code/fusion/textcnn.py": "2a04da2b5fb0fc93be612d35c208f557ca2f68df392d81d199131427ea0cfce1",
+      "Code/shared_code/fusion/run_identity.py": "ce5ae8e91802050355bf0003c9eb54a4ea2d43ad95c1a0bca2ef7d8dd59ee459",
+      "Code/shared_code/fusion/pair_tasks.py": "18ff647e3a71441748d5a617994c05292d9a5684b82d40c5227c7441c4273ed2",
+      "Code/shared_code/fusion/pair_models.py": "6286f4ffb24825a89d0e3bf68d16fea5fba6415d40bbe80b50c4a7f10842b006",
+      "Code/shared_code/fusion/pair_training.py": "bed3a22f91b4dd29806c7f6e3c62e4087234e745da1a858aedffa5e7c83be0af",
+      "Code/shared_code/fusion/pair_sources.py": "594e8e6f80d32867784448ca1faf2fb10cb26daf56981061aec2debcb65406aa",
+      "Code/shared_code/fusion/pair_dna.py": "645ea4c85a456bdecfc4d8119109af70b995d6316780d8def3d648699bf219fa",
+      "Code/shared_code/fusion/entity_embeddings.py": "8d03b7e8736eee8622bdf7798c929b3fcd418a6b4d2fc59a83ac003deed7dc0a"
+    }
+  },
+  "script_sha256": "6731c39f541aa422a6f73075541ffcc9a6cb732189a869eea67e997e9a6ce65e",
+  "benchmarks": {
+    "fungal_expression": {
+      "task": "regression",
+      "sources": {
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/fungal_expression/ernierna/fungal_expression__unimodal-rna__lambda0.0__ch100__equation__seed0.json": "87e1c779f8f59bd813a77c5a99010eb3aae6c90f7a6106cc3d9ebad636f583b4",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/fungal_expression/ernierna/fungal_expression__unimodal-rna__lambda0.0__ch100__equation__seed1.json": "dadfe6dd8fc0068c612a54481f2462283d4e6c28b7ba58939185ede325b7b866",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/fungal_expression/ernierna/fungal_expression__unimodal-rna__lambda0.0__ch100__equation__seed2.json": "30e53511ab40cc8b78f1e5dc4ee5a7fea7885f418b1d4af135ccd9f25e3e6099",
+        "Code/stage4/results/ernie-cross/fungal_expression/ernierna/fungal_expression__cross__lambda0.0__ch100__equation__seed0.json": "f1d6258b50165d7d09f848241c43a3583ece60d18be69a7495e286edb452d4b2",
+        "Code/stage4/results/ernie-cross/fungal_expression/ernierna/fungal_expression__cross__lambda0.0__ch100__equation__seed1.json": "1d1d1e216a3f4d9f2cd008620ada10103743f62bf7e14bea9aab5b8ea16e2af6",
+        "Code/stage4/results/ernie-cross/fungal_expression/ernierna/fungal_expression__cross__lambda0.0__ch100__equation__seed2.json": "840983261f8238e7a01d1b2f19d0fb4411be132db74773adadb43ab15f372f4d"
+      },
+      "scores": {
+        "ernierna": [
+          0.8471957312199125,
+          0.8545337676874718,
+          0.8450167410724965
+        ],
+        "cross": [
+          0.8353336904108244,
+          0.8248953812676346,
+          0.8334215461857349
+        ]
+      },
+      "audit": {
+        "rows": 430,
+        "sequences": 430,
+        "shared_with_train": 0,
+        "unseen_rows": 430,
+        "unseen_sequences": 430
+      },
+      "full": [
+        {
+          "comparison": "cross - ernierna",
+          "difference": -0.017698540705229138,
+          "ci_low": -0.04180368549153059,
+          "ci_high": 0.005459036736598018,
+          "first_wins": 0.066,
+          "rows": 430,
+          "groups": 430,
+          "valid_draws": 2000
+        }
+      ]
+    },
+    "ecoli_proteins": {
+      "task": "classification",
+      "sources": {
+        "Code/stage4/results/newton_ecoli_ernie/outputs/ecoli_ernie_singles/phaseB/ecoli_proteins/ernierna/ecoli_proteins__unimodal-rna__lambda0.0__ch100__equation__seed0.json": "ef7d916137c9383e86bbebc04847f5174755057ec50a598c6e418e07d2b547df",
+        "Code/stage4/results/newton_ecoli_ernie/outputs/ecoli_ernie_singles/phaseB/ecoli_proteins/ernierna/ecoli_proteins__unimodal-rna__lambda0.0__ch100__equation__seed1.json": "16e0ca6a8d870e9ddc122c3beaeffdc9cefe82f807717489e8c0de2c3ebbdde4",
+        "Code/stage4/results/newton_ecoli_ernie/outputs/ecoli_ernie_singles/phaseB/ecoli_proteins/ernierna/ecoli_proteins__unimodal-rna__lambda0.0__ch100__equation__seed2.json": "4805ebc9d771a128850dec4e6f1f2da2e841a86811290db0107c5a0fbceaa3e4",
+        "Code/stage4/results/ernie-cross/ecoli_proteins/ernierna/ecoli_proteins__cross__lambda0.0__ch100__equation__seed0.json": "83b7a911fe59ab74e6d75de4ab021c26fd1e5829b6fb5c25b8d003f19143f7aa",
+        "Code/stage4/results/ernie-cross/ecoli_proteins/ernierna/ecoli_proteins__cross__lambda0.0__ch100__equation__seed1.json": "aecfeb1d3534cbc005c356191de2c17f41eecf41b5451ffda3ddb832d539855f",
+        "Code/stage4/results/ernie-cross/ecoli_proteins/ernierna/ecoli_proteins__cross__lambda0.0__ch100__equation__seed2.json": "2abc20d61cdd78d25b31622bc2790e5df224a16f5f3f7331b036f88c81146be7"
+      },
+      "scores": {
+        "ernierna": [
+          0.5196629213483146,
+          0.5294943820224719,
+          0.523876404494382
+        ],
+        "cross": [
+          0.5646067415730337,
+          0.5435393258426966,
+          0.5449438202247191
+        ]
+      },
+      "audit": {
+        "rows": 712,
+        "sequences": 712,
+        "shared_with_train": 0,
+        "unseen_rows": 712,
+        "unseen_sequences": 712
+      },
+      "full": [
+        {
+          "comparison": "cross - ernierna",
+          "difference": 0.026685393258427115,
+          "ci_low": 0.001404494382022392,
+          "ci_high": 0.05383895131086147,
+          "first_wins": 0.978,
+          "rows": 712,
+          "groups": 712,
+          "valid_draws": 2000
+        }
+      ]
+    },
+    "mrna_stability": {
+      "task": "regression",
+      "sources": {
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/mrna_stability/ernierna/mrna_stability__unimodal-rna__lambda0.0__ch100__equation__seed0.json": "4c419eaba7041958084117b9c41eb33c5d5f6cec2923d5529b445a2bf58c1220",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/mrna_stability/ernierna/mrna_stability__unimodal-rna__lambda0.0__ch100__equation__seed1.json": "daf9405301fe4fa50c840a1267d14c02e67d40d418aa73ba65b65aa9d60876fb",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/mrna_stability/ernierna/mrna_stability__unimodal-rna__lambda0.0__ch100__equation__seed2.json": "0fe25eab288bf27dc78ddad0d206ed28fb258232c7fab9612fb024342069fdec",
+        "Code/stage4/results/ernie-cross/mrna_stability/ernierna/mrna_stability__cross__lambda0.0__ch100__equation__seed0.json": "f95af889c80cdd695fba494750e559420b27024dbc0c28805b95a247f9739ffe",
+        "Code/stage4/results/ernie-cross/mrna_stability/ernierna/mrna_stability__cross__lambda0.0__ch100__equation__seed1.json": "c2b33c4f0ce1b921f7a113f8a107b67492bb9b168c69e8821f1b9324708bda1c",
+        "Code/stage4/results/ernie-cross/mrna_stability/ernierna/mrna_stability__cross__lambda0.0__ch100__equation__seed2.json": "f127df7249d436d89d5cd675a3f35a736d41625253b52a76d5fdb28d33bec50e"
+      },
+      "scores": {
+        "ernierna": [
+          0.5582635238927296,
+          0.5589979487385125,
+          0.5625954230029838
+        ],
+        "cross": [
+          0.5563235333978811,
+          0.5522249371097633,
+          0.5479124175307877
+        ]
+      },
+      "audit": {
+        "rows": 3579,
+        "sequences": 3021,
+        "shared_with_train": 1938,
+        "unseen_rows": 1018,
+        "unseen_sequences": 985
+      },
+      "full": [
+        {
+          "comparison": "cross - ernierna",
+          "difference": -0.007798669198597952,
+          "ci_low": -0.018042987089422115,
+          "ci_high": 0.002212424750759616,
+          "first_wins": 0.0685,
+          "rows": 3579,
+          "groups": 3021,
+          "valid_draws": 2000
+        }
+      ],
+      "unseen_in_train_and_validation": [
+        {
+          "comparison": "cross - ernierna",
+          "difference": -0.013042506414559785,
+          "ci_low": -0.04744953263061599,
+          "ci_high": 0.02264045601729557,
+          "first_wins": 0.2355,
+          "rows": 1018,
+          "groups": 985,
+          "valid_draws": 2000
+        }
+      ]
+    },
+    "cov_vac_degradation": {
+      "task": "regression",
+      "sources": {
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/cov_vac_degradation/ernierna/cov_vac_degradation__unimodal-rna__lambda0.0__ch100__equation__seed0.json": "3e3435221ad5863790f15467bb4cfa0b61b528d45b6c9b2e12a100dfbe489080",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/cov_vac_degradation/ernierna/cov_vac_degradation__unimodal-rna__lambda0.0__ch100__equation__seed1.json": "9decd44fb050a04e8709258b20342fc0ea036e8bb900fc92e25048e13786e927",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/cov_vac_degradation/ernierna/cov_vac_degradation__unimodal-rna__lambda0.0__ch100__equation__seed2.json": "6f5f3ab4a2d5830c4618cc3c0de2a14076c7f148329dc143367351e27689acf8",
+        "Code/stage4/results/ernie-cross/cov_vac_degradation/ernierna/cov_vac_degradation__cross__lambda0.0__ch100__equation__seed0.json": "bf12291cfa584728c618f50200808d901df0e5c78a9675012629ca6003814aa8",
+        "Code/stage4/results/ernie-cross/cov_vac_degradation/ernierna/cov_vac_degradation__cross__lambda0.0__ch100__equation__seed1.json": "152cf49f8aad1397892ad3b3ba66bd79ffff2d22c2bfa3d403468b5a2c3a8228",
+        "Code/stage4/results/ernie-cross/cov_vac_degradation/ernierna/cov_vac_degradation__cross__lambda0.0__ch100__equation__seed2.json": "e24497476d285b52844e2ede26b0ec9815a97eca08463e85496acbcfe512b15b"
+      },
+      "scores": {
+        "ernierna": [
+          0.852860142875893,
+          0.8587101794386213,
+          0.8515517596984981
+        ],
+        "cross": [
+          0.8668282301764384,
+          0.824362589766186,
+          0.8438555865974162
+        ]
+      },
+      "audit": {
+        "rows": 400,
+        "sequences": 400,
+        "shared_with_train": 0,
+        "unseen_rows": 400,
+        "unseen_sequences": 400
+      },
+      "full": [
+        {
+          "comparison": "cross - ernierna",
+          "difference": -0.009358558490990543,
+          "ci_low": -0.02719472784504032,
+          "ci_high": 0.009014963138184465,
+          "first_wins": 0.154,
+          "rows": 400,
+          "groups": 400,
+          "valid_draws": 2000
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,619 @@
+{
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "draws": 2000,
+  "bootstrap_seed": 0,
+  "interval": "paired 95% percentile by sequence",
+  "producer": {
+    "host": "cDesktopLab",
+    "started_utc": "2026-12-30T11:47:58.110261+00:00",
+    "python": "3.13.9",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "device": null,
+    "packages": {
+      "numpy": "2.3.5",
+      "torch": "2.10.0+cu126"
+    },
+    "git": {
+      "commit": "d94c82e19bda160ddca69d4c75af3246119aa77a",
+      "dirty": true
+    },
+    "source_sha256": {
+      "Code/shared_code/fusion/train.py": "32d95dda045e5848c8264826074a3db3a2a184dc69e6f4ec66c9a4766d68d249",
+      "Code/shared_code/fusion/blf.py": "892d0a25cf254f5ca310db07fd04588f7b130cba998d23ed9d94921bb3a6d265",
+      "Code/shared_code/fusion/isoformer.py": "44e566273bb5449cafc7cabac730e19097b18a54e61c733daeebf332efa955e0",
+      "Code/shared_code/fusion/heads.py": "1ebc464f3df3b2a6227fdee2230d50e90a7fc4b990659e67899075dae77d7c53",
+      "Code/shared_code/fusion/codon_grid.py": "53ac6facbcd06a60516eb1aa43dde781d0bc62674aa40a82fe2c287c2cfeddb0",
+      "Code/shared_code/fusion/textcnn.py": "2a04da2b5fb0fc93be612d35c208f557ca2f68df392d81d199131427ea0cfce1",
+      "Code/shared_code/fusion/run_identity.py": "ce5ae8e91802050355bf0003c9eb54a4ea2d43ad95c1a0bca2ef7d8dd59ee459",
+      "Code/shared_code/fusion/pair_tasks.py": "18ff647e3a71441748d5a617994c05292d9a5684b82d40c5227c7441c4273ed2",
+      "Code/shared_code/fusion/pair_models.py": "6286f4ffb24825a89d0e3bf68d16fea5fba6415d40bbe80b50c4a7f10842b006",
+      "Code/shared_code/fusion/pair_training.py": "bed3a22f91b4dd29806c7f6e3c62e4087234e745da1a858aedffa5e7c83be0af",
+      "Code/shared_code/fusion/pair_sources.py": "594e8e6f80d32867784448ca1faf2fb10cb26daf56981061aec2debcb65406aa",
+      "Code/shared_code/fusion/pair_dna.py": "645ea4c85a456bdecfc4d8119109af70b995d6316780d8def3d648699bf219fa",
+      "Code/shared_code/fusion/entity_embeddings.py": "8d03b7e8736eee8622bdf7798c929b3fcd418a6b4d2fc59a83ac003deed7dc0a"
+    }
+  },
+  "script_sha256": "0fd0eb74a9482cf5454283d679613b55d60c157d6b72ef4d01de305d9618521f",
+  "benchmarks": {
+    "fungal_expression": {
+      "task": "regression",
+      "sources": {
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/fungal_expression/ernierna/fungal_expression__unimodal-rna__lambda0.0__ch100__equation__seed0.json": "87e1c779f8f59bd813a77c5a99010eb3aae6c90f7a6106cc3d9ebad636f583b4",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/fungal_expression/ernierna/fungal_expression__unimodal-rna__lambda0.0__ch100__equation__seed1.json": "dadfe6dd8fc0068c612a54481f2462283d4e6c28b7ba58939185ede325b7b866",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/fungal_expression/ernierna/fungal_expression__unimodal-rna__lambda0.0__ch100__equation__seed2.json": "30e53511ab40cc8b78f1e5dc4ee5a7fea7885f418b1d4af135ccd9f25e3e6099",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/fungal_expression/ernierna/fungal_expression__mil__lambda0.01__ch100__equation__seed0.json": "9059f971491f096aa2f571e706ff5cc7cedcc3ff96c23dd4e74efe30dfe2d6f2",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/fungal_expression/ernierna/fungal_expression__mil__lambda0.01__ch100__equation__seed1.json": "2b2d8259ed5fec4e650455c6779fd4af8e29f2bdbf88d43a1eaf5e3051e82d60",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/fungal_expression/ernierna/fungal_expression__mil__lambda0.01__ch100__equation__seed2.json": "6950114c975c71adcd2fa7114f4023f8bc38f6113e2bc63b06fa6f30adc84dca",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/fungal_expression/ernierna/fungal_expression__concat__lambda0.0__ch100__equation__seed0.json": "61a91fe7b78661b40ceec09ff276e7d46869681c000a6097a165454fd3a0fbe3",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/fungal_expression/ernierna/fungal_expression__concat__lambda0.0__ch100__equation__seed1.json": "4542b5ec474449cc63f22235bbaf0326e6b26cbd428e375c577c5da2cfa20c9f",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/fungal_expression/ernierna/fungal_expression__concat__lambda0.0__ch100__equation__seed2.json": "f518c5d4787256f35e48cd9ed426e884df55fb32dd5b28d694f0c663e57c2b1f",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseA/fungal_expression/fungal_expression__unimodal-rna__lambda0.0__ch100__equation__seed0.json": "d640b384e14260c266122e099f4ec439d25119ce965832742f9326aed734f11a",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseA/fungal_expression/fungal_expression__unimodal-rna__lambda0.0__ch100__equation__seed1.json": "9cabcb9e37d57d01d8cfa6847817e403e307dea757c0e7449446badee48e07ae",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseA/fungal_expression/fungal_expression__unimodal-rna__lambda0.0__ch100__equation__seed2.json": "b435046e3392e2b4322966a1149b8794c1029885596975b19b7576aa3556d1cd",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseB/fungal_expression/mrnafm/fungal_expression__unimodal-rna__lambda0.0__ch100__equation__seed0.json": "bb617802e5c7828f29de77195680ede7b84533cb3a4c5f6e353b5230eaa9ad68",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseB/fungal_expression/mrnafm/fungal_expression__unimodal-rna__lambda0.0__ch100__equation__seed1.json": "99c405f8cba66867df2d800cdf484f4e92f54ccde38e8fa99119257b09f8e94f",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseB/fungal_expression/mrnafm/fungal_expression__unimodal-rna__lambda0.0__ch100__equation__seed2.json": "5008f996f687cab147df0267911b7d3876454427943b17bdc31802c42b6540b6"
+      },
+      "scores": {
+        "ernierna": [
+          0.8471957312199125,
+          0.8545337676874718,
+          0.8450167410724965
+        ],
+        "mil": [
+          0.8234431236518945,
+          0.8176216413854324,
+          0.8220978760807981
+        ],
+        "concat": [
+          0.8351658551927094,
+          0.828017765327666,
+          0.829017230088779
+        ],
+        "rnafm": [
+          0.72146715450067,
+          0.7140104863051984,
+          0.717554571443839
+        ],
+        "mrnafm": [
+          0.8521683023494252,
+          0.8501972195877584,
+          0.8505922058879447
+        ]
+      },
+      "audit": {
+        "rows": 430,
+        "sequences": 430,
+        "shared_with_train": 0,
+        "unseen_rows": 430,
+        "unseen_sequences": 430
+      },
+      "full": [
+        {
+          "comparison": "mil - ernierna",
+          "difference": -0.02786119962058542,
+          "ci_low": -0.05520755086737573,
+          "ci_high": -0.0023583202285397567,
+          "first_wins": 0.0145,
+          "rows": 430,
+          "groups": 430,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "concat - ernierna",
+          "difference": -0.018181796456908983,
+          "ci_low": -0.041088109893158566,
+          "ci_high": 0.003909655601072878,
+          "first_wins": 0.059,
+          "rows": 430,
+          "groups": 430,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "concat - mil",
+          "difference": 0.009679403163676437,
+          "ci_low": -0.0004992849526151421,
+          "ci_high": 0.020692330840820283,
+          "first_wins": 0.9685,
+          "rows": 430,
+          "groups": 430,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "ernierna - rnafm",
+          "difference": 0.13123800924339113,
+          "ci_low": 0.09343286191486355,
+          "ci_high": 0.174577685354565,
+          "first_wins": 1.0,
+          "rows": 430,
+          "groups": 430,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "ernierna - mrnafm",
+          "difference": -0.002070495948415796,
+          "ci_low": -0.02656689824626073,
+          "ci_high": 0.02376371334250923,
+          "first_wins": 0.4595,
+          "rows": 430,
+          "groups": 430,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "concat - mrnafm",
+          "difference": -0.02025229240532478,
+          "ci_low": -0.04668277018167014,
+          "ci_high": 0.004706048022141602,
+          "first_wins": 0.057,
+          "rows": 430,
+          "groups": 430,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "mil - mrnafm",
+          "difference": -0.029931695569001215,
+          "ci_low": -0.059143721756307825,
+          "ci_high": -0.003567842256263899,
+          "first_wins": 0.0125,
+          "rows": 430,
+          "groups": 430,
+          "valid_draws": 2000
+        }
+      ]
+    },
+    "ecoli_proteins": {
+      "task": "classification",
+      "sources": {
+        "Code/stage4/results/newton_ecoli_ernie/outputs/ecoli_ernie_singles/phaseB/ecoli_proteins/ernierna/ecoli_proteins__unimodal-rna__lambda0.0__ch100__equation__seed0.json": "ef7d916137c9383e86bbebc04847f5174755057ec50a598c6e418e07d2b547df",
+        "Code/stage4/results/newton_ecoli_ernie/outputs/ecoli_ernie_singles/phaseB/ecoli_proteins/ernierna/ecoli_proteins__unimodal-rna__lambda0.0__ch100__equation__seed1.json": "16e0ca6a8d870e9ddc122c3beaeffdc9cefe82f807717489e8c0de2c3ebbdde4",
+        "Code/stage4/results/newton_ecoli_ernie/outputs/ecoli_ernie_singles/phaseB/ecoli_proteins/ernierna/ecoli_proteins__unimodal-rna__lambda0.0__ch100__equation__seed2.json": "4805ebc9d771a128850dec4e6f1f2da2e841a86811290db0107c5a0fbceaa3e4",
+        "Code/stage4/results/newton_ecoli_ernie/outputs/ecoli_ernie/phaseB/ecoli_proteins/ernierna/ecoli_proteins__mil__lambda0.01__ch100__equation__seed0.json": "bdcb5f9c5ac6e19751f72b860bb895dfd223d9a1fe56507cbd0863d1ca6c3a96",
+        "Code/stage4/results/newton_ecoli_ernie/outputs/ecoli_ernie/phaseB/ecoli_proteins/ernierna/ecoli_proteins__mil__lambda0.01__ch100__equation__seed1.json": "8939ab335470e47e842f340809a969837c1eb4e390eb6a320d19f6f52f1c40b4",
+        "Code/stage4/results/newton_ecoli_ernie/outputs/ecoli_ernie/phaseB/ecoli_proteins/ernierna/ecoli_proteins__mil__lambda0.01__ch100__equation__seed2.json": "5840810dc4b15e4592c8005cbe60e092556e22f60183504eb9a263fe920639b2",
+        "Code/stage4/results/newton_ecoli_ernie/outputs/ecoli_ernie/phaseB/ecoli_proteins/ernierna/ecoli_proteins__concat__lambda0.0__ch100__equation__seed0.json": "a01f7b165ebe9d49c9a6db9ef87c6cd6f176389408d78d673305fa4e647716d7",
+        "Code/stage4/results/newton_ecoli_ernie/outputs/ecoli_ernie/phaseB/ecoli_proteins/ernierna/ecoli_proteins__concat__lambda0.0__ch100__equation__seed1.json": "92492acdb68cc43db94f5733a53d165ea6c4f0b3c727c2ba6d779910bbb9fbc3",
+        "Code/stage4/results/newton_ecoli_ernie/outputs/ecoli_ernie/phaseB/ecoli_proteins/ernierna/ecoli_proteins__concat__lambda0.0__ch100__equation__seed2.json": "6fe0ad0ff07e8d962e469e655119cb588c39f7e23c597ae9b48c0267c85ee8ca",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseA/ecoli_proteins/ecoli_proteins__unimodal-rna__lambda0.0__ch100__equation__seed0.json": "59d2b1a2bf550e9fc84cc743ed523ae3ae3db9b6b614008f34ef085434080d3a",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseA/ecoli_proteins/ecoli_proteins__unimodal-rna__lambda0.0__ch100__equation__seed1.json": "2ff0199c9c334faf67cec94328d633a60edc17e0b5fb6a37f0aa71bcc13076c3",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseA/ecoli_proteins/ecoli_proteins__unimodal-rna__lambda0.0__ch100__equation__seed2.json": "ee3f4e3788665be044d18fc32faffabd6046058cbe36d20f02099039538065dd",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseB/ecoli_proteins/mrnafm/ecoli_proteins__unimodal-rna__lambda0.0__ch100__equation__seed0.json": "788959e7d04082f3a6ceccabc2b48848742529b2b54b4286376e5a35610a6d86",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseB/ecoli_proteins/mrnafm/ecoli_proteins__unimodal-rna__lambda0.0__ch100__equation__seed1.json": "923f29e26a8cfbd8e113949c04bfb47e382075d8515add35172ac695dc5e332f",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseB/ecoli_proteins/mrnafm/ecoli_proteins__unimodal-rna__lambda0.0__ch100__equation__seed2.json": "fb105c0649aa72289f8c37605cb793340a370da952915bf9b6d358f16523a5ad"
+      },
+      "scores": {
+        "ernierna": [
+          0.5196629213483146,
+          0.5294943820224719,
+          0.523876404494382
+        ],
+        "mil": [
+          0.5491573033707865,
+          0.5491573033707865,
+          0.5646067415730337
+        ],
+        "concat": [
+          0.5800561797752809,
+          0.5617977528089888,
+          0.5842696629213483
+        ],
+        "rnafm": [
+          0.5098314606741573,
+          0.5056179775280899,
+          0.4845505617977528
+        ],
+        "mrnafm": [
+          0.5912921348314607,
+          0.5997191011235955,
+          0.5561797752808989
+        ]
+      },
+      "audit": {
+        "rows": 712,
+        "sequences": 712,
+        "shared_with_train": 0,
+        "unseen_rows": 712,
+        "unseen_sequences": 712
+      },
+      "full": [
+        {
+          "comparison": "mil - ernierna",
+          "difference": 0.029962546816479474,
+          "ci_low": -0.004681647940074862,
+          "ci_high": 0.06367041198501877,
+          "first_wins": 0.9525,
+          "rows": 712,
+          "groups": 712,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "concat - ernierna",
+          "difference": 0.051029962546816576,
+          "ci_low": 0.02433286516853928,
+          "ci_high": 0.07913155430711609,
+          "first_wins": 1.0,
+          "rows": 712,
+          "groups": 712,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "concat - mil",
+          "difference": 0.021067415730337102,
+          "ci_low": -0.0056296816479400845,
+          "ci_high": 0.046816479400748956,
+          "first_wins": 0.9475,
+          "rows": 712,
+          "groups": 712,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "ernierna - rnafm",
+          "difference": 0.02434456928838946,
+          "ci_low": -0.0074906367041198685,
+          "ci_high": 0.054775280898876455,
+          "first_wins": 0.932,
+          "rows": 712,
+          "groups": 712,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "ernierna - mrnafm",
+          "difference": -0.05805243445692898,
+          "ci_low": -0.08941947565543074,
+          "ci_high": -0.0294943820224719,
+          "first_wins": 0.0,
+          "rows": 712,
+          "groups": 712,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "concat - mrnafm",
+          "difference": -0.0070224719101124045,
+          "ci_low": -0.037921348314606584,
+          "ci_high": 0.023408239700374422,
+          "first_wins": 0.3215,
+          "rows": 712,
+          "groups": 712,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "mil - mrnafm",
+          "difference": -0.028089887640449507,
+          "ci_low": -0.0632022471910112,
+          "ci_high": 0.0070224719101124045,
+          "first_wins": 0.055,
+          "rows": 712,
+          "groups": 712,
+          "valid_draws": 2000
+        }
+      ]
+    },
+    "mrna_stability": {
+      "task": "regression",
+      "sources": {
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/mrna_stability/ernierna/mrna_stability__unimodal-rna__lambda0.0__ch100__equation__seed0.json": "4c419eaba7041958084117b9c41eb33c5d5f6cec2923d5529b445a2bf58c1220",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/mrna_stability/ernierna/mrna_stability__unimodal-rna__lambda0.0__ch100__equation__seed1.json": "daf9405301fe4fa50c840a1267d14c02e67d40d418aa73ba65b65aa9d60876fb",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/mrna_stability/ernierna/mrna_stability__unimodal-rna__lambda0.0__ch100__equation__seed2.json": "0fe25eab288bf27dc78ddad0d206ed28fb258232c7fab9612fb024342069fdec",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/mrna_stability/ernierna/mrna_stability__mil__lambda0.01__ch100__equation__seed0.json": "f46e2b2b6923dda27cdf261e33f4dc57bdc38a82f2f615b06b202454943b4b50",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/mrna_stability/ernierna/mrna_stability__mil__lambda0.01__ch100__equation__seed1.json": "6f77509677ea0d910aea72f39f65b0f050b7f721117deb6fd1cae42e9f17eab8",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/mrna_stability/ernierna/mrna_stability__mil__lambda0.01__ch100__equation__seed2.json": "88daf3ebec9370c77f7a905e5a2524e5ff1457ec8a524db69b8a24125f73e259",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/mrna_stability/ernierna/mrna_stability__concat__lambda0.0__ch100__equation__seed0.json": "c9656a81d81213fccebc277f5a722d0bb92aa0fe62ca8081cfb9d0bed7c1ffa7",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/mrna_stability/ernierna/mrna_stability__concat__lambda0.0__ch100__equation__seed1.json": "acb080653d80e2e25d4956eaab91fc7bd662c5091119cb10eabd2b94b5f80900",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/mrna_stability/ernierna/mrna_stability__concat__lambda0.0__ch100__equation__seed2.json": "8ba8c5720cea5114c2318c4a384165af8e2c2cbafe61be82d6af83b556c4b8c1",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseA/mrna_stability/mrna_stability__unimodal-rna__lambda0.0__ch100__equation__seed0.json": "40d328bd20cb44fda4433c4dff8337bc6bf49f6d6bea513b62c791740609ba00",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseA/mrna_stability/mrna_stability__unimodal-rna__lambda0.0__ch100__equation__seed1.json": "9268ae896dee910c214f729589a0d5469604247559581f33d67187bf141b373a",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseA/mrna_stability/mrna_stability__unimodal-rna__lambda0.0__ch100__equation__seed2.json": "054e46de396eaf2d4f4da52536eb8744f831f8944701d8f9d64159bc4c423048",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseB/mrna_stability/mrnafm/mrna_stability__unimodal-rna__lambda0.0__ch100__equation__seed0.json": "a30d0a97a520a609aff32c99a850aff11db4ba62b105ab8b03a01b345988563b",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseB/mrna_stability/mrnafm/mrna_stability__unimodal-rna__lambda0.0__ch100__equation__seed1.json": "4c26fa017d73b8008b5e4649a9ff4374c6a973c0e12e309b2c320f9f52405411",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseB/mrna_stability/mrnafm/mrna_stability__unimodal-rna__lambda0.0__ch100__equation__seed2.json": "a0f528742717be678af9045cd5bc0f23e5db5cc5117f8530fec7448d2bbe5d61"
+      },
+      "scores": {
+        "ernierna": [
+          0.5582635238927296,
+          0.5589979487385125,
+          0.5625954230029838
+        ],
+        "mil": [
+          0.5511163709687034,
+          0.5564785225632701,
+          0.555972271492314
+        ],
+        "concat": [
+          0.5620948645554835,
+          0.5623247999543142,
+          0.5580677748625411
+        ],
+        "rnafm": [
+          0.5578693654672424,
+          0.5475484075934306,
+          0.5512383121844872
+        ],
+        "mrnafm": [
+          0.565594191378858,
+          0.5673918983542411,
+          0.5658391892496873
+        ]
+      },
+      "audit": {
+        "rows": 3579,
+        "sequences": 3021,
+        "shared_with_train": 1938,
+        "unseen_rows": 1018,
+        "unseen_sequences": 985
+      },
+      "full": [
+        {
+          "comparison": "mil - ernierna",
+          "difference": -0.005429910203312738,
+          "ci_low": -0.016174133717738376,
+          "ci_high": 0.005643468354774876,
+          "first_wins": 0.168,
+          "rows": 3579,
+          "groups": 3021,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "concat - ernierna",
+          "difference": 0.0008768479127043705,
+          "ci_low": -0.008830678831343372,
+          "ci_high": 0.01052807777682671,
+          "first_wins": 0.589,
+          "rows": 3579,
+          "groups": 3021,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "concat - mil",
+          "difference": 0.006306758116017108,
+          "ci_low": -0.0009027227916321377,
+          "ci_high": 0.013643628660226758,
+          "first_wins": 0.9525,
+          "rows": 3579,
+          "groups": 3021,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "ernierna - rnafm",
+          "difference": 0.007733603463021876,
+          "ci_low": -0.001493686562235852,
+          "ci_high": 0.016823639709404377,
+          "first_wins": 0.9465,
+          "rows": 3579,
+          "groups": 3021,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "ernierna - mrnafm",
+          "difference": -0.006322794449520219,
+          "ci_low": -0.0177890308534785,
+          "ci_high": 0.0044702902178228405,
+          "first_wins": 0.1295,
+          "rows": 3579,
+          "groups": 3021,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "concat - mrnafm",
+          "difference": -0.005445946536815849,
+          "ci_low": -0.015380193604351968,
+          "ci_high": 0.005214089103931156,
+          "first_wins": 0.143,
+          "rows": 3579,
+          "groups": 3021,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "mil - mrnafm",
+          "difference": -0.011752704652832957,
+          "ci_low": -0.022091867121893424,
+          "ci_high": -0.00045377412696825475,
+          "first_wins": 0.017,
+          "rows": 3579,
+          "groups": 3021,
+          "valid_draws": 2000
+        }
+      ],
+      "unseen_in_train_and_validation": [
+        {
+          "comparison": "mil - ernierna",
+          "difference": 0.0011471565805438177,
+          "ci_low": -0.03794856812560276,
+          "ci_high": 0.04329014907923712,
+          "first_wins": 0.534,
+          "rows": 1018,
+          "groups": 985,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "concat - ernierna",
+          "difference": -0.002780372814181309,
+          "ci_low": -0.03678349304956358,
+          "ci_high": 0.03127496266870819,
+          "first_wins": 0.4295,
+          "rows": 1018,
+          "groups": 985,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "concat - mil",
+          "difference": -0.003927529394725127,
+          "ci_low": -0.031473522862288175,
+          "ci_high": 0.020816676884462895,
+          "first_wins": 0.372,
+          "rows": 1018,
+          "groups": 985,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "ernierna - rnafm",
+          "difference": 0.040954181395629286,
+          "ci_low": 0.007826890666651641,
+          "ci_high": 0.07635715650288175,
+          "first_wins": 0.9925,
+          "rows": 1018,
+          "groups": 985,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "ernierna - mrnafm",
+          "difference": -0.02750935775522384,
+          "ci_low": -0.06798311631053941,
+          "ci_high": 0.011367098751961601,
+          "first_wins": 0.095,
+          "rows": 1018,
+          "groups": 985,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "concat - mrnafm",
+          "difference": -0.03028973056940515,
+          "ci_low": -0.06715402902765322,
+          "ci_high": 0.00587730583654835,
+          "first_wins": 0.053,
+          "rows": 1018,
+          "groups": 985,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "mil - mrnafm",
+          "difference": -0.026362201174680022,
+          "ci_low": -0.06221211010160189,
+          "ci_high": 0.012243290542764296,
+          "first_wins": 0.086,
+          "rows": 1018,
+          "groups": 985,
+          "valid_draws": 2000
+        }
+      ]
+    },
+    "cov_vac_degradation": {
+      "task": "regression",
+      "sources": {
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/cov_vac_degradation/ernierna/cov_vac_degradation__unimodal-rna__lambda0.0__ch100__equation__seed0.json": "3e3435221ad5863790f15467bb4cfa0b61b528d45b6c9b2e12a100dfbe489080",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/cov_vac_degradation/ernierna/cov_vac_degradation__unimodal-rna__lambda0.0__ch100__equation__seed1.json": "9decd44fb050a04e8709258b20342fc0ea036e8bb900fc92e25048e13786e927",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/cov_vac_degradation/ernierna/cov_vac_degradation__unimodal-rna__lambda0.0__ch100__equation__seed2.json": "6f5f3ab4a2d5830c4618cc3c0de2a14076c7f148329dc143367351e27689acf8",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/cov_vac_degradation/ernierna/cov_vac_degradation__mil__lambda0.01__ch100__equation__seed0.json": "a308dcbf007f2c1bbf62910bef0857e09633b3d05c5fae230873d9e98cf0a8a0",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/cov_vac_degradation/ernierna/cov_vac_degradation__mil__lambda0.01__ch100__equation__seed1.json": "18a3afcbc4f3f18023f3376cf74db0bc1c32e0b8f6dc8e88471789a39fc68595",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/cov_vac_degradation/ernierna/cov_vac_degradation__mil__lambda0.01__ch100__equation__seed2.json": "59ff59bb8a6bb475dfd1ec6fdc06102f89e9fb7f3f1db7920a1fc058800df4f1",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/cov_vac_degradation/ernierna/cov_vac_degradation__concat__lambda0.0__ch100__equation__seed0.json": "306b3ac0b42b4ee97f65766078e2525cc290b21e6175666c42b6c43db5736b84",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/cov_vac_degradation/ernierna/cov_vac_degradation__concat__lambda0.0__ch100__equation__seed1.json": "bc9eaf168386c91e4f70999619caf3e3295d473b0a1612b7823ca7ee578e5ce8",
+        "Code/stage4/results/newton_rna_encoder_swaps/outputs/rna_encoder_swaps/phaseB/cov_vac_degradation/ernierna/cov_vac_degradation__concat__lambda0.0__ch100__equation__seed2.json": "e1f40a4b3bc9e479ed8b1d08349c57ffdd141a483c44402a5584ecfd4ea0b945",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseA/cov_vac_degradation/cov_vac_degradation__unimodal-rna__lambda0.0__ch100__equation__seed0.json": "bc650058a908d9bf4e7ea3df16e2818044bdeb9bb86b54704295bdffc080ec90",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseA/cov_vac_degradation/cov_vac_degradation__unimodal-rna__lambda0.0__ch100__equation__seed1.json": "fff431b3553b274f2c22006704c8c03be1787d44c6b697b59e6bd9954fed4d2e",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseA/cov_vac_degradation/cov_vac_degradation__unimodal-rna__lambda0.0__ch100__equation__seed2.json": "4733e2103cf3d7c88c2662c5b1aca2631e0f098ee915066078bf45818e1b4b3a",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseB/cov_vac_degradation/mrnafm/cov_vac_degradation__unimodal-rna__lambda0.0__ch100__equation__seed0.json": "75b82e5ad14dfe1e3e56dcf92c1264e29e1c473b589f45fd40f415312638b755",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseB/cov_vac_degradation/mrnafm/cov_vac_degradation__unimodal-rna__lambda0.0__ch100__equation__seed1.json": "392ae382d3223b5c2a68949b0310b9c4014d9e6ede7f2f624aecbf40ce98ce83",
+        "Code/stage4/results/newton_h100_seeds012/outputs/phaseB/cov_vac_degradation/mrnafm/cov_vac_degradation__unimodal-rna__lambda0.0__ch100__equation__seed2.json": "c9fb5660d62489d243e3d366d8dd6fedb8761230ad326a51fc06d1f47b88ce83"
+      },
+      "scores": {
+        "ernierna": [
+          0.852860142875893,
+          0.8587101794386213,
+          0.8515517596984981
+        ],
+        "mil": [
+          0.8097247482796766,
+          0.8207918174488591,
+          0.8221902011887573
+        ],
+        "concat": [
+          0.8361539759623496,
+          0.8382489265557909,
+          0.8157142857142856
+        ],
+        "rnafm": [
+          0.8377745485909287,
+          0.83201413758836,
+          0.8422142013387582
+        ],
+        "mrnafm": [
+          0.8023364521028256,
+          0.8149325933287083,
+          0.8179952374702342
+        ]
+      },
+      "audit": {
+        "rows": 400,
+        "sequences": 400,
+        "shared_with_train": 0,
+        "unseen_rows": 400,
+        "unseen_sequences": 400
+      },
+      "full": [
+        {
+          "comparison": "mil - ernierna",
+          "difference": -0.03680510503190648,
+          "ci_low": -0.05765895244946601,
+          "ci_high": -0.01656084072100201,
+          "first_wins": 0.0,
+          "rows": 400,
+          "groups": 400,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "concat - ernierna",
+          "difference": -0.024334964593528796,
+          "ci_low": -0.0437738833644775,
+          "ci_high": -0.0035592370336460597,
+          "first_wins": 0.0085,
+          "rows": 400,
+          "groups": 400,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "concat - mil",
+          "difference": 0.012470140438377686,
+          "ci_low": 0.0005229701032119949,
+          "ci_high": 0.025165879017888148,
+          "first_wins": 0.979,
+          "rows": 400,
+          "groups": 400,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "ernierna - rnafm",
+          "difference": 0.01703973149832183,
+          "ci_low": -0.007969438874068865,
+          "ci_high": 0.0426265225173986,
+          "first_wins": 0.9145,
+          "rows": 400,
+          "groups": 400,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "ernierna - mrnafm",
+          "difference": 0.0426192663704148,
+          "ci_low": 0.01264678137458817,
+          "ci_high": 0.07439934185444914,
+          "first_wins": 0.9965,
+          "rows": 400,
+          "groups": 400,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "concat - mrnafm",
+          "difference": 0.018284301776886003,
+          "ci_low": -0.009801028744186455,
+          "ci_high": 0.05051059301410589,
+          "first_wins": 0.899,
+          "rows": 400,
+          "groups": 400,
+          "valid_draws": 2000
+        },
+        {
+          "comparison": "mil - mrnafm",
+          "difference": 0.005814161338508317,
+          "ci_low": -0.026602245199807438,
+          "ci_high": 0.04103764611866833,
+          "first_wins": 0.6305,
+          "rows": 400,
+          "groups": 400,
+          "valid_draws": 2000
+        }
+      ]
+    }
+  }
+}

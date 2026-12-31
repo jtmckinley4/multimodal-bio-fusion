@@ -1,5 +1,15 @@
 # Fusion variants on Newton
 
+## Residual feature gates
+
+Prepare with `python -B execution/arcc/prepare.py fusion_variants --workspace residual-feature-gates --destination "../ARCC Residual Feature Gates"`. Upload only its contents to `execution/residual-feature-gates/`. From there check `python3 -B newton_layout.py` and `python -B run_fusion_variants.py --verify-only` in the project environment. Use the allocated input check below with the coding cache printed by the layout helper. Create `results/residual-feature-gates/logs/` under the project root before submitting. The central launcher requires explicit gate, benchmark and seed for training. Serialize variants within a benchmark and seed because they share a lock. The older batch plans and other submission helpers below belong to standalone packages.
+
+The [Stage 4 notebook](../../../Code/stage4/residual_feature_gates.ipynb) prints an explicit benchmark, seed and `--residual-gate` argument for the existing launcher. Select one of `masked_concat`, `gelu`, `mgelu`, `context_mgelu`, `spline`, `sigmoid`, `bounded_mgelu`, `bounded_context_mgelu`, `pdf_mgelu` or `centered_mgelu`. Use the prepared workspace and the same verified inputs as the fusion variants below. The default array does not include this panel.
+
+The team follow-up uses `--residual-gate mean_centered_context_mgelu` with the same benchmark and seeds as `context_mgelu`. Keep its `router-centering/` subdirectory inside the benchmark directory when transferring results. It has a separate source manifest. The original six-model schedule stays unchanged.
+
+Keep each benchmark's result JSON and best weights together under `outputs/residual-feature-gates/<benchmark>` or the corresponding centralized results root. Copy that benchmark directory to `Code/stage4/results/residual-feature-gates/` for analysis. The notebook uses the [supplied implementation](../../../docs/planning/MGELU_visualization-final.zip) with package imports adapted. The new GELU model retains all channels and has a different fit key from `gelu_gate`.
+
 ## Table 49 projection widths
 
 Mina asked whether projecting each stream to 128 features before concatenation limits prediction. [Table 49 of the short December 9 draft](../../../docs/manuscript/overleaf_short_2026-12-09.pdf#page=60) also appears as [Table 69 of the full draft](../../../docs/manuscript/overleaf_indepth_2026-12-09.pdf#page=132). This is [Gantt and Details task 59](../../../docs/planning/Research_Project_Plan_Gantt.xlsx).

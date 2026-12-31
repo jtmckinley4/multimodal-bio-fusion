@@ -49,6 +49,7 @@ RECIPES = {
 
 
 WORKSPACES = {
+    "residual-feature-gates": ("fusion_variants", "full"),
     "encoder-swaps": ("encoder_swaps", "full"),
     "rna-encoder-swaps": ("encoder_swaps", "rna_encoder_swaps"),
     "ecoli-rna-extension": ("encoder_swaps", "ecoli_ernie"),
@@ -66,6 +67,12 @@ def central_plan(plan, workspace, generated):
     """Render only launcher files. Keep the template digest alongside the upload digest."""
     root = Path(plan["source_root"])
     files = [dict(item) for item in plan["files"]]
+    if workspace == "residual-feature-gates":
+        files = [f for f in files if f["destination"] not in
+                 ("submit_projection_widths.sbatch", "submit_mamba_sweep.sbatch")]
+        plan = dict(plan, fits_per_batch=1, selection="explicit --residual-gate, --benchmark and --seed")
+        plan.pop("projection_widths")
+        plan.pop("designs")
     fusion = WORKSPACES[workspace][0] == "fusion_studies"
     if workspace == "fungal-gates":
         files.append(dict(source="execution/arcc/fusion_studies/fungal_gates.sh",
@@ -81,6 +88,8 @@ def central_plan(plan, workspace, generated):
         original = hashlib.sha256(data).hexdigest()
         if original != item.get("sha256" if fusion else "source_sha256", original):
             raise ValueError("Launcher changed during preparation")
+        if workspace == "residual-feature-gates":
+            data = data.replace(b"--job-name=fusion-variants", b"--job-name=residual-gates")
         payload = (batch_script(data, workspace) if ".sbatch" in name
                    else data.replace(b"\r\n", b"\n"))
         target = generated / item["source"]
@@ -183,6 +192,9 @@ def publish(options, experiment, plan, generated):
     if "newton_workspace" in plan:
         target = plan["newton_workspace"]
         report["newton_workspace"] = target
+        if target == "residual-feature-gates":
+            report["packaged"] = ["Nine residual gates, masked concatenation, the shared trainer, "
+                                  "four benchmark CSVs and one explicit-fit launcher. No embeddings or fits."]
         report["newton_needs"] = [
             f"From execution/{target}/ verify {result_directory(target).as_posix()}/logs/ under the project root.",
             "Use the paths printed by newton_layout.py. Preserve existing input and result directories.",

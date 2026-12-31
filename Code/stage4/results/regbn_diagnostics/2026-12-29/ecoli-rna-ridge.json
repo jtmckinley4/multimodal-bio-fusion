@@ -1,0 +1,370 @@
+{
+ "alphas": [
+  0.001,
+  0.1,
+  10.0,
+  1000.0,
+  100000.0
+ ],
+ "fold_seed": 42,
+ "draws": 2000,
+ "seed": 42,
+ "detail": [
+  {
+   "Stream": "D",
+   "Model": "R2",
+   "Seed": 0,
+   "R² before": 0.5772742510063922,
+   "R² after": 0.5829921629411423,
+   "ΔR²": 0.005717911934750131,
+   "Before error / original variance": 0.4227257489936077,
+   "After error / original variance": 0.4300768840576579,
+   "Penalties before": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ],
+   "Penalties after": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ]
+  },
+  {
+   "Stream": "D",
+   "Model": "R2",
+   "Seed": 1,
+   "R² before": 0.5772742510063922,
+   "R² after": 0.5829921374551149,
+   "ΔR²": 0.005717886448722731,
+   "Before error / original variance": 0.4227257489936077,
+   "After error / original variance": 0.4300768943117828,
+   "Penalties before": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ],
+   "Penalties after": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ]
+  },
+  {
+   "Stream": "D",
+   "Model": "R2",
+   "Seed": 2,
+   "R² before": 0.5772742510063922,
+   "R² after": 0.5542263602779706,
+   "ΔR²": -0.023047890728421616,
+   "Before error / original variance": 0.4227257489936077,
+   "After error / original variance": 0.4329344407168585,
+   "Penalties before": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ],
+   "Penalties after": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ]
+  },
+  {
+   "Stream": "D",
+   "Model": "R3",
+   "Seed": 0,
+   "R² before": 0.5772742510063922,
+   "R² after": 0.5772800219301479,
+   "ΔR²": 5.770923755754609e-06,
+   "Before error / original variance": 0.4227257489936077,
+   "After error / original variance": 0.42272478885418563,
+   "Penalties before": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ],
+   "Penalties after": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ]
+  },
+  {
+   "Stream": "D",
+   "Model": "R3",
+   "Seed": 1,
+   "R² before": 0.5772742510063922,
+   "R² after": 0.5772758265003255,
+   "ΔR²": 1.5754939333145757e-06,
+   "Before error / original variance": 0.4227257489936077,
+   "After error / original variance": 0.4227248850743089,
+   "Penalties before": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ],
+   "Penalties after": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ]
+  },
+  {
+   "Stream": "D",
+   "Model": "R3",
+   "Seed": 2,
+   "R² before": 0.5772742510063922,
+   "R² after": 0.5772724668188394,
+   "ΔR²": -1.7841875528112894e-06,
+   "Before error / original variance": 0.4227257489936077,
+   "After error / original variance": 0.4227254740631399,
+   "Penalties before": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ],
+   "Penalties after": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ]
+  },
+  {
+   "Stream": "P",
+   "Model": "R2",
+   "Seed": 0,
+   "R² before": 0.4020608995723165,
+   "R² after": 0.3932344667322566,
+   "ΔR²": -0.008826432840059906,
+   "Before error / original variance": 0.5979391004276835,
+   "After error / original variance": 0.6243201592910688,
+   "Penalties before": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ],
+   "Penalties after": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ]
+  },
+  {
+   "Stream": "P",
+   "Model": "R2",
+   "Seed": 1,
+   "R² before": 0.4020608995723165,
+   "R² after": 0.3932344864842463,
+   "ΔR²": -0.008826413088070195,
+   "Before error / original variance": 0.5979391004276835,
+   "After error / original variance": 0.6243201996681281,
+   "Penalties before": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ],
+   "Penalties after": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ]
+  },
+  {
+   "Stream": "P",
+   "Model": "R2",
+   "Seed": 2,
+   "R² before": 0.4020608995723165,
+   "R² after": 0.44723511160170193,
+   "ΔR²": 0.04517421202938543,
+   "Before error / original variance": 0.5979391004276835,
+   "After error / original variance": 0.6156138069010992,
+   "Penalties before": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ],
+   "Penalties after": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ]
+  },
+  {
+   "Stream": "P",
+   "Model": "R3",
+   "Seed": 0,
+   "R² before": 0.4020608995723165,
+   "R² after": 0.4020612686518438,
+   "ΔR²": 3.6907952727371907e-07,
+   "Before error / original variance": 0.5979391004276835,
+   "After error / original variance": 0.5979406542115191,
+   "Penalties before": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ],
+   "Penalties after": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ]
+  },
+  {
+   "Stream": "P",
+   "Model": "R3",
+   "Seed": 1,
+   "R² before": 0.4020608995723165,
+   "R² after": 0.4020644272573949,
+   "ΔR²": 3.527685078386078e-06,
+   "Before error / original variance": 0.5979391004276835,
+   "After error / original variance": 0.5979388170314317,
+   "Penalties before": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ],
+   "Penalties after": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ]
+  },
+  {
+   "Stream": "P",
+   "Model": "R3",
+   "Seed": 2,
+   "R² before": 0.4020608995723165,
+   "R² after": 0.4020692710555408,
+   "ΔR²": 8.371483224300924e-06,
+   "Before error / original variance": 0.5979391004276835,
+   "After error / original variance": 0.5979400773835045,
+   "Penalties before": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ],
+   "Penalties after": [
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0,
+    1000.0
+   ]
+  }
+ ],
+ "intervals": [
+  {
+   "Stream": "D",
+   "Comparison": "R2",
+   "Mean ΔR²": -0.0038706974483162515,
+   "Paired 95% interval": [
+    -0.01509458228605148,
+    0.007201280949393843
+   ],
+   "Groups": 728,
+   "Valid draws": 2000
+  },
+  {
+   "Stream": "D",
+   "Comparison": "R3",
+   "Mean ΔR²": 1.8540767120859651e-06,
+   "Paired 95% interval": [
+    1.1706625142058706e-06,
+    2.5926154997700037e-06
+   ],
+   "Groups": 728,
+   "Valid draws": 2000
+  },
+  {
+   "Stream": "D",
+   "Comparison": "R2 minus R3",
+   "Mean ΔR²": -0.0038725515250283373,
+   "Paired 95% interval": [
+    -0.015096309515592508,
+    0.00719883566585585
+   ],
+   "Groups": 728,
+   "Valid draws": 2000
+  },
+  {
+   "Stream": "P",
+   "Comparison": "R2",
+   "Mean ΔR²": 0.009173788700418442,
+   "Paired 95% interval": [
+    -0.000747202740011522,
+    0.019301002052994506
+   ],
+   "Groups": 728,
+   "Valid draws": 2000
+  },
+  {
+   "Stream": "P",
+   "Comparison": "R3",
+   "Mean ΔR²": 4.08941594332024e-06,
+   "Paired 95% interval": [
+    2.829070423182589e-06,
+    5.399088773916371e-06
+   ],
+   "Groups": 728,
+   "Valid draws": 2000
+  },
+  {
+   "Stream": "P",
+   "Comparison": "R2 minus R3",
+   "Mean ΔR²": 0.009169699284475122,
+   "Paired 95% interval": [
+    -0.0007521621440513492,
+    0.01929657303921312
+   ],
+   "Groups": 728,
+   "Valid draws": 2000
+  }
+ ]
+}

@@ -16,9 +16,9 @@ from tempfile import NamedTemporaryFile
 # Prepared launchers run beside the helper. Repository imports use the same source.
 if (Path(__file__).with_name("newton_layout.py").is_file()
         and str(Path(__file__).resolve().parent) in sys.path):
-    from newton_layout import output_lock, workspace_path
+    from newton_layout import activate, output_lock, workspace_path
 else:
-    from execution.arcc.newton_layout import output_lock, workspace_path
+    from execution.arcc.newton_layout import activate, output_lock, workspace_path
 
 
 WORKSPACE = Path(__file__).resolve().parent
@@ -107,7 +107,7 @@ def cache_root_for(root, value):
     cache_root = Path(value).expanduser().resolve()
     if not cache_root.is_dir():
         raise ValueError(f"Missing embedding cache root: {cache_root}")
-    for folder in (OUTPUTS, WIDTH_OUTPUTS, SWEEP_OUTPUTS):
+    for folder in (OUTPUTS, WIDTH_OUTPUTS, SWEEP_OUTPUTS, "outputs"):
         output = workspace_path(root, folder)
         if cache_root.is_relative_to(output) or output.is_relative_to(cache_root):
             raise ValueError("The embedding cache root overlaps the fit output folder.")
@@ -166,13 +166,25 @@ def train_job(root, args, snapshot_sha256, gpu, torch, streams, caches, verifica
     from shared_code.fusion import fusion_variants, run_identity, train  # noqa: F401 (registers the variants)
 
     config = train.TrainConfig(**SETTINGS, seed=args.seed)
-    if args.projection_widths:
+    if args.residual_gate:
+        from shared_code.fusion.residual_gates.panel import DESIGNS as gates, CENTERED, result_folder
+        if args.residual_gate not in gates:
+            raise ValueError(f"Choose one residual gate from {tuple(gates)}")
+        folder = ("outputs" if root.name == "residual-feature-gates"
+                                               and "ARCC_LAYOUT_ROOT" in os.environ
+                                               else "outputs/residual-feature-gates")
+        args.design = gates[args.residual_gate]
+        panel = (args.design,) if args.residual_gate == CENTERED else tuple(
+            design for name, design in gates.items() if name != CENTERED)
+    elif args.projection_widths:
         panel, folder = tuple(fusion_variants.PROJECTION_WIDTHS), WIDTH_OUTPUTS
     elif args.mamba_sweep:
         panel, folder = tuple(fusion_variants.MAMBA_SWEEP), SWEEP_OUTPUTS
     else:
         panel, folder = DESIGNS, OUTPUTS
     output = workspace_path(root, f"{folder}/{args.benchmark}")
+    if args.residual_gate:
+        output = result_folder(output, args.residual_gate)
     output.mkdir(parents=True, exist_ok=True)
     runtime = run_identity.producer_record(packages=("numpy", "pandas", "scipy", "torch"))
     evidence = {"schema": "fusion-variants-newton.run.v1", "benchmark": args.benchmark,
@@ -252,6 +264,7 @@ def main(argv=None):
     mode.add_argument("--batch", type=int, help="train the indexed row of batches.tsv, from 0")
     parser.add_argument("--benchmark", choices=tuple(BENCHMARKS))
     parser.add_argument("--seed", choices=SEEDS, type=int)
+    parser.add_argument("--residual-gate", help="One full-width gate or masked_concat, with benchmark and seed")
     parser.add_argument("--projection-widths", action="store_true",
                         help="Train only the Table 49 extensions at widths 512 and 600")
     parser.add_argument("--mamba-sweep", action="store_true",
@@ -274,6 +287,9 @@ def main(argv=None):
     if not args.verify_only and args.cache_root is None:
         parser.error("Supply --cache-root with the saved embeddings.")
     training = not (args.verify_only or args.verify_inputs)
+    if args.residual_gate is not None and (not args.residual_gate or not training or args.batch is not None
+                                          or args.design or args.projection_widths or args.mamba_sweep):
+        parser.error("--residual-gate requires a separate explicit benchmark and seed.")
     if args.projection_widths and (not training or args.design is not None):
         parser.error("--projection-widths requires training without --design.")
     if args.design is not None and (not training or args.batch is not None):
@@ -287,6 +303,10 @@ def main(argv=None):
         return
     if training and not os.environ.get("SLURM_JOB_ID"):
         raise RuntimeError("Training requires an allocated Slurm job.")
+    if training and json.loads((root / "source-snapshot.json").read_bytes()).get("newton_workspace") == "residual-feature-gates":
+        activate(root)
+        if not args.residual_gate:
+            parser.error("This workspace requires an explicit --residual-gate, --benchmark and --seed.")
     if args.batch is not None:
         args.benchmark, args.seed = batch_row(root, args.batch)
     cache_root = cache_root_for(root, args.cache_root)

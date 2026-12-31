@@ -1,0 +1,246 @@
+{
+ "changes": [
+  {
+   "Model": "R2",
+   "Seed": 0,
+   "Stream": "D",
+   "Selected epoch (1-based)": 16,
+   "Updates": 1520,
+   "Recent mean change": 1.952287577286386e-06,
+   "Recent RMS change": 1.9063264060114745e-06
+  },
+  {
+   "Model": "R2",
+   "Seed": 0,
+   "Stream": "P",
+   "Selected epoch (1-based)": 16,
+   "Updates": 1520,
+   "Recent mean change": 2.6383257458787123e-06,
+   "Recent RMS change": 2.5786065099305385e-06
+  },
+  {
+   "Model": "R3",
+   "Seed": 0,
+   "Stream": "D",
+   "Selected epoch (1-based)": 15,
+   "Updates": 1425,
+   "Recent mean change": 1.9044772585233264e-06,
+   "Recent RMS change": 1.902422700555855e-06
+  },
+  {
+   "Model": "R3",
+   "Seed": 0,
+   "Stream": "P",
+   "Selected epoch (1-based)": 15,
+   "Updates": 1425,
+   "Recent mean change": 2.578116464025214e-06,
+   "Recent RMS change": 2.57523489734014e-06
+  },
+  {
+   "Model": "R2",
+   "Seed": 1,
+   "Stream": "D",
+   "Selected epoch (1-based)": 15,
+   "Updates": 1425,
+   "Recent mean change": 1.9522880676916582e-06,
+   "Recent RMS change": 1.9063266958387481e-06
+  },
+  {
+   "Model": "R2",
+   "Seed": 1,
+   "Stream": "P",
+   "Selected epoch (1-based)": 15,
+   "Updates": 1425,
+   "Recent mean change": 2.6383266526549504e-06,
+   "Recent RMS change": 2.5786070532896957e-06
+  },
+  {
+   "Model": "R3",
+   "Seed": 1,
+   "Stream": "D",
+   "Selected epoch (1-based)": 28,
+   "Updates": 2660,
+   "Recent mean change": 1.8932446765132187e-06,
+   "Recent RMS change": 1.9055464039299504e-06
+  },
+  {
+   "Model": "R3",
+   "Seed": 1,
+   "Stream": "P",
+   "Selected epoch (1-based)": 28,
+   "Updates": 2660,
+   "Recent mean change": 2.5386734003532703e-06,
+   "Recent RMS change": 2.5755175388496105e-06
+  },
+  {
+   "Model": "R2",
+   "Seed": 2,
+   "Stream": "D",
+   "Selected epoch (1-based)": 47,
+   "Updates": 4465,
+   "Recent mean change": 1.901289175919331e-06,
+   "Recent RMS change": 1.9043303145790677e-06
+  },
+  {
+   "Model": "R2",
+   "Seed": 2,
+   "Stream": "P",
+   "Selected epoch (1-based)": 47,
+   "Updates": 4465,
+   "Recent mean change": 2.5685539230355213e-06,
+   "Recent RMS change": 2.5767800028624453e-06
+  },
+  {
+   "Model": "R3",
+   "Seed": 2,
+   "Stream": "D",
+   "Selected epoch (1-based)": 35,
+   "Updates": 3325,
+   "Recent mean change": 1.9197373108459416e-06,
+   "Recent RMS change": 1.905861752974403e-06
+  },
+  {
+   "Model": "R3",
+   "Seed": 2,
+   "Stream": "P",
+   "Selected epoch (1-based)": 35,
+   "Updates": 3325,
+   "Recent mean change": 2.5821357534625344e-06,
+   "Recent RMS change": 2.5776391046415966e-06
+  }
+ ],
+ "features": [
+  {
+   "Model": "R2",
+   "Seed": 0,
+   "Stream": "D",
+   "Rows": 728,
+   "Zero input norms": 0,
+   "Median relative change": 0.610814577777707,
+   "CKA before": 0.8018265760787856,
+   "CKA after": 0.6335412584637898,
+   "CKA change": -0.16828531761499577
+  },
+  {
+   "Model": "R2",
+   "Seed": 0,
+   "Stream": "P",
+   "Rows": 728,
+   "Zero input norms": 0,
+   "Median relative change": 0.8331250758423128,
+   "CKA before": 0.2953904255239499,
+   "CKA after": 0.19483819021160284,
+   "CKA change": -0.10055223531234705
+  },
+  {
+   "Model": "R3",
+   "Seed": 0,
+   "Stream": "D",
+   "Rows": 728,
+   "Zero input norms": 0,
+   "Median relative change": 0.0015554155853547906,
+   "CKA before": 0.8018265760787856,
+   "CKA after": 0.801829658306097,
+   "CKA change": 3.0822273113795262e-06
+  },
+  {
+   "Model": "R3",
+   "Seed": 0,
+   "Stream": "P",
+   "Rows": 728,
+   "Zero input norms": 0,
+   "Median relative change": 0.004191949222877702,
+   "CKA before": 0.2953904255239499,
+   "CKA after": 0.295378919824838,
+   "CKA change": -1.1505699111902246e-05
+  },
+  {
+   "Model": "R2",
+   "Seed": 1,
+   "Stream": "D",
+   "Rows": 728,
+   "Zero input norms": 0,
+   "Median relative change": 0.6108145375433727,
+   "CKA before": 0.8018265760787856,
+   "CKA after": 0.6335412856141974,
+   "CKA change": -0.16828529046458818
+  },
+  {
+   "Model": "R2",
+   "Seed": 1,
+   "Stream": "P",
+   "Rows": 728,
+   "Zero input norms": 0,
+   "Median relative change": 0.8331252192221965,
+   "CKA before": 0.2953904255239499,
+   "CKA after": 0.19483818522602633,
+   "CKA change": -0.10055224029792356
+  },
+  {
+   "Model": "R3",
+   "Seed": 1,
+   "Stream": "D",
+   "Rows": 728,
+   "Zero input norms": 0,
+   "Median relative change": 0.0019247282606635334,
+   "CKA before": 0.8018265760787856,
+   "CKA after": 0.8018266330986649,
+   "CKA change": 5.701987926265417e-08
+  },
+  {
+   "Model": "R3",
+   "Seed": 1,
+   "Stream": "P",
+   "Rows": 728,
+   "Zero input norms": 0,
+   "Median relative change": 0.0029133659358809537,
+   "CKA before": 0.2953904255239499,
+   "CKA after": 0.2953911299483539,
+   "CKA change": 7.044244040299574e-07
+  },
+  {
+   "Model": "R2",
+   "Seed": 2,
+   "Stream": "D",
+   "Rows": 728,
+   "Zero input norms": 0,
+   "Median relative change": 0.6205748457290695,
+   "CKA before": 0.8018265760787856,
+   "CKA after": 0.7435966055597537,
+   "CKA change": -0.05822997051903189
+  },
+  {
+   "Model": "R2",
+   "Seed": 2,
+   "Stream": "P",
+   "Rows": 728,
+   "Zero input norms": 0,
+   "Median relative change": 0.9456804026259101,
+   "CKA before": 0.2953904255239499,
+   "CKA after": 0.19941366738036828,
+   "CKA change": -0.09597675814358161
+  },
+  {
+   "Model": "R3",
+   "Seed": 2,
+   "Stream": "D",
+   "Rows": 728,
+   "Zero input norms": 0,
+   "Median relative change": 0.0015175381428265012,
+   "CKA before": 0.8018265760787856,
+   "CKA after": 0.8018287779411338,
+   "CKA change": 2.2018623482278343e-06
+  },
+  {
+   "Model": "R3",
+   "Seed": 2,
+   "Stream": "P",
+   "Rows": 728,
+   "Zero input norms": 0,
+   "Median relative change": 0.002876408642295416,
+   "CKA before": 0.2953904255239499,
+   "CKA after": 0.2953885552005872,
+   "CKA change": -1.8703233626848892e-06
+  }
+ ]
+}
