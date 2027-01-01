@@ -1,0 +1,68 @@
+[
+  {
+    "Batch": "Saved projection",
+    "Passes": 1,
+    "Mean Spearman": 0.3911981015891,
+    "SD": null,
+    "Min": 0.3911981015891,
+    "Max": 0.3911981015891,
+    "Mean absolute rank shift": 0.0,
+    "DNA cosine": 1.0,
+    "Protein cosine": 1.0
+  },
+  {
+    "Batch": "Final 12 alone",
+    "Passes": 1,
+    "Mean Spearman": 0.39119849578653,
+    "SD": null,
+    "Min": 0.39119849578653,
+    "Max": 0.39119849578653,
+    "Mean absolute rank shift": 0.00629831090753,
+    "DNA cosine": 0.99999999999971,
+    "Protein cosine": 0.99999999999946
+  },
+  {
+    "Batch": "Subtraction disabled",
+    "Passes": 1,
+    "Mean Spearman": 0.39259625951467,
+    "SD": null,
+    "Min": 0.39259625951467,
+    "Max": 0.39259625951467,
+    "Mean absolute rank shift": 76.81276839393072,
+    "DNA cosine": null,
+    "Protein cosine": null
+  },
+  {
+    "Batch": "One replaced",
+    "Passes": 12,
+    "Mean Spearman": 0.39074612734547,
+    "SD": 0.00094137284334,
+    "Min": 0.38925754914302,
+    "Max": 0.39218579718165,
+    "Mean absolute rank shift": 20.72659604924134,
+    "DNA cosine": 0.93705719701891,
+    "Protein cosine": 0.93242021026346
+  },
+  {
+    "Batch": "New 12",
+    "Passes": 24,
+    "Mean Spearman": 0.38815912352981,
+    "SD": 0.00251366347281,
+    "Min": 0.3833481139221,
+    "Max": 0.39232505699212,
+    "Mean absolute rank shift": 78.40879377803225,
+    "DNA cosine": 0.27155502485424,
+    "Protein cosine": 0.22568272252687
+  },
+  {
+    "Batch": "Same 12 plus 20",
+    "Passes": 24,
+    "Mean Spearman": 0.38975106762865,
+    "SD": 0.00155498060794,
+    "Min": 0.38653581804689,
+    "Max": 0.39222680976394,
+    "Mean absolute rank shift": 66.4450209943697,
+    "DNA cosine": 0.31134442846866,
+    "Protein cosine": 0.25967703038381
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "seed": 0,
+    "job": "1334821",
+    "receipt_sha256": "ed4df7fb5292e570f6ea9ec2e11596ccf9e1920ffaa4b3b812fb88ee83da0702",
+    "epochs_verified": 106,
+    "compute_seconds": 147764.2626526435,
+    "cohort": "70242a751961f3715bc5df221fbbae4d75b3acc74c68a24443483460d3f9ea6e"
+  },
+  {
+    "seed": 1,
+    "job": "1340767",
+    "receipt_sha256": "edb1fa6043d7a714fb1bb9fead763f3875df223c8f08bd467b1d6b3660093420",
+    "epochs_verified": 114,
+    "compute_seconds": 150013.09982929658,
+    "cohort": "70242a751961f3715bc5df221fbbae4d75b3acc74c68a24443483460d3f9ea6e"
+  },
+  {
+    "seed": 2,
+    "job": "1334822",
+    "receipt_sha256": "cc538a8d84024b55118043a8c0f3e39abfc923d60aef32332121759c27698006",
+    "epochs_verified": 119,
+    "compute_seconds": 161759.7965558339,
+    "cohort": "70242a751961f3715bc5df221fbbae4d75b3acc74c68a24443483460d3f9ea6e"
+  }
+]

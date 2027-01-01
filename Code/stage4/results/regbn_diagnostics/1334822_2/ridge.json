@@ -1,0 +1,360 @@
+{
+  "detail": [
+    {
+      "Stream": "D",
+      "Model": "R2",
+      "Seed": 0,
+      "R\u00b2 before": 0.46487100631267875,
+      "R\u00b2 after": 0.6599363094697952,
+      "\u0394R\u00b2": 0.19506530315711645,
+      "Before error / original variance": 0.5351289936873213,
+      "After error / original variance": 0.5652665758098951,
+      "Penalties before": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ],
+      "Penalties after": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ]
+    },
+    {
+      "Stream": "D",
+      "Model": "R2",
+      "Seed": 1,
+      "R\u00b2 before": 0.46487100631267875,
+      "R\u00b2 after": 0.6777098430471045,
+      "\u0394R\u00b2": 0.21283883673442572,
+      "Before error / original variance": 0.5351289936873213,
+      "After error / original variance": 0.5475318907156805,
+      "Penalties before": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ],
+      "Penalties after": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ]
+    },
+    {
+      "Stream": "D",
+      "Model": "R2",
+      "Seed": 2,
+      "R\u00b2 before": 0.46487100631267875,
+      "R\u00b2 after": 0.6777098430471045,
+      "\u0394R\u00b2": 0.21283883673442572,
+      "Before error / original variance": 0.5351289936873213,
+      "After error / original variance": 0.5475318907156805,
+      "Penalties before": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ],
+      "Penalties after": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ]
+    },
+    {
+      "Stream": "D",
+      "Model": "R3",
+      "Seed": 0,
+      "R\u00b2 before": 0.46487100631267875,
+      "R\u00b2 after": 0.4648706298112629,
+      "\u0394R\u00b2": -3.76501415821906e-07,
+      "Before error / original variance": 0.5351289936873213,
+      "After error / original variance": 0.5351293430691508,
+      "Penalties before": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ],
+      "Penalties after": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ]
+    },
+    {
+      "Stream": "D",
+      "Model": "R3",
+      "Seed": 1,
+      "R\u00b2 before": 0.46487100631267875,
+      "R\u00b2 after": 0.4648676451779027,
+      "\u0394R\u00b2": -3.361134776058705e-06,
+      "Before error / original variance": 0.5351289936873213,
+      "After error / original variance": 0.5351301179624608,
+      "Penalties before": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ],
+      "Penalties after": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ]
+    },
+    {
+      "Stream": "D",
+      "Model": "R3",
+      "Seed": 2,
+      "R\u00b2 before": 0.46487100631267875,
+      "R\u00b2 after": 0.46487525472484237,
+      "\u0394R\u00b2": 4.24841216362104e-06,
+      "Before error / original variance": 0.5351289936873213,
+      "After error / original variance": 0.5351288513755509,
+      "Penalties before": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ],
+      "Penalties after": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ]
+    },
+    {
+      "Stream": "P",
+      "Model": "R2",
+      "Seed": 0,
+      "R\u00b2 before": 0.6150703311284572,
+      "R\u00b2 after": 0.7279342643165385,
+      "\u0394R\u00b2": 0.1128639331880813,
+      "Before error / original variance": 0.3849296688715428,
+      "After error / original variance": 0.41575829430705885,
+      "Penalties before": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ],
+      "Penalties after": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ]
+    },
+    {
+      "Stream": "P",
+      "Model": "R2",
+      "Seed": 1,
+      "R\u00b2 before": 0.6150703311284572,
+      "R\u00b2 after": 0.7412520057131909,
+      "\u0394R\u00b2": 0.12618167458473373,
+      "Before error / original variance": 0.3849296688715428,
+      "After error / original variance": 0.4116111899913508,
+      "Penalties before": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ],
+      "Penalties after": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ]
+    },
+    {
+      "Stream": "P",
+      "Model": "R2",
+      "Seed": 2,
+      "R\u00b2 before": 0.6150703311284572,
+      "R\u00b2 after": 0.7412520057128141,
+      "\u0394R\u00b2": 0.12618167458435692,
+      "Before error / original variance": 0.3849296688715428,
+      "After error / original variance": 0.4116111899929696,
+      "Penalties before": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ],
+      "Penalties after": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ]
+    },
+    {
+      "Stream": "P",
+      "Model": "R3",
+      "Seed": 0,
+      "R\u00b2 before": 0.6150703311284572,
+      "R\u00b2 after": 0.6150692994796381,
+      "\u0394R\u00b2": -1.0316488191497442e-06,
+      "Before error / original variance": 0.3849296688715428,
+      "After error / original variance": 0.384928302897968,
+      "Penalties before": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ],
+      "Penalties after": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ]
+    },
+    {
+      "Stream": "P",
+      "Model": "R3",
+      "Seed": 1,
+      "R\u00b2 before": 0.6150703311284572,
+      "R\u00b2 after": 0.6150677546502376,
+      "\u0394R\u00b2": -2.576478219662448e-06,
+      "Before error / original variance": 0.3849296688715428,
+      "After error / original variance": 0.3849314444662103,
+      "Penalties before": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ],
+      "Penalties after": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ]
+    },
+    {
+      "Stream": "P",
+      "Model": "R3",
+      "Seed": 2,
+      "R\u00b2 before": 0.6150703311284572,
+      "R\u00b2 after": 0.61506859938696,
+      "\u0394R\u00b2": -1.7317414972017886e-06,
+      "Before error / original variance": 0.3849296688715428,
+      "After error / original variance": 0.3849285134830601,
+      "Penalties before": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ],
+      "Penalties after": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0,
+        1000.0
+      ]
+    }
+  ],
+  "summary": [
+    {
+      "Stream": "D",
+      "Comparison": "R2",
+      "Mean \u0394R\u00b2": 0.2069143255419893,
+      "Paired 95% interval": [
+        0.19410579776361042,
+        0.22053014972096527
+      ],
+      "Groups": 1662,
+      "Valid draws": 2000
+    },
+    {
+      "Stream": "D",
+      "Comparison": "R3",
+      "Mean \u0394R\u00b2": 1.7025865724680975e-07,
+      "Paired 95% interval": [
+        -8.136218731922644e-07,
+        1.236747598769757e-06
+      ],
+      "Groups": 1662,
+      "Valid draws": 2000
+    },
+    {
+      "Stream": "D",
+      "Comparison": "R2 minus R3",
+      "Mean \u0394R\u00b2": 0.20691415528333204,
+      "Paired 95% interval": [
+        0.1941046908100846,
+        0.22053026532051678
+      ],
+      "Groups": 1662,
+      "Valid draws": 2000
+    },
+    {
+      "Stream": "P",
+      "Comparison": "R2",
+      "Mean \u0394R\u00b2": 0.12174242745239065,
+      "Paired 95% interval": [
+        0.10879509567159405,
+        0.1357421595355531
+      ],
+      "Groups": 1662,
+      "Valid draws": 2000
+    },
+    {
+      "Stream": "P",
+      "Comparison": "R3",
+      "Mean \u0394R\u00b2": -1.779956178671327e-06,
+      "Paired 95% interval": [
+        -2.8981244303533103e-06,
+        -6.39360038189505e-07
+      ],
+      "Groups": 1662,
+      "Valid draws": 2000
+    },
+    {
+      "Stream": "P",
+      "Comparison": "R2 minus R3",
+      "Mean \u0394R\u00b2": 0.12174420740856932,
+      "Paired 95% interval": [
+        0.10879688894673784,
+        0.13574266880850705
+      ],
+      "Groups": 1662,
+      "Valid draws": 2000
+    }
+  ]
+}
