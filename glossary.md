@@ -36,13 +36,18 @@ When we agree on wording that recurs across the project, add or revise one entry
 
 For sequence preparation and feature construction, see [From sequences to predictions](docs/methods/sequences-to-predictions.md). For the measured targets and their transformations, see [Data and biological targets](docs/methods/data-and-targets.md).
 
+An **encoder set** identifies the sources of embeddings. An **architecture** specifies how a model processes them, including alignment, fusion and prediction. For example, we can keep the BioLangFusion encoder set and TextCNN fixed while replacing MIL gating with concatenation. An **experimental configuration** also identifies the task, split and training settings. Give the seed when identifying a particular fit.
+
+Use **pretraining datasets** when naming what an encoder learned from. Describe variants by the operation that changes, such as **momentum-weighted projection update**, and credit the source separately. Labels like “original” or “the authors’ version” alone leave the operation unclear.
+
 ## Splits and training
 
 | Term | Meaning in this project |
 | --- | --- |
 | Training, validation, and test sets | Fit the model on the training set, use the validation set to choose the configuration or stopping epoch, and report performance on the test set. In tables, use **Train**, **Validation**, and **Test**. |
 | Supplied split and grouped split | A supplied split uses the partition assignments distributed with the dataset. A grouped split assigns whole groups to partitions. State how the groups were defined. Grouped Stability keeps identical normalized nucleotide sequences together. A homology-group split uses its specified sequence-similarity grouping. |
-| Held-out examples | State what is unseen during training. In Partner Tasks, use **RNA held out**, **protein held out**, or **both partners held out**. Specify whether the split groups exact sequences, genomic regions, or protein families. |
+| Held-out examples | State what is unseen during training. In Partner Tasks, use **RNA held out**, **protein held out**, or **both partners held out**. Specify whether the split groups exact sequences, genomic regions, or protein families. “RNA sequences were absent from training” identifies the split more precisely than “the RNA was new.” |
+| Restricted evaluation and grouped retraining | **Restricted evaluation** rescores fixed models on a subset. State the exclusion rule, including whether it covers training alone or training and validation. **Grouped retraining** fits models again after assigning whole groups to partitions. Report rows and distinct groups separately. |
 | Cold-start evaluation | In [Step 8](docs/planning/Biological_Fusion_Plan.docx), **cold-protein** means protein held out, **cold-ligand** means ligand held out, and **cold-both** means both partners held out. Introduce the technical label alongside the molecule held out, then name the molecule. Specify the grouping rule. |
 | Random split of pairs | Pairs are assigned at random, so a molecule can appear with different partners in training and test. When comparing published results, specify whether the paper held out pairs, whole molecules, or groups of related molecules. |
 | Random seed | State which operation the seed controls: assigning groups to data splits or cross-validation folds, training the model, or drawing bootstrap samples. Changing a training seed repeats fitting on the same split. Changing a split seed can change the test examples. |
@@ -54,7 +59,7 @@ For sequence preparation and feature construction, see [From sequences to predic
 | Term | Meaning in this project |
 | --- | --- |
 | Encoder swap | Name the starting encoders, the replacement, and the components held fixed. For example, the BioLangFusion encoder set uses Nucleotide Transformer v2 100M, RNA-FM, and ESM-2 8M. In the mRNA-FM swap, mRNA-FM replaces RNA-FM while the DNA and protein encoders stay fixed. Group swaps by the modality replaced when presenting several comparisons. |
-| Reference | Name both predictors, the benchmark, and the metric when reporting a difference. For example, report the difference in CoV-Vac test Spearman correlation between cross-attention and concatenation using the same three encoders. Distinguish a score reported in a paper from a model fitted in this project. |
+| Reference | Name both predictors, the benchmark, and the metric when reporting a difference. A **fixed reference** keeps the same comparator across the stated comparisons. A **matched comparison** holds the relevant conditions fixed while changing the factor under study. State any other differences. Distinguish a published score from a model fitted here. |
 | Concatenation with the same encoders | Keep the encoders and examples fixed when comparing fusion methods. State whether projection, normalization or pooling also changed. |
 | Single encoder selected on validation data | Name the encoder beside the score and state how it was chosen. When the choice varies by swap or prediction head, list the selected encoder for each comparison. On CoV-Vac, RNA-FM alone had the highest validation score among the eligible single-encoder predictors for the BioLangFusion encoder set. After RNA-FM was replaced with mRNA-FM, ESM-2 8M alone had the highest validation score. In this three-seed gate comparison, seed-0 validation fixes the choice and each training seed uses its corresponding fit for test scoring. If test scores determined the choice, state that and describe the comparison as exploratory. |
 | Which encoders were compared? | State which encoders were eligible during selection: the encoders in one combination or all encoders evaluated for the benchmark. Name the model selected in either case. |
@@ -70,10 +75,12 @@ For sequence preparation and feature construction, see [From sequences to predic
 
 | Term | Meaning in this project |
 | --- | --- |
-| Test score and test score difference | A test score is performance on the test split. A difference states the direction of subtraction, usually **predictor minus reference**. For a higher-is-better metric, a positive difference favors the predictor. |
+| Score and score difference | Label the split. **Validation performance** can guide selection or advancement. **Test performance** describes the designated test set. State the subtraction, usually **predictor minus reference**. For a higher-is-better metric, a positive difference favors the predictor. |
+| Change in fusion gain | For each head, subtract the single-encoder score from the fusion score. Then subtract the earlier gap from the new gap. The gap can widen even when both scores decrease if the single-encoder score falls further. Show both scores and identify any change of reference. |
+| Observed and practically useful improvement | Say which metric **increased** or **decreased**, by how much and relative to which model. Report uncertainty separately. Compare the estimate with a justified minimum useful effect if one exists. Identify whether the threshold was set before seeing results. |
 | Percent and percentage points | An accuracy of 0.58 is **58%**. Compared with 55% accuracy, that is a gain of **3 percentage points (pp)**. Correlation and AUROC differences use their own metric scales. |
 | AUROC and average precision (AP) | AUROC summarizes how well predictions rank positives above negatives. AP averages precision weighted by the increase in recall at each threshold. Step 7 requests area under the precision–recall curve (AUPRC). Report the calculation used here as **average precision (AP)** for Partner Tasks, including results stored under `AUPRC`. A trapezoidal area under the precision–recall curve can differ from [average precision](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.average_precision_score.html). |
-| 95% paired bootstrap interval | Resample the test groups with replacement, using the same draw for both fitted models. For each draw, compute the difference in test scores, averaging the differences across training seeds for a multi-seed result. Name both models, the metric, and the number and type of groups resampled. Report whether the interval lies above zero, lies below zero, or includes zero. If it was never calculated, write **interval not computed**. [Group-count reporting](adr/0008-state-resampled-groups-beside-every-paired-interval.md). |
+| 95% paired bootstrap interval | Name the validation or test split and the number and type of units resampled (rows, sequences or other groups). Draw units with replacement, keeping each group intact and using the same draw for both models. Compute the score difference for each draw, averaging differences over seeds for a multi-seed mean. Report whether the interval lies above zero, lies below zero or includes zero. An interval spanning zero leaves the direction uncertain. If unavailable, state whether the interval was never computed or could not be verified. See [group-count reporting](adr/0008-state-resampled-groups-beside-every-paired-interval.md). |
 | Variation across training seeds | Use **SD of test scores across training seeds** for variation in individual predictor scores and **SD of differences across training seeds** for variation in predictor-minus-reference differences. A **training-seed range (min–max)** spans the lowest and highest observed test scores or differences across the fitted seeds. Label figure whiskers with the quantity they show, such as the training-seed range or a 95% paired interval. The test units and split stay fixed when comparing training seeds. Use **SD across split assignments** when the split seeds change which groups belong to each partition. |
 
 ## Experiment and model names
@@ -90,7 +97,9 @@ For experiment steps and their lettered configurations, see [Mina's protocol and
 | Term | Meaning in this project |
 | --- | --- |
 | Embedding cache and cache shard | An embedding cache stores encoder outputs for reuse. A shard is one portion of that cache. A **checkpoint** stores model parameters. |
-| Completed fits and saved predictions | Report how many expected model fits have saved results and how many include predictions for individual test examples. State the benchmarks and training seeds counted. |
+| Work status | **Planned** identifies intended work. **Conditional** names the prerequisite and **deferred** records why work was postponed. **Implemented** means code exists. For a **verified implementation**, name the checks that passed. |
+| Jobs and fits | **Submitted** means the scheduler accepted a job. **Completed** describes successful execution of the named job or fit. A job can cover several fits. Count expected fits, saved results and per-example predictions separately by benchmark, split and seed. |
+| Evidence status | **Reported** identifies a result from a source. State any limits on independent checks. **Verified results** have been checked against the expected artifacts and experimental identities. **Analyzed** names the comparisons or diagnostics completed. These describe separate facts, so a reported aggregate can be analyzed while individual fits remain unverified. |
 | Experimental results, saved report, and saved notebook output | Identify which benchmarks, splits and seeds the experimental results cover. A **saved report** stores comparisons or other analysis derived from those records. A **saved notebook output** is a rendered table, figure, or message retained from its cell’s last execution. Identify the report or saved fits behind a display when citing evidence. |
 | Load previously computed results | A notebook mode that reads existing result files and reports to build its displays. |
 | Extraction record | The JSON a recipe writes before its first cache shard, naming the sources, the crops, the GPU, and the package versions, and marked complete only when every shard is written and hashed. Only an extraction matching its own record may resume, and a training job accepts only a completed one. Say **extraction record** for that file and **embedding cache** for what it describes. |
@@ -100,7 +109,7 @@ For experiment steps and their lettered configurations, see [Mina's protocol and
 | Term | Meaning in this project |
 | --- | --- |
 | Meeting deck | The slide file for one advisor meeting, named by the meeting date, such as `docs/meetings/Mina_Progress_2026-12-09.pptx`. Say **the December 9 deck**. A deck shows the evidence available on its date and is not a live result inventory. Mina’s comments on a deck are stored in the file as PowerPoint comments and refer to its slide numbers. |
-| Short and in-depth manuscripts | Two dated LaTeX drafts of the same work in `docs/notes/`. `overleaf_short_YYYY-MM-DD.tex` is the brief version Mina reads. `overleaf_indepth_YYYY-MM-DD.tex` is the full version with the reasoning. Each is copied into its Overleaf project by hand. Name the version and date when citing one. |
+| Project reports and manuscript | The **short report** summarizes findings for Mina. The **in-depth report** gives the detailed reasoning and evidence. Each has its own live Overleaf project. Dated repository copies are snapshots. Identify the report and version reviewed. The [ICML manuscript](docs/manuscript/icml2027/README.md) is a separate document. |
 | Manuscript figure and slide-size figure | The shared figure set is in `docs/manuscript/figures_overleaf/`. A manuscript figure is exported as PDF and PNG. A slide-size figure is a PNG with the suffix `_slide`. The generator scripts in `docs/manuscript/figure-sources/` draw both from the same saved reports. Reuse this set in a deck before drawing a new figure. |
 
 ## Replaced labels
@@ -110,6 +119,8 @@ These earlier labels appear in older figures, tables, and notes. Use the current
 | Earlier label | Use instead |
 | --- | --- |
 | gated head; gated MIL; gated-head | **MIL gated** |
+| individual reference; single-partner model | Name the predictor, such as **ESM-2 8M alone** or **RNA-only RiNALMo Mega**. |
+| direction of improvement reverses | State which score **decreased** or which model **performed worse** and name the comparator. |
 | best single; validation-selected single | Name the encoder, for example **RNA-FM alone**, and state whether validation or test scores determined the choice. |
 | native token resolution; native single | Name the encoder and its unit, such as **RNA-FM alone, one embedding vector per nucleotide**. |
 | Bottleneck Mamba | **No recurrence** (saved fit key: `mamba_bottleneck`). |
