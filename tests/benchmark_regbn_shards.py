@@ -4,7 +4,7 @@ import json
 import os
 import statistics
 import time
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from dataclasses import asdict
 from datetime import timedelta
 from pathlib import Path
@@ -33,7 +33,25 @@ def check(condition, message):
         raise RuntimeError(message)
 
 
+@contextmanager
+def prepare_collective(phase, device="cuda"):
+    """All ranks signal readiness before a peer can block on missing data."""
+    # Allocate before preparation so a failed allocation inside can be reported.
+    failed = torch.zeros((), dtype=torch.int32, device=device)
+    try:
+        yield
+    except Exception:
+        failed.fill_(1)
+        print(f"Rank {dist.get_rank()} failed during {phase}", flush=True)
+        raise
+    finally:
+        dist.all_reduce(failed, op=dist.ReduceOp.MAX)
+    check(not failed.item(), f"Another rank failed during {phase}")
+
+
 def verify_inputs(stack):
+    check(Path(run.__file__).parents[3] == run.ROOT,
+          "Import RegBN from the physical ARCC_PROJECT_ROOT")
     cfg = run.settings_for("stability", 0, grid=run.flat_regbn.default_grid("stability"),
                            mina_regbn=True, regbn_update="github")
     data = run.inputs.coding(stack, Path(os.environ["ARCC_CACHE_ROOT"]),
@@ -63,9 +81,10 @@ def restore_basis(data):
     basis = torch.empty(16940, 333 * WIDTHS["R"])
     for i in range(0, len(basis), 32):
         x = None
-        if data is not None:
-            rows = [data.row(j) for j in data.indices["train"][i:i + 32]]
-            x = run.flat_regbn.normalized(run.redundancy.fixed_grid(rows, "R", 333).cuda())
+        with prepare_collective(f"basis rows starting at {i}"):
+            if data is not None:
+                rows = [data.row(j) for j in data.indices["train"][i:i + 32]]
+                x = run.flat_regbn.normalized(run.redundancy.fixed_grid(rows, "R", 333).cuda())
         basis[i:i + 32].copy_(broadcast(x, tuple(basis[i:i + 32].shape)))
     return basis
 
@@ -105,19 +124,20 @@ def verify_map(shard, basis):
 def batch_inputs(data, basis, positions, history):
     ids = broadcast(positions.cuda() if data is not None else None, (len(positions),), torch.long)
     g = basis[ids.cpu()].cuda()
-    if data is not None:
-        rows = [data.row(data.indices["train"][i]) for i in positions.tolist()]
     factors = {}
-    for m in TARGETS:
-        b = None
+    with prepare_collective("batch factors"):
         if data is not None:
-            f = run.redundancy.fixed_grid(rows, m, 333).cuda()
-            diagnostics = {}
-            b, penalty, fallback = run.flat_regbn.solve(
-                g, run.flat_regbn.normalized(f), history[m], diagnostics=diagnostics)
-            check(not fallback and diagnostics["status"] == "verified", str(diagnostics))
-            history[m].append(penalty)
-        factors[m] = broadcast(b, (len(ids), 333 * WIDTHS[m]))
+            rows = [data.row(data.indices["train"][i]) for i in positions.tolist()]
+            for m in TARGETS:
+                f = run.redundancy.fixed_grid(rows, m, 333).cuda()
+                diagnostics = {}
+                b, penalty, fallback = run.flat_regbn.solve(
+                    g, run.flat_regbn.normalized(f), history[m], diagnostics=diagnostics)
+                check(not fallback and diagnostics["status"] == "verified", str(diagnostics))
+                history[m].append(penalty)
+                factors[m] = b
+    for m in TARGETS:
+        factors[m] = broadcast(factors.get(m), (len(ids), 333 * WIDTHS[m]))
     return ids, g, factors
 
 
@@ -127,9 +147,10 @@ def benchmark(stack, world):
         compare(dtype, "cuda", resident, dist.group.WORLD)
     emit("fixture_pass", workers=world, resident=resident, torch=str(torch.__version__),
          gpu=torch.cuda.get_device_name(), job=os.environ["SLURM_JOB_ID"])
-    state = torch.load(os.environ["CHECKPOINT"], map_location="cpu", weights_only=True, mmap=True)
-    check(state["signature"] == SIGNATURE and len(state["history"]) == 3, "Unexpected checkpoint")
-    data = verify_inputs(stack) if dist.get_rank() == 0 else None
+    with prepare_collective("checkpoint and input verification"):
+        state = torch.load(os.environ["CHECKPOINT"], map_location="cpu", weights_only=True, mmap=True)
+        check(state["signature"] == SIGNATURE and len(state["history"]) == 3, "Unexpected checkpoint")
+        data = verify_inputs(stack) if dist.get_rank() == 0 else None
     basis = restore_basis(data)
     shards = {}
     for m in TARGETS:

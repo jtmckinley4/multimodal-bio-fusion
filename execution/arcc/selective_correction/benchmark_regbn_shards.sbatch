@@ -6,14 +6,14 @@
 #SBATCH --time=00:45:00
 set -eo pipefail
 umask 077
-cd "${SLURM_SUBMIT_DIR:?}"
+cd -P "${SLURM_SUBMIT_DIR:?}"
 case "${1:-}" in
     4|8) workers=$1 ;;
     *) exit 2 ;;
 esac
 test "$workers" = "${SLURM_GPUS_ON_NODE:?}"
 sha256sum --quiet -c benchmark.sha256
-base="$HOME/multi-modal-fusion"
+base=$(cd -P "$HOME/multi-modal-fusion" && pwd -P)
 root="$base/execution/regbn"
 export CHECKPOINT="$base/archive/optimization/regbn/1339629_0/R2.checkpoint.pt"
 echo "64cd9b4760d569e53eda7c19d407f7044e583b40e3ba9e50b5f090addcbd3442  $CHECKPOINT" | sha256sum -c -
@@ -24,6 +24,9 @@ echo "64cd9b4760d569e53eda7c19d407f7044e583b40e3ba9e50b5f090addcbd3442  $CHECKPO
 )
 layout=$(cd "$root" && python3 -B newton_layout.py --shell regbn)
 eval "$layout"
+# Import the pinned runner by the same physical path it uses for source hashes.
+test "$root" -ef "${ARCC_PROJECT_ROOT:?}"
+root="$ARCC_PROJECT_ROOT"
 module load anaconda/anaconda-2024.10
 source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate "$HOME/.conda/envs/biofusion-arcc"

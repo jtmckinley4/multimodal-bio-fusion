@@ -1,0 +1,80 @@
+{
+  "source": "ac03aa6",
+  "metric": "test Spearman",
+  "contrast": "position_sigmoid minus position_residual_control",
+  "bootstrap": {
+    "seed": 0,
+    "draws": 2000,
+    "unit": "exact nucleotide sequence group",
+    "seeds": [
+      0,
+      1,
+      2
+    ]
+  },
+  "dataset": {
+    "policy": "supplied",
+    "source_sha256": "062ae05475ca565763dc5c72951580afc85340cabfbc1c4c0329cd0640b068bb"
+  },
+  "python": "3.13.9",
+  "numpy": "2.3.5",
+  "scipy": "1.16.3",
+  "sha256": {
+    "Code/stage4/results/gate_diagnostics_v1/fungal_expression/original/position_sigmoid/seed0.json": "948201c76bd398cdb93954cd84f77db072adfa83ed425356e5a51bdbea874e80",
+    "Code/stage4/results/gate_diagnostics_v1/fungal_expression/original/position_sigmoid/seed1.json": "51aa9f906ccec92bf3ffb4e52ff687e7cb08f9eea5afb622a3d735a1b845205f",
+    "Code/stage4/results/gate_diagnostics_v1/fungal_expression/original/position_sigmoid/seed2.json": "3a753e7f67bb4d42ae863abd753fab599620d6893774ad6a47028cae33e5edbd",
+    "Code/stage4/results/gate_diagnostics_v1/fungal_expression/original/position_residual_control/seed0.json": "2cc2061f27151bd0d265af16e83b2e1be83ee757cd8a73a8df492519f0928866",
+    "Code/stage4/results/gate_diagnostics_v1/fungal_expression/original/position_residual_control/seed1.json": "362897f121a653ba6efda8d6049b2412339c5e01040cc8270589aa3395727137",
+    "Code/stage4/results/gate_diagnostics_v1/fungal_expression/original/position_residual_control/seed2.json": "d1318405edea02c0024b0909104c8da96f14a5223b7f20b617664f8565460056",
+    "Code/stage4/results/gate_diagnostics_v1/fungal_expression/mrnafm/position_sigmoid/seed0.json": "3b51ff6129965d061c60ddf9d9c5f7d3aa331763b0bb1b400839201e5bc8069c",
+    "Code/stage4/results/gate_diagnostics_v1/fungal_expression/mrnafm/position_sigmoid/seed1.json": "6ae44b1615f0662c12fcd1015c355735f4b637bf7a82c4bd0f44b8ca6a96b44c",
+    "Code/stage4/results/gate_diagnostics_v1/fungal_expression/mrnafm/position_sigmoid/seed2.json": "755f7c448a4da1bc0508008906c00117ea2b39616aa270ee013acf0d28154307",
+    "Code/stage4/results/gate_diagnostics_v1/fungal_expression/mrnafm/position_residual_control/seed0.json": "156420f8cab8a581bceaeac225df049572068cd042fd42df60ae169350b4c46a",
+    "Code/stage4/results/gate_diagnostics_v1/fungal_expression/mrnafm/position_residual_control/seed1.json": "0864870864c8bed8f884c24241e7508131c98d92cb2811e74038ef4c73841894",
+    "Code/stage4/results/gate_diagnostics_v1/fungal_expression/mrnafm/position_residual_control/seed2.json": "0911ce373f60cbfbe13f61711654a11f565384b872937476eaa93bdcaf1ac4db"
+  },
+  "results": {
+    "original": {
+      "comparison": "position_sigmoid minus position_residual_control",
+      "difference": 0.015627994446495763,
+      "ci_low": 0.007928723305078681,
+      "ci_high": 0.024640775785729797,
+      "first_wins": 0.9995,
+      "rows": 430,
+      "groups": 430,
+      "scores": {
+        "position_sigmoid": [
+          0.8105740715341161,
+          0.8160197357312381,
+          0.8074657240525782
+        ],
+        "position_residual_control": [
+          0.7951603235733345,
+          0.7993262442323293,
+          0.792688980172781
+        ]
+      }
+    },
+    "mrnafm": {
+      "comparison": "position_sigmoid minus position_residual_control",
+      "difference": -0.0018298617013401408,
+      "ci_low": -0.0051499825936484915,
+      "ci_high": 0.001271305155978455,
+      "first_wins": 0.124,
+      "rows": 430,
+      "groups": 430,
+      "scores": {
+        "position_sigmoid": [
+          0.84824455040218,
+          0.8463333872282757,
+          0.8490268255240239
+        ],
+        "position_residual_control": [
+          0.8512133622190171,
+          0.8500709658467933,
+          0.8478100201926898
+        ]
+      }
+    }
+  }
+}
