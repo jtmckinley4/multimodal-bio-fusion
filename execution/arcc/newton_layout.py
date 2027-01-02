@@ -18,7 +18,8 @@ def checked(path):
 # These profiles describe installed experiments. Standalone packages keep their
 # local paths. A central package must be launched from its recorded directory.
 SWAPS = ("encoder-swaps", "rna-encoder-swaps", "ecoli-rna-extension", "ecoli-nucleicbert")
-MIGRATED = SWAPS + ("ernie-cross", "residual-feature-gates", "coupled-mamba", "partner-tasks-rpi2241", "pair-tables", "grouped-stability",
+MIGRATED = SWAPS + ("ernie-cross", "residual-feature-gates", "stream-projection-widths",
+                    "coupled-mamba", "partner-tasks-rpi2241", "pair-tables", "grouped-stability",
                     "fusion-mechanisms", "fungal-gates", "selective-correction", "regbn")
 
 
@@ -31,6 +32,13 @@ def batch_script(content, name):
     if name not in MIGRATED:
         raise ValueError("Unknown migrated workspace")
     text = content.decode("utf-8").replace("\r\n", "\n")
+    # The two width submitters run on the login node before Slurm exists.
+    if name == "stream-projection-widths" and "#SBATCH" not in text:
+        anchor = 'export ARCC_PROJECT_ROOT="$(pwd -P)"'
+        if text.count(anchor) != 1 or 'record="${ARCC_RESULTS_ROOT:-outputs}/' not in text:
+            raise ValueError("Unexpected width submitter")
+        return text.replace(anchor, 'layout=$(python3 -B newton_layout.py --shell ' + name +
+                            ') || exit 2\neval "$layout"').encode("utf-8")
     logs = "../../" + result_directory(name).as_posix() + "/logs/"
     for option in ("output", "error"):
         prefix = "#SBATCH --" + option + "="

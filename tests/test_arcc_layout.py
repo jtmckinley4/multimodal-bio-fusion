@@ -16,6 +16,14 @@ from execution.arcc import newton_layout as layout
 
 
 class NewtonLayoutTests(unittest.TestCase):
+    def test_width_submitters_resolve_results_before_slurm(self):
+        folder = Path(layout.__file__).parent / "fusion_variants"
+        for name in ("submit_projection_widths.sbatch", "submit_mamba_sweep.sbatch"):
+            script = layout.batch_script((folder / name).read_bytes(), "stream-projection-widths").decode()
+            self.assertLess(script.index("newton_layout.py --shell stream-projection-widths"),
+                            script.index('record="${ARCC_RESULTS_ROOT:-outputs}/'))
+            self.assertNotIn("SLURM_SUBMIT_DIR", script)
+
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)

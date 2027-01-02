@@ -298,6 +298,8 @@ def main(argv=None):
         parser.error("Training requires --batch, or both --benchmark and --seed.")
 
     root = WORKSPACE.resolve()
+    if root.name == "stream-projection-widths" and root.parent.name == "execution":
+        activate(root)
     snapshot = verify_package(root)
     if args.verify_only:
         return

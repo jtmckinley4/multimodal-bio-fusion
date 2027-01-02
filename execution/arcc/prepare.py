@@ -49,6 +49,7 @@ RECIPES = {
 
 
 WORKSPACES = {
+    "stream-projection-widths": ("fusion_variants", "full"),
     "residual-feature-gates": ("fusion_variants", "full"),
     "encoder-swaps": ("encoder_swaps", "full"),
     "rna-encoder-swaps": ("encoder_swaps", "rna_encoder_swaps"),
