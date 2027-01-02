@@ -70,3 +70,6 @@ Claude outputs/
 
 # Slurm per-seed output locks: empty files every runner leaves behind
 *.lock
+
+# Local LaTeX build scratch for checking the Overleaf sources
+/docs/manuscript/_overleafcheck/
