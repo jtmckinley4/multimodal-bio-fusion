@@ -4,7 +4,29 @@ The [cross-experiment evidence table](EVIDENCE.md) separates the benefit of addi
 
 Use these questions to plan Results. Keep only comparisons the authors can support with saved results. Record the dataset, split, named reference, metric, seeds, paired interval and resampling unit alongside each draft sentence. The [figure plan](FIGURES.md) identifies candidate displays.
 
-**Evidence reviewed December 27, 2026.** Questions 1–5 cover test comparisons. Questions 6–7 cover validation only. Keep the latter separate when selecting claims for the abstract. See [Gantt and Details](../../planning/Research_Project_Plan_Gantt.xlsx), task 39, and the [run records](../../run-records.md). Paths to saved panels below start in [Stage 4 results](../../../Code/stage4/results/).
+**December 27, 2026 evidence snapshot.** Questions 1–5 cover test comparisons. Questions 6–7 cover validation only. The verification record below identifies later results for questions 6–7. See [Gantt and Details](../../planning/Research_Project_Plan_Gantt.xlsx), task 39, and the [run records](../../run-records.md). Paths to saved panels below start in [Stage 4 results](../../../Code/stage4/results/).
+
+## Claim verification and AI disclosure
+
+OpenAI Codex assisted with experimental design, implementation and optimization, analysis of saved predictions, interpretation, literature review, figures and drafting. Julian also reported using Claude. Before submission, each author should confirm which tools contributed to the work included in the paper, what they contributed and how the authors checked the output. Use that account for the AI disclosure.
+
+The middle column records available evidence and gaps. A saved interval establishes what the analysis reported. A successful replay checks reproducibility. Neither establishes that the comparison supports the proposed wording.
+
+| Claim | Automated checks or saved evidence | Human review needed |
+|---|---|---|
+| 1. Fusion versus one encoder | Three-seed paired report in §1. | Check the validation selection for each benchmark and limit the accuracy claim to E. coli. |
+| 2. Normalization and projection width | 24 width fits verified. The normalization intervals still need their underlying report. | Check which comparisons used matched predictions. Keep the historical 128 and normalized means separate. |
+| 3. Held-out partners | Split-specific reports in §3. DAP-seq has only four held-out protein groups. | Identify which partner alone scored higher for each split and investigate the Interleaved Mamba seed spread before citing that result. |
+| 4. Anchor choice | The skip path has paired intervals. The earlier correction gains still need individual intervals. | Check which head was refitted and whether the encoder set also changed. |
+| 5. Prediction head | Four saved reports include two E. coli encoder configurations. | Check both component scores and distinguish a larger fusion gain from a higher absolute score. |
+| 6. E. coli selective correction | Replay reproduced class decisions with one block discrepancy. | Compare the trained shuffled control with the fixed-weight replay. Decide what each supports about position selection. |
+| 6. RPI2241 | All 18 model hashes matched and three cutoffs were recomputed. The [six-model validation report](../../../Code/stage4/results/selective/rpi-protein/P1/paired-validation-20261229.json) supersedes the pilot for advancement decisions. | Check D against A1 and E, the timing of the decision rule and sensitivity to resampling both partners. |
+| 7. Grouped mRNA stability | [Three seed receipts](../../../Code/stage4/results/regbn_diagnostics/1334822_2/verification.json) identify the same cohort. Use the [three-seed validation comparison](../../../Code/stage4/results/regbn_diagnostics/1334822_2/validation.json) in place of the seed 0 estimate for R2 versus R1. | Check the +0.010 criterion and separate final-batch sensitivity from evidence about the momentum-weighted update. |
+
+**Human decisions.** No author decisions are recorded here yet. For each claim under consideration, add a row after an author checks the exact sentence against the cited evidence. Record any independent calculation or source check actually performed. If the evidence or wording changes, revisit the affected decision.
+
+| Claim and proposed sentence | AI contribution and tool | Reviewer and date | Evidence version and what the reviewer checked | Decision and reason (include, qualify or defer) |
+|---|---|---|---|---|
 
 Unless stated otherwise, paired 95% intervals use 2,000 draws with differences averaged across training seeds 0–2 within each draw. Resample exact nucleotide sequence groups for coding tasks and the named partner groups for pair tasks. These intervals describe uncertainty across sampled groups conditional on fitted models. An interval spanning zero leaves the direction uncertain. Accuracy differences are percentage points.
 
@@ -110,7 +132,7 @@ The benefit differed across configurations. Both the available embeddings and th
 
 ## 5. How does the prediction head affect the measured fusion gain?
 
-The prediction-head comparison spans four tasks.
+The four reports cover three datasets. Two E. coli configurations use concatenation. CoV-Vac and fungal expression use cross-attention.
 
 - Comparison: for each head H, the fusion gain under H minus the fusion gain under the
   TextCNN, on the same test rows.
@@ -123,8 +145,7 @@ under the TextCNN** and **+0.0995 under attention pooling**. The change in the g
 task. The mechanism is in the component scores: moving to attention pooling costs
 cross-attention 0.025 and costs RNA-FM 0.127. On E. coli the direction
 reverses, the TextCNN giving the largest gain at +0.0623 and two heads lowering it by a
-resolved amount. The head shifts the measured gain by a resolved amount on three of four
-tasks.
+resolved amount. The head shifts the measured gain by a resolved amount in three of the four configurations.
 
 > **Claim.** On CoV-Vac, switching from TextCNN to attention pooling increased the measured advantage of cross-attention over RNA-FM by 0.1020 Spearman [+0.0633, +0.1421]. Both scores fell. RNA-FM declined more.
 
